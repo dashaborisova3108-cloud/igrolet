@@ -1,5 +1,6 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { generateGame } from "./gemini.mjs";
 
 const PORT = 3001;
 
@@ -56,7 +57,7 @@ const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
 
   if (req.method === "GET" && pathname === "/api/health") {
-    return send(res, 200, { ok: true, mode: "mock" });
+    return send(res, 200, { ok: true, mode: "gemini" });
   }
 
   if (req.method !== "POST" || pathname !== "/api/games/generate") {
@@ -114,11 +115,17 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    // Временно возвращаем один и тот же мок для любой идеи.
-    // Это не живая генерация и не проверка проходимости.
-    const mock = JSON.parse(await readFile(mockPath, "utf8"));
+    // Берём рабочую структуру игры из шаблона.
+    // Gemini меняет только разрешённые текстовые поля.
+    const template = JSON.parse(await readFile(mockPath, "utf8"));
 
-    return send(res, 200, mock);
+    const result = await generateGame(
+      template,
+      body.idea.trim(),
+      body.themeId?.trim(),
+    );
+
+    return send(res, 200, result);
   } catch (err) {
     console.error("Ошибка тестового сервера:", err.message);
 
@@ -135,6 +142,7 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 15_000;
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`Тестовый сервер: http://127.0.0.1:${PORT}`);
-  console.log("Режим MOCK: Gemini и валидатор пока не подключены.");
+  console.log(`Сервер: http://127.0.0.1:${PORT}`);
+  console.log("Режим GEMINI: генерация текстов, картинки из шаблона.");
+  console.log("Полный валидатор WalkGame пока не подключён.");
 });
