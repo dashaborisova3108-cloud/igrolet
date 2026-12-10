@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "GENERATION_FAILED",
+    "message": "Не получилось создать игру. Попробуй ещё раз.",
+    "retryable": true
+  }
+}
