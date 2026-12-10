@@ -1,0 +1,55 @@
+{
+  "title": "Ключ от лунной оранжереи",
+  "startScene": "workbench",
+  "items": { "key": "Латунный ключ" },
+  "itemImages": { "key": "/quest-art/brass-key.png" },
+  "scenes": {
+    "workbench": {
+      "title": "Верстак",
+      "text": "У верстака темно. Включи фонарь и посмотри, что лежит на столе.",
+      "litText": "Фонарь горит. Осмотри верстак, затем попробуй открыть дверь.",
+      "art": { "background": "/quest-art/greenhouse-background.jpg", "lightFlag": "lantern" },
+      "actions": [
+        {
+          "label": "Включить фонарь",
+          "setsFlag": "lantern",
+          "hotspot": { "x": 23, "y": 52 },
+          "nextScene": "workbench"
+        },
+        {
+          "label": "Взять ключ",
+          "requiresFlag": "lantern",
+          "itemEffect": { "type": "take", "itemId": "key" },
+          "hotspot": { "x": 19, "y": 57, "width": 19, "image": "/quest-art/brass-key.png" },
+          "consequence": "Ключ со стола теперь у тебя в сумке.",
+          "nextScene": "workbench"
+        },
+        { "label": "Подойти к двери", "nextScene": "door" }
+      ]
+    },
+    "door": {
+      "title": "Запертая дверь",
+      "text": "За дверью виден свет. На двери латунный замок.",
+      "art": { "background": "/quest-art/greenhouse-background.jpg", "lightFlag": "lantern" },
+      "actions": [
+        {
+          "label": "Открыть дверь ключом",
+          "itemEffect": { "type": "use", "itemId": "key" },
+          "hotspot": { "x": 66, "y": 47, "width": 33, "image": "/quest-art/closed-door.png" },
+          "unavailableText": "Дверь заперта. Ключ можно поискать у верстака.",
+          "nextScene": "garden"
+        },
+        { "label": "Вернуться к верстаку", "nextScene": "workbench" }
+      ]
+    },
+    "garden": {
+      "title": "Сад открыт",
+      "text": "Дверь распахнулась. За ней дорожка к лунным цветам. Ты нашла тайный сад!",
+      "art": {
+        "background": "/quest-art/greenhouse-background.jpg",
+        "decoration": { "x": 66, "y": 47, "width": 33, "image": "/quest-art/open-door.png" }
+      },
+      "actions": []
+    }
+  }
+}

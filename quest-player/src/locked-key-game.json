@@ -1,0 +1,34 @@
+{
+  "title": "Проверка квеста с ключом за дверью",
+  "startScene": "hall",
+  "items": { "key": "Латунный ключ" },
+  "scenes": {
+    "hall": {
+      "title": "Перед дверью",
+      "text": "Дверь заперта, а ключ лежит в комнате за ней.",
+      "actions": [
+        {
+          "label": "Открыть дверь ключом",
+          "itemEffect": { "type": "use", "itemId": "key" },
+          "nextScene": "room"
+        }
+      ]
+    },
+    "room": {
+      "title": "За дверью",
+      "text": "На столе лежит ключ.",
+      "actions": [
+        {
+          "label": "Взять ключ",
+          "itemEffect": { "type": "take", "itemId": "key" },
+          "nextScene": "ending"
+        }
+      ]
+    },
+    "ending": {
+      "title": "Финал",
+      "text": "Игрок нашёл ключ.",
+      "actions": []
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "hero": {
+    "name": "Белый медвежонок",
+    "walkSheet": "/quest-art/white-bear-walk.png",
+    "neutralFace": "/quest-art/white-bear-neutral.png",
+    "happyPose": "/quest-art/white-bear-happy.png"
+  },
+  "stages": [
+    {
+      "title": "Мишка у оранжереи",
+      "background": "/quest-art/greenhouse-side-view.jpg",
+      "floorY": 380,
+      "spawnX": 139,
+      "platform": { "left": 373, "right": 543, "height": 33, "image": "/quest-art/terracotta-planter.png", "inspectLabel": "Осмотреть кадку" },
+      "item": { "id": "key", "name": "Ключ", "x": 452, "y": 100, "image": "/quest-art/brass-key.png" },
+      "target": {
+        "x": 850,
+        "closedLabel": "Замок двери",
+        "openLabel": "Открытая дверь",
+        "closedImage": "/quest-art/closed-door.png",
+        "openImage": "/quest-art/open-door.png",
+        "actionLabel": "Открыть дверь ключом"
+      },
+      "messages": {
+        "start": "Подойди к цветочной кадке.",
+        "revealed": "Ключ над кадкой. Прыгни за ним.",
+        "carrying": "Ключ в рюкзаке.",
+        "completed": "Дверь открыта. За ней лес!",
+        "inspectTip": "Нажми «Осмотреть кадку»",
+        "collectTip": "Потяни шарик вверх и вправо",
+        "applyTip": "Перетащи ключ на дверь",
+        "exitTip": "Иди к открытой двери"
+      }
+    },
+    {
+      "title": "Лесной огонёк",
+      "background": "/quest-art/forest-clearing.jpg",
+      "floorY": 364,
+      "spawnX": 139,
+      "item": { "id": "spark", "name": "Лесной огонёк", "x": 458, "y": 115, "image": "/quest-art/forest-spark.png" },
+      "target": {
+        "x": 774,
+        "closedLabel": "Кострище",
+        "openLabel": "Горящий костёр",
+        "actionLabel": "Отнести огонёк к костру"
+      },
+      "messages": {
+        "start": "Найди огонёк для костра.",
+        "carrying": "Огонёк в рюкзаке.",
+        "completed": "Костёр светит. Мишка нашёл уютную поляну!",
+        "collectTip": "Прыгни за огоньком",
+        "applyTip": "Перетащи огонёк сюда"
+      }
+    }
+  ]
+}
