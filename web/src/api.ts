@@ -13,6 +13,8 @@ import { demoWalk } from '../../quest-player/src/walk-game';
 export const THEMES: ThemeItem[] = themesData;
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
+const GENERATE_ENDPOINT = USE_PROXY ? '/api/games/generate' : API_BASE ? `${API_BASE}/api/games/generate` : '';
 const STORAGE_KEYS = {
   nickname: 'igrolet.nickname.v1',
   draft: 'igrolet.draft.v2',
@@ -153,12 +155,18 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): WalkGame {
 }
 
 export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/games/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(req),
-    });
+  if (GENERATE_ENDPOINT) {
+    let res: Response;
+    try {
+      res = await fetch(GENERATE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req),
+        signal: AbortSignal.timeout(16_000),
+      });
+    } catch {
+      throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
+    }
     if (!res.ok) {
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
       throw new Error(errBody.error?.message || mockError.error.message);

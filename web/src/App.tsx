@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
 import { demoWalk } from '../../quest-player/src/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
@@ -15,34 +15,73 @@ import {
   saveDraft,
   saveNickname,
 } from './api';
-import { ForestThumb, RobotArt } from './components/RobotArt';
+import { ForestThumb, FoxHeroStage, FoxMascot, type FoxMood } from './components/FoxMascot';
+
+const THEME_ICONS: Record<string, string> = {
+  forest: '🌲',
+  garden: '🌷',
+  space: '🚀',
+  sea: '🐙',
+};
+
+const HERO_PRESETS = ['Котёнок Мурзик', 'Космо-мишка', 'Отважный лис', 'Лисёнок Лёт'];
+
+const HOME_QUIPS = [
+  'Привет! Я Лисёнок Лёт. В моём звёздном плаще живёт твоя будущая игра!',
+  'Хи-хи, щекотно! Нажимай «Создать игру» — полетели придумывать!',
+  'Слышишь, как звенят звёздочки? Какого героя сделаем сегодня?',
+];
+
+const LOADER_STEPS = [
+  'Надеваю лётные очки — вжух! Собираем две волшебные сцены…',
+  'Рассыпаем звёздочки и прячем секретный предмет…',
+  'Настраиваем прыжки, подсказки и рюкзак героя…',
+];
+
+const CONFETTI_STARS = [
+  { sym: '✦', color: '#d2f577', tx: '-74px', ty: '-58px', rot: '-120deg', delay: '0ms' },
+  { sym: '★', color: '#ff8d3b', tx: '76px', ty: '-64px', rot: '140deg', delay: '30ms' },
+  { sym: '✧', color: '#dff1ff', tx: '-92px', ty: '-12px', rot: '-90deg', delay: '60ms' },
+  { sym: '✦', color: '#e63776', tx: '90px', ty: '-16px', rot: '110deg', delay: '40ms' },
+  { sym: '★', color: '#fff3b0', tx: '-42px', ty: '-84px', rot: '180deg', delay: '20ms' },
+  { sym: '✦', color: '#d2f577', tx: '44px', ty: '-82px', rot: '-160deg', delay: '50ms' },
+  { sym: '●', color: '#5ba4e5', tx: '-62px', ty: '34px', rot: '70deg', delay: '70ms' },
+  { sym: '●', color: '#ffe5dc', tx: '64px', ty: '32px', rot: '-80deg', delay: '80ms' },
+];
 
 type Route = 'home' | 'create' | 'catalog';
+type CreateStep = 'idea' | 'workshop';
 
 type PlaySession = {
   game: WalkGame;
   title: string;
-  returnTo: Route;
 };
 
 export function App() {
   const [route, setRoute] = useState<Route>('home');
+  const [createStep, setCreateStep] = useState<CreateStep>('idea');
+
   const [nickname, setNickname] = useState<string>(() => loadNickname());
   const [nickModalOpen, setNickModalOpen] = useState(false);
   const [nickInput, setNickInput] = useState(() => loadNickname());
   const [nickError, setNickError] = useState('');
 
+  const [homeQuipIndex, setHomeQuipIndex] = useState(0);
+  const [ideaFocused, setIdeaFocused] = useState(false);
+
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
-  const [openHints, setOpenHints] = useState(false);
+  const [openHints, setOpenHints] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [loaderStepIdx, setLoaderStepIdx] = useState(0);
   const [genError, setGenError] = useState<string | null>(null);
-  const [generatedOnce, setGeneratedOnce] = useState(false);
 
   const [heroInput, setHeroInput] = useState('');
   const [heroPreview, setHeroPreview] = useState<WalkGame | null>(null);
+  const [heroAcceptedPulse, setHeroAcceptedPulse] = useState(false);
 
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
 
   const [catalog, setCatalog] = useState<PublishedGame[]>(() => loadCatalog());
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,6 +97,17 @@ export function App() {
   useEffect(() => {
     saveCatalog(catalog);
   }, [catalog]);
+
+  useEffect(() => {
+    if (!generating) {
+      setLoaderStepIdx(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLoaderStepIdx((prev) => (prev + 1) % LOADER_STEPS.length);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [generating]);
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -131,7 +181,7 @@ export function App() {
         game,
         updatedAt: new Date().toISOString(),
       }));
-      setGeneratedOnce(true);
+      setCreateStep('workshop');
     } catch (err) {
       setGenError(err instanceof Error ? err.message : 'Не получилось создать игру. Попробуй ещё раз.');
     } finally {
@@ -153,6 +203,8 @@ export function App() {
     }));
     setHeroPreview(null);
     setHeroInput('');
+    setHeroAcceptedPulse(true);
+    window.setTimeout(() => setHeroAcceptedPulse(false), 700);
   }
 
   function cancelHeroPreview() {
@@ -187,17 +239,42 @@ export function App() {
     };
 
     setCatalog((prev) => [snapshot, ...prev]);
-    setPublishNotice('Игра опубликована! Теперь её можно открыть в общем каталоге.');
+    setPublishNotice('Ура! Игра опубликована и уже ждёт друзей в каталоге.');
+    setConfettiKey((k) => k + 1);
   }
+
+  const mascotMood: FoxMood = generating
+    ? 'thinking'
+    : genError
+      ? 'retry'
+      : publishNotice
+        ? 'celebrate'
+        : createStep === 'idea' && ideaFocused
+          ? 'peek'
+          : 'happy';
+
+  const mascotSpeech = genError
+    ? 'Ой, звёздочка ускользнула! Твоя идея на месте — попробуем ещё раз?'
+    : createStep === 'idea'
+      ? ideaFocused
+        ? 'Ого, интересная идея! Дописывай, я внимательно слушаю…'
+        : 'Придумай героя и цель — или нажми на любую тему ниже!'
+      : publishNotice
+        ? publishNotice
+        : 'Игра готова! Сначала проверь её, по желанию смени героя и публикуй.';
 
   if (playSession) {
     return (
       <div className="player-shell">
-        <div className="player-topbar">
-          <button type="button" className="player-back" onClick={() => setPlaySession(null)}>
-            ← Назад
-          </button>
-          <span className="player-title">{playSession.title}</span>
+        <button
+          type="button"
+          className="player-floating-back"
+          onClick={() => setPlaySession(null)}
+        >
+          ← Назад
+        </button>
+        <div className="rotate-hint" role="note">
+          Поверни телефон горизонтально — так удобнее бегать и перетаскивать предметы.
         </div>
         <BearWalk game={playSession.game} />
       </div>
@@ -211,7 +288,7 @@ export function App() {
           <span className="brand-icon" aria-hidden="true">✦</span>
           Игролёт
         </button>
-        <nav aria-label="Основное меню">
+        <nav className="desktop-nav" aria-label="Основное меню">
           <button type="button" aria-current={route === 'home' ? 'page' : undefined} onClick={() => setRoute('home')}>
             Главная
           </button>
@@ -229,18 +306,25 @@ export function App() {
 
       <main id="app" tabIndex={-1}>
         {route === 'home' && (
-          <>
+          <div className="screen-fade" key="screen-home">
             <section className="hero">
               <div className="hero-copy">
                 <span className="hero-label"><b aria-hidden="true">✦</b> Мастерская игр</span>
                 <h1>Какую игру<br /><em>придумаем?</em></h1>
-                <p>Привет! Я робот Лёт. Помогу тебе придумать и собрать свою игру.</p>
+                <p key={homeQuipIndex} className="hero-quip">{HOME_QUIPS[homeQuipIndex]}</p>
               </div>
-              <RobotArt />
+              <FoxHeroStage onTap={() => setHomeQuipIndex((i) => (i + 1) % HOME_QUIPS.length)} />
             </section>
 
             <div className="actions">
-              <button type="button" className="action create-action" onClick={() => setRoute('create')}>
+              <button
+                type="button"
+                className="action create-action"
+                onClick={() => {
+                  setCreateStep('idea');
+                  setRoute('create');
+                }}
+              >
                 <span className="action-symbol" aria-hidden="true">✦</span>
                 <span>Создать игру</span>
                 <span className="arrow" aria-hidden="true">↗</span>
@@ -252,7 +336,7 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card">
+            <article className="quest-card featured-card">
               <ForestThumb />
               <div className="quest-details">
                 <span className="category"><i />Пробный квест</span>
@@ -263,144 +347,252 @@ export function App() {
                 type="button"
                 className="round-play"
                 aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession({ game: demoWalk, title: 'Тропа светлячка', returnTo: 'home' })}
+                onClick={() => setPlaySession({ game: demoWalk, title: 'Тропа светлячка' })}
               >
                 ▶
               </button>
             </article>
-          </>
+          </div>
         )}
 
         {route === 'create' && (
-          <>
-            <button type="button" className="back" onClick={() => setRoute('home')}>
-              ← На главную
-            </button>
-            <section className="editor">
-              <div className="editor-head">
-                <span className="category"><i />Мастерская игр</span>
-                <h1>Твоя идея</h1>
-                <p>Кто герой твоей игры? Что с ним приключится?</p>
-              </div>
-
-              <label htmlFor="idea">Опиши игру</label>
-              <textarea
-                id="idea"
-                rows={4}
-                value={draft.idea}
-                placeholder="Например, кот ищет пропуск в волшебный сад…"
-                onChange={(e) => updateIdea(e.target.value, null)}
-              />
-
+          <div className="screen-fade" key={`screen-create-${createStep}`}>
+            <div className="subpage-bar">
               <button
                 type="button"
-                className="hint-button"
-                aria-expanded={openHints}
-                onClick={() => setOpenHints((v) => !v)}
+                className="back"
+                onClick={() => (createStep === 'workshop' ? setCreateStep('idea') : setRoute('home'))}
               >
-                <span aria-hidden="true">✦</span> Помоги придумать
+                {createStep === 'workshop' ? '← Изменить идею' : '← На главную'}
               </button>
-
-              {openHints && (
-                <div className="prompts">
-                  {THEMES.map((theme) => (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      className={draft.themeId === theme.id ? 'active-prompt' : undefined}
-                      onClick={() => updateIdea(theme.idea, theme.id)}
-                    >
-                      {theme.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {genError && (
-                <div className="error-box" role="alert">
-                  <p>{genError}</p>
-                  <button type="button" className="secondary-btn" onClick={handleGenerate}>
-                    Повторить
-                  </button>
-                </div>
-              )}
-
-              <div className="editor-actions">
-                <button
-                  type="button"
-                  className="generate-button"
-                  disabled={generating}
-                  onClick={handleGenerate}
-                >
-                  {generating ? 'Робот Лёт собирает игру…' : 'Сгенерировать игру ✦'}
-                </button>
-                <button
-                  type="button"
-                  className="try-button"
-                  onClick={() => setPlaySession({
-                    game: draft.game,
-                    title: draft.title || 'Черновик',
-                    returnTo: 'create',
-                  })}
-                >
-                  <span>Попробовать {generatedOnce ? `«${draft.title}»` : ''}</span>
-                  <span aria-hidden="true">→</span>
-                </button>
+              <div className="step-pills" aria-label="Этапы создания">
+                <span className={`step-pill${createStep === 'idea' ? ' active' : ''}`}>1. Идея</span>
+                <span className={`step-pill${createStep === 'workshop' ? ' active' : ''}`}>2. Мастерская</span>
               </div>
+            </div>
 
-              <div className="hero-editor">
-                <h2>Редактор героя</h2>
-                <p className="muted">Сейчас в игре герой: <strong>{draft.game.hero.name}</strong></p>
-                <div className="hero-edit-row">
-                  <input
-                    type="text"
-                    value={heroInput}
-                    placeholder="Новое имя героя, например: Кот-пират"
-                    onChange={(e) => setHeroInput(e.target.value)}
-                  />
-                  <button type="button" className="secondary-btn" onClick={handlePreviewHero}>
-                    Предпросмотр
-                  </button>
+            {generating ? (
+              <section className="flight-loader" role="status" aria-live="polite">
+                <div className="flight-loader-sky">
+                  <b className="star star-one" aria-hidden="true">✦</b>
+                  <b className="star star-two" aria-hidden="true">✦</b>
+                  <b className="star star-three" aria-hidden="true">✧</b>
+                  <FoxMascot mood="thinking" size="hero" />
+                </div>
+                <h2>Лисёнок Лёт собирает игру…</h2>
+                <p className="flight-step-text" key={loaderStepIdx}>{LOADER_STEPS[loaderStepIdx]}</p>
+                <div className="flight-progress" aria-hidden="true">
+                  <div className="flight-progress-bar" />
+                </div>
+              </section>
+            ) : (
+              <>
+                <div className="mascot-banner" role="status">
+                  <div className="mascot-badge">
+                    <FoxMascot mood={mascotMood} size="mini" />
+                    {confettiKey > 0 && publishNotice && (
+                      <div className="confetti-burst" key={confettiKey} aria-hidden="true">
+                        {CONFETTI_STARS.map((c, idx) => (
+                          <span
+                            key={idx}
+                            style={{
+                              color: c.color,
+                              '--tx': c.tx,
+                              '--ty': c.ty,
+                              '--rot': c.rot,
+                              animationDelay: c.delay,
+                            } as CSSProperties}
+                          >
+                            {c.sym}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="mascot-bubble">{mascotSpeech}</p>
                 </div>
 
-                {heroPreview && (
-                  <div className="preview-note hero-preview-box">
-                    <div>
-                      <strong>Предпросмотр героя: {heroPreview.hero.name}</strong>
-                      <p>Спрайт готов к проверке. Оставить это изменение в черновике?</p>
-                      <div className="preview-buttons">
-                        <button type="button" className="accept-btn" onClick={acceptHeroPreview}>
-                          Оставить
-                        </button>
-                        <button type="button" className="secondary-btn" onClick={cancelHeroPreview}>
-                          Отменить
+                {createStep === 'idea' ? (
+                  <section className="editor">
+                    <div className="editor-head">
+                      <h1>Твоя идея</h1>
+                    </div>
+
+                    <label htmlFor="idea">Опиши игру</label>
+                    <textarea
+                      id="idea"
+                      rows={4}
+                      value={draft.idea}
+                      placeholder="Например, кот ищет пропуск в волшебный сад…"
+                      onFocus={() => setIdeaFocused(true)}
+                      onBlur={() => setIdeaFocused(false)}
+                      onChange={(e) => updateIdea(e.target.value, null)}
+                    />
+
+                    <button
+                      type="button"
+                      className="hint-button"
+                      aria-expanded={openHints}
+                      onClick={() => setOpenHints((v) => !v)}
+                    >
+                      <span aria-hidden="true">✦</span> {openHints ? 'Скрыть подсказки тем' : 'Помоги придумать'}
+                    </button>
+
+                    {openHints && (
+                      <div className="prompts">
+                        {THEMES.map((theme, idx) => (
+                          <button
+                            key={theme.id}
+                            type="button"
+                            style={{ '--stagger': idx } as CSSProperties}
+                            className={`stagger-item${draft.themeId === theme.id ? ' active-prompt' : ''}`}
+                            onClick={() => updateIdea(theme.idea, theme.id)}
+                          >
+                            <span aria-hidden="true">{THEME_ICONS[theme.id] ?? '✦'}</span> {theme.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {genError && (
+                      <div className="error-box" role="alert">
+                        <p>{genError}</p>
+                        <button type="button" className="secondary-btn" onClick={handleGenerate}>
+                          Повторить
                         </button>
                       </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+                    )}
 
-              <div className="publish-box">
-                {publishError && <p className="error-text" role="alert">{publishError}</p>}
-                {publishNotice && (
-                  <div className="success-box" role="status">
-                    <p>{publishNotice}</p>
-                    <button type="button" className="secondary-btn" onClick={() => setRoute('catalog')}>
-                      Открыть каталог →
-                    </button>
-                  </div>
+                    <div className="editor-actions">
+                      <button
+                        type="button"
+                        className="generate-button"
+                        disabled={generating}
+                        onClick={handleGenerate}
+                      >
+                        ✦ Создать игру
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-link"
+                        onClick={() => setCreateStep('workshop')}
+                      >
+                        Открыть текущий черновик («{draft.title}») →
+                      </button>
+                    </div>
+                  </section>
+                ) : (
+                  <section className="workshop-stack">
+                    <article className={`draft-hero-card${heroAcceptedPulse ? ' pulse-confirmed' : ''}`}>
+                      {draft.game.stages[0]?.background ? (
+                        <img className="draft-cover" src={draft.game.stages[0].background} alt="" />
+                      ) : (
+                        <ForestThumb />
+                      )}
+                      <div className="draft-meta">
+                        <span className="category"><i />Черновик готов</span>
+                        <h1>{draft.title}</h1>
+                        <div className="hero-current">
+                          {(draft.game.hero.neutralFace || draft.game.hero.portrait) && (
+                            <img
+                              className="hero-avatar"
+                              src={draft.game.hero.neutralFace || draft.game.hero.portrait}
+                              alt=""
+                            />
+                          )}
+                          <span>Герой: <strong>{draft.game.hero.name}</strong></span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="try-button"
+                        onClick={() => setPlaySession({ game: draft.game, title: draft.title || 'Черновик' })}
+                      >
+                        <span>Попробовать игру</span>
+                        <span aria-hidden="true">▶</span>
+                      </button>
+                    </article>
+
+                    <section className="coral-card">
+                      <div className="coral-head">
+                        <span className="coral-tag">🐾 Редактор героя</span>
+                        <h2>Поменять героя</h2>
+                      </div>
+                      <div className="hero-presets">
+                        {HERO_PRESETS.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            className="preset-chip"
+                            onClick={() => {
+                              setHeroInput(preset);
+                              setHeroPreview(previewHeroChange(draft.game, preset));
+                            }}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="hero-edit-row">
+                        <input
+                          type="text"
+                          value={heroInput}
+                          placeholder="Или впиши своё имя героя…"
+                          onChange={(e) => setHeroInput(e.target.value)}
+                        />
+                        <button type="button" className="coral-btn" onClick={handlePreviewHero}>
+                          Примерить
+                        </button>
+                      </div>
+
+                      {heroPreview && (
+                        <div className="hero-preview-box">
+                          {(heroPreview.hero.happyPose || heroPreview.hero.neutralFace) && (
+                            <img
+                              className="hero-avatar hero-avatar-preview"
+                              src={heroPreview.hero.happyPose || heroPreview.hero.neutralFace}
+                              alt=""
+                            />
+                          )}
+                          <div className="hero-preview-info">
+                            <strong>Новый герой: {heroPreview.hero.name}</strong>
+                            <p>Оставить в черновике?</p>
+                            <div className="preview-buttons">
+                              <button type="button" className="accept-btn" onClick={acceptHeroPreview}>
+                                Оставить
+                              </button>
+                              <button type="button" className="secondary-btn" onClick={cancelHeroPreview}>
+                                Отменить
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </section>
+
+                    <section className="publish-card">
+                      {publishError && <p className="error-text" role="alert">{publishError}</p>}
+                      {publishNotice && (
+                        <div className="success-box" role="status">
+                          <p>{publishNotice}</p>
+                          <button type="button" className="catalog-pill-btn" onClick={() => setRoute('catalog')}>
+                            Открыть в каталоге →
+                          </button>
+                        </div>
+                      )}
+                      <button type="button" className="publish-btn" onClick={handlePublish}>
+                        Опубликовать игру в каталог
+                      </button>
+                    </section>
+                  </section>
                 )}
-                <button type="button" className="publish-btn" onClick={handlePublish}>
-                  Опубликовать игру в каталог
-                </button>
-              </div>
-            </section>
-          </>
+              </>
+            )}
+          </div>
         )}
 
         {route === 'catalog' && (
-          <>
+          <div className="screen-fade" key="screen-catalog">
             <button type="button" className="back" onClick={() => setRoute('home')}>
               ← На главную
             </button>
@@ -422,47 +614,93 @@ export function App() {
                 className="filter-toggle"
                 onClick={() => setFilterDrawerOpen(true)}
               >
-                Темы{selectedTheme ? ': 1' : ''}
+                Фильтр{selectedTheme ? ' • 1' : ''}
               </button>
             </div>
 
-            {selectedTheme && (
-              <div className="active-filter">
-                <span>Тема: {THEMES.find((t) => t.id === selectedTheme)?.label ?? selectedTheme}</span>
-                <button type="button" onClick={() => setSelectedTheme(null)}>Сбросить</button>
-              </div>
-            )}
+            <div className="quick-themes" role="group" aria-label="Быстрый фильтр по темам">
+              <button
+                type="button"
+                className={selectedTheme === null ? 'active' : undefined}
+                onClick={() => setSelectedTheme(null)}
+              >
+                Все
+              </button>
+              {THEMES.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  className={selectedTheme === theme.id ? 'active' : undefined}
+                  onClick={() => setSelectedTheme(selectedTheme === theme.id ? null : theme.id)}
+                >
+                  <span aria-hidden="true">{THEME_ICONS[theme.id] ?? '✦'}</span> {theme.badge}
+                </button>
+              ))}
+            </div>
 
-            <div className="catalog-list">
+            <div className="catalog-grid">
               {filteredCatalog.length === 0 ? (
                 <p className="empty-catalog">Пока нет игр по этому запросу.</p>
               ) : (
-                filteredCatalog.map((item) => {
+                filteredCatalog.map((item, idx) => {
                   const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
+                  const themeIcon = item.themeId ? THEME_ICONS[item.themeId] ?? '✦' : '✦';
+                  const cover = item.game.stages[0]?.background;
                   return (
-                    <article className="quest-card" key={item.id}>
-                      <ForestThumb />
-                      <div className="quest-details">
-                        <span className="category"><i />{themeLabel} · @{item.authorNickname}</span>
-                        <h2>{item.title}</h2>
-                        <p>{item.idea} (Герой: {item.heroName})</p>
+                    <article
+                      className="catalog-card stagger-item"
+                      style={{ '--stagger': idx } as CSSProperties}
+                      key={item.id}
+                    >
+                      <div className="catalog-card-media">
+                        {cover ? (
+                          <img className="catalog-cover" src={cover} alt="" loading="lazy" />
+                        ) : (
+                          <div className="catalog-cover-fallback"><ForestThumb /></div>
+                        )}
+                        <span className="theme-badge">{themeIcon} {themeLabel}</span>
                       </div>
-                      <button
-                        type="button"
-                        className="round-play"
-                        aria-label={`Запустить «${item.title}»`}
-                        onClick={() => setPlaySession({ game: item.game, title: item.title, returnTo: 'catalog' })}
-                      >
-                        ▶
-                      </button>
+                      <div className="catalog-card-body">
+                        <h2>{item.title}</h2>
+                        <p className="catalog-idea">{item.idea}</p>
+                        <div className="catalog-card-footer">
+                          <div className="catalog-meta">
+                            <span>🐾 {item.heroName}</span>
+                            <span>@{item.authorNickname}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="round-play"
+                            aria-label={`Запустить «${item.title}»`}
+                            onClick={() => setPlaySession({ game: item.game, title: item.title })}
+                          >
+                            ▶
+                          </button>
+                        </div>
+                      </div>
                     </article>
                   );
                 })
               )}
             </div>
-          </>
+          </div>
         )}
       </main>
+
+      <nav className="mobile-tabbar" aria-label="Мобильное меню">
+        <button type="button" aria-current={route === 'home' ? 'page' : undefined} onClick={() => setRoute('home')}>
+          <span aria-hidden="true">⌂</span>
+          <span>Главная</span>
+        </button>
+        <button type="button" aria-current={route === 'create' ? 'page' : undefined} onClick={() => setRoute('create')}>
+          <span aria-hidden="true">✦</span>
+          <span>Создать</span>
+        </button>
+        <button type="button" aria-current={route === 'catalog' ? 'page' : undefined} onClick={() => setRoute('catalog')}>
+          <span aria-hidden="true">▦</span>
+          <span>Каталог</span>
+        </button>
+      </nav>
 
       {filterDrawerOpen && (
         <div className="drawer-backdrop" onClick={() => setFilterDrawerOpen(false)}>
@@ -490,7 +728,7 @@ export function App() {
                   className={selectedTheme === theme.id ? 'active' : undefined}
                   onClick={() => { setSelectedTheme(theme.id); setFilterDrawerOpen(false); }}
                 >
-                  {theme.label}
+                  {THEME_ICONS[theme.id] ?? '✦'} {theme.label}
                 </button>
               ))}
             </div>
