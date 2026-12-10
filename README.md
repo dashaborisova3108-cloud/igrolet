@@ -18,14 +18,25 @@ npm --prefix quest-player test
 npm --prefix quest-player run build
 ```
 
+## Проверка сгенерированной 2D-игры
+
+```powershell
+npm --prefix quest-player run check:walk
+npm --prefix quest-player run check:walk -- "C:\path\to\game.json"
+```
+
+Первая команда проверяет встроенное демо, вторая — указанный файл. Проверка останавливается с кодом выхода 1, если нарушен формат или симуляция не подтвердила путь до финала.
+
+На сервере вызывайте `validateWalkGame(rawGame)` из `shared/walk/validate-walk-game.ts` после генерации и перед публикацией. При `ok: false` передайте `path` и `message` в запрос на исправление. При `ok: true` используйте `result.game`. Проверка пользуется физикой проигрывателя и пробует набор ходов и прыжков. Если маршрут не найден, это повод упростить или исправить уровень. Адреса картинок проверяются как непустые строки.
+
 ## Структура репозитория
 
 - [`web/`](web/) — место для мобильной PWA на React, TypeScript и Vite. Перенос интерфейса пойдёт в ветке `feat/pwa-shell`.
 - [`server/`](server/) — серверная часть, генерация через ИИ и API.
 - [`shared/`](shared/) — общие данные и контракты. Здесь будет `themes.json` со стабильными ID тем для интерфейса и сервера.
 - [`quest-player/`](quest-player/) — актуальный проигрыватель, изображения и тесты.
-- [`quest-player/src/walk-example.json`](quest-player/src/walk-example.json) — рабочий пример 2D-игры для интеграции с сервером.
-- [`quest-player/src/walk-format.ts`](quest-player/src/walk-format.ts) — типы данных для этого примера.
+- [`shared/contracts/game.ts`](shared/contracts/game.ts) — единый контракт API и данные `WalkGame`.
+- [`shared/walk/`](shared/walk/) — общая игровая логика, рабочий пример и валидатор 2D-игры.
 - [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — контекст хакатона, требования и задачи по интеграции.
 - [`mobile-game/`](mobile-game/) — ранний Expo-прототип. Для текущего демо запускайте `quest-player/`.
 
