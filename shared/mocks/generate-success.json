@@ -1,0 +1,77 @@
+{
+  "game": {
+    "version": 1,
+    "hero": {
+      "name": "Котёнок Мурзик",
+      "walkSheet": "/quest-art/white-bear-walk.png",
+      "neutralFace": "/quest-art/white-bear-neutral.png",
+      "happyPose": "/quest-art/white-bear-happy.png"
+    },
+    "stages": [
+      {
+        "title": "Кот и пропуск в сад",
+        "background": "/quest-art/greenhouse-side-view.jpg",
+        "floorY": 380,
+        "spawnX": 139,
+        "platform": {
+          "left": 373,
+          "right": 543,
+          "height": 33,
+          "image": "/quest-art/terracotta-planter.png",
+          "inspectLabel": "Проверить кадку"
+        },
+        "item": {
+          "id": "pass",
+          "name": "Пропуск в сад",
+          "x": 452,
+          "y": 100,
+          "image": "/quest-art/brass-key.png"
+        },
+        "target": {
+          "x": 850,
+          "closedLabel": "Дверь в сад",
+          "openLabel": "Открытая дверь в сад",
+          "closedImage": "/quest-art/closed-door.png",
+          "openImage": "/quest-art/open-door.png",
+          "actionLabel": "Открыть дверь пропуском"
+        },
+        "messages": {
+          "start": "Кот ищет пропуск в сад. Подойди к кадке.",
+          "revealed": "Пропуск над кадкой! Прыгни за ним.",
+          "carrying": "Пропуск в рюкзаке. Неси к двери в сад!",
+          "completed": "Дверь открыта. Путь в сад свободен!",
+          "inspectTip": "Нажми «Проверить кадку»",
+          "collectTip": "Потяни шарик вверх и вправо к пропуску",
+          "applyTip": "Перетащи пропуск на дверь в сад",
+          "exitTip": "Иди в открытую дверь в сад"
+        }
+      },
+      {
+        "title": "Волшебный сад",
+        "background": "/quest-art/forest-clearing.jpg",
+        "floorY": 364,
+        "spawnX": 139,
+        "item": {
+          "id": "firefly",
+          "name": "Садовый светлячок",
+          "x": 458,
+          "y": 115,
+          "image": "/quest-art/forest-spark.png"
+        },
+        "target": {
+          "x": 774,
+          "closedLabel": "Садовый фонарик",
+          "openLabel": "Сияющий фонарик",
+          "actionLabel": "Зажечь садовый фонарик"
+        },
+        "messages": {
+          "start": "Найди светлячка для садового фонарика.",
+          "carrying": "Светлячок в рюкзаке. Неси к фонарику!",
+          "completed": "Фонарик сияет! Мурзик нашёл волшебный сад.",
+          "collectTip": "Прыгни за светлячком",
+          "applyTip": "Перетащи светлячка на фонарик"
+        }
+      }
+    ]
+  }
+}
