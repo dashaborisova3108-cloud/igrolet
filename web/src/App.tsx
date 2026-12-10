@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
-import { demoWalk } from '../../quest-player/src/walk-game';
+import { demoWalk } from '../../shared/walk/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
 import type { DraftGame, PublishedGame } from './types';
 import {

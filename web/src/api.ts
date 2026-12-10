@@ -8,7 +8,7 @@ import type {
   WalkGame,
 } from '../../shared/contracts/game';
 import type { DraftGame, PublishedGame, ThemeItem } from './types';
-import { demoWalk } from '../../quest-player/src/walk-game';
+import { demoWalk } from '../../shared/walk/walk-game';
 
 export const THEMES: ThemeItem[] = themesData;
 
