@@ -1,6 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { generateGame } from "./gemini.mjs";
+import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
 
 const PORT = 3001;
 
@@ -124,6 +125,21 @@ const server = http.createServer(async (req, res) => {
       body.idea.trim(),
       body.themeId?.trim(),
     );
+
+    const validation = validateWalkGame(result.game);
+
+    if (!validation.ok) {
+      console.error(
+        `Сгенерированная игра не прошла проверку: ${validation.path}: ${validation.message}`,
+      );
+
+      return error(
+        res,
+        500,
+        "INVALID_GENERATED_GAME",
+        "Сгенерированная игра не прошла проверку.",
+      );
+    }
 
     return send(res, 200, result);
   } catch (err) {
