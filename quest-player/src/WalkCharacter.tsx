@@ -1,4 +1,4 @@
-import type { WalkState } from './walk-game';
+import type { WalkState } from '../../shared/walk/walk-game.ts';
 
 const walkingFrames = ['100% 0%', '0% 0%', '0% 100%', '0% 0%'];
 

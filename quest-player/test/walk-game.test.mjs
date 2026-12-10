@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyItem, demoWalk, inspectPlanter, readStick, startWalk, stepWalk, tutorialStep } from '../src/walk-game.ts';
+import { applyItem, demoWalk, inspectPlanter, readStick, startWalk, stepWalk, tutorialStep } from '../../shared/walk/walk-game.ts';
 
 const dt = 1 / 60;
 

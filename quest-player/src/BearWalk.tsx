@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { applyItem, canInspectPlanter, demoWalk, inspectPlanter, levelItems, readStick, stageFor, startWalk, stepWalk, targetFor, tutorialStep, world,
-  type CollectibleId, type WalkState } from './walk-game';
-import type { WalkGame } from './walk-format';
+  type CollectibleId, type WalkState } from '../../shared/walk/walk-game.ts';
+import type { WalkGame } from '../../shared/contracts/game.ts';
 import { WalkCharacter } from './WalkCharacter';
 import './bear-walk.css';
 

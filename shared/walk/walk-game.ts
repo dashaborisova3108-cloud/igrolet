@@ -1,5 +1,5 @@
 import example from './walk-example.json' with { type: 'json' };
-import type { WalkGame } from './walk-format.ts';
+import type { WalkGame } from '../contracts/game.ts';
 
 export const demoWalk = example as WalkGame;
 export const world = { width: 960, height: 480 };
