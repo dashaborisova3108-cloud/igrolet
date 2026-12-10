@@ -18,8 +18,11 @@ npm --prefix quest-player test
 npm --prefix quest-player run build
 ```
 
-## Где что лежит
+## Структура репозитория
 
+- [`web/`](web/) — место для мобильной PWA на React, TypeScript и Vite. Перенос интерфейса пойдёт в ветке `feat/pwa-shell`.
+- [`server/`](server/) — серверная часть, генерация через ИИ и API.
+- [`shared/`](shared/) — общие данные и контракты. Здесь будет `themes.json` со стабильными ID тем для интерфейса и сервера.
 - [`quest-player/`](quest-player/) — актуальный проигрыватель, изображения и тесты.
 - [`quest-player/src/walk-example.json`](quest-player/src/walk-example.json) — рабочий пример 2D-игры для интеграции с сервером.
 - [`quest-player/src/walk-format.ts`](quest-player/src/walk-format.ts) — типы данных для этого примера.
@@ -27,3 +30,5 @@ npm --prefix quest-player run build
 - [`mobile-game/`](mobile-game/) — ранний Expo-прототип. Для текущего демо запускайте `quest-player/`.
 
 Два уровня пока читаются из локального JSON. Генерация, общий каталог и публикация — следующий этап интеграции.
+
+Файлы `.env` с локальными настройками исключены из Git. В `.env.example` можно хранить имена переменных и нейтральные примеры значений.
