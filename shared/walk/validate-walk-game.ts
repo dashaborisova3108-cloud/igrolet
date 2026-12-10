@@ -1,0 +1,122 @@
+import type { WalkGame } from '../contracts/game.ts';
+import { applyItem, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
+
+type WalkValidation =
+  | { ok: true; game: WalkGame }
+  | { ok: false; code: 'INVALID_WALK_GAME' | 'NO_VERIFIED_ROUTE'; path: string; message: string };
+
+function object(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown> : {};
+}
+
+function invalidText(value: unknown, required: string[], optional: string[] = []) {
+  const fields = object(value);
+  return [...required, ...optional.filter((key) => fields[key] !== undefined)].find((key) => {
+    const text = fields[key];
+    return typeof text !== 'string' || text.trim() === '';
+  });
+}
+
+function inRange(value: unknown, min: number, max: number) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function structureError(value: unknown): string | undefined {
+  const { version, hero, stages } = object(value);
+  if (version !== 1) return 'version';
+  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'happyPose', 'portrait']);
+  if (heroField) return `hero.${heroField}`;
+  if (!Array.isArray(stages) || stages.length !== 2) return 'stages';
+
+  for (const [index, rawStage] of stages.entries()) {
+    const path = `stages[${index}]`;
+    const first = index === 0;
+    const stage = object(rawStage);
+    const field = invalidText(stage, ['title', 'background']);
+    if (field) return `${path}.${field}`;
+    if (!inRange(stage.floorY, 1, world.height)) return `${path}.floorY`;
+    if (!inRange(stage.spawnX, 0, world.width)) return `${path}.spawnX`;
+    if (first || stage.platform !== undefined) {
+      const platform = object(stage.platform);
+      const platformField = invalidText(platform, ['image', 'inspectLabel']);
+      if (platformField) return `${path}.platform.${platformField}`;
+      if (!inRange(platform.left, 0, world.width)) return `${path}.platform.left`;
+      if (!inRange(platform.right, 0, world.width) || Number(platform.right) <= Number(platform.left)) {
+        return `${path}.platform.right`;
+      }
+      if (!inRange(platform.height, Number.MIN_VALUE, Number(stage.floorY))) return `${path}.platform.height`;
+    }
+    const item = object(stage.item);
+    const itemField = invalidText(item, ['id', 'name', 'image']);
+    if (itemField) return `${path}.item.${itemField}`;
+    if (!inRange(item.x, 0, world.width)) return `${path}.item.x`;
+    if (!inRange(item.y, 0, Number(stage.floorY))) return `${path}.item.y`;
+
+    const target = object(stage.target);
+    const imageFields = ['closedImage', 'openImage'];
+    const labels = ['closedLabel', 'openLabel', 'actionLabel'];
+    const targetField = first ? invalidText(target, [...labels, ...imageFields]) : invalidText(target, labels, imageFields);
+    if (targetField) return `${path}.target.${targetField}`;
+    if (!inRange(target.x, 0, world.width)) return `${path}.target.x`;
+
+    const messages = ['start', 'carrying', 'completed', 'collectTip', 'applyTip'];
+    const tutorial = ['revealed', 'inspectTip', 'exitTip'];
+    const messageField = first ? invalidText(stage.messages, [...messages, ...tutorial])
+      : invalidText(stage.messages, messages, tutorial);
+    if (messageField) return `${path}.messages.${messageField}`;
+  }
+}
+
+const frame = 1 / 60;
+const directions = [0, -0.5, 0.5, -1, 1];
+
+function moveUntilGrounded(state: WalkState, direction: number, jump: boolean, game: WalkGame) {
+  let next = stepWalk(state, direction, jump, frame, game);
+  while (!next.grounded) next = stepWalk(next, direction, false, frame, game);
+  return next;
+}
+
+function checkRoute(game: WalkGame): WalkValidation {
+  const pending: WalkState[] = [];
+  const visited = new Set<string>();
+  const enqueue = (state: WalkState) => {
+    const key = [state.level, Math.round(state.x), state.y, state.planterInspected, state.inventory.length, state.won].join(':');
+    if (visited.has(key)) return;
+    visited.add(key);
+    pending.push(state);
+  };
+  enqueue(startWalk('greenhouse', game));
+
+  let path = 'stages[0].platform';
+  let progress = 0;
+  for (let cursor = 0; cursor < pending.length; cursor++) {
+    const state = pending[cursor];
+    if (state.level === 'forest' && state.won) return { ok: true, game };
+
+    const { item } = stageFor(state.level, game);
+    const inspected = inspectPlanter(state, game);
+    if (inspected !== state) enqueue(inspected);
+    if (state.inventory.includes(item.id)) {
+      enqueue(applyItem(state, item.id, targetFor(state.level, game).id, game));
+    }
+
+    const phase = state.level === 'forest' ? 3 : state.won ? 2 : state.planterInspected ? 1 : 0;
+    if (phase > progress) {
+      progress = phase;
+      path = phase === 3 ? 'stages[1].item' : phase === 2 ? 'stages[0].target.x' : 'stages[0].item';
+    }
+    // Sample realizable controls from each reachable standing or landing position.
+    for (const direction of directions) {
+      if (direction !== 0) enqueue(moveUntilGrounded(state, direction, false, game));
+      enqueue(moveUntilGrounded(state, direction, true, game));
+    }
+  }
+  return { ok: false, code: 'NO_VERIFIED_ROUTE', path, message: `Не удалось подтвердить путь до шага ${path}.` };
+}
+
+export function validateWalkGame(value: unknown): WalkValidation {
+  const path = structureError(value);
+  if (path) return { ok: false, code: 'INVALID_WALK_GAME', path, message: `Проверь поле ${path}.` };
+  return checkRoute(value as WalkGame);
+}
