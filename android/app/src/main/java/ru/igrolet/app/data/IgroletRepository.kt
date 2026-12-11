@@ -28,17 +28,17 @@ class IgroletRepository(private val context: Context) {
     }
 
     val themes: List<ThemeItem> by lazy {
-        val raw = readAssetText("_generated/themes.json")
+        val raw = readAssetText("shared_data/themes.json")
         json.decodeFromString(raw)
     }
 
     val demoWalk: WalkGame by lazy {
-        val raw = readAssetText("_generated/walk-example.json")
+        val raw = readAssetText("shared_data/walk-example.json")
         json.decodeFromString(raw)
     }
 
     private val mockTemplate: WalkGame by lazy {
-        val raw = readAssetText("_generated/generate-success.json")
+        val raw = readAssetText("shared_data/generate-success.json")
         json.decodeFromString<GenerateGameResponse>(raw).game
     }
 

@@ -41,52 +41,79 @@ android {
         compose = true
     }
 
-    sourceSets["main"].assets.srcDirs("src/main/assets")
-
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
 }
 
-val generatedAssetsDir = layout.projectDirectory.dir("src/main/assets/_generated")
+abstract class SyncSharedAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:Optional
+    abstract val questArtDir: DirectoryProperty
 
-val syncSharedAssets by tasks.registering {
-    val repoRoot = rootProject.projectDir.parentFile
-    val themesFile = File(repoRoot, "shared/themes.json")
-    val walkMockFile = File(repoRoot, "shared/mocks/generate-success.json")
-    val walkExampleFile = File(repoRoot, "shared/walk/walk-example.json")
-    val spaceExampleFile = File(repoRoot, "shared/space/space-v1-example.json")
-    val questArtDir = File(repoRoot, "web/public/quest-art")
-    val playerSrcDir = File(repoRoot, "quest-player/src")
+    @get:InputDirectory
+    @get:Optional
+    abstract val playerSrcDir: DirectoryProperty
 
-    outputs.dir(generatedAssetsDir)
+    @get:InputFile
+    @get:Optional
+    abstract val themesFile: RegularFileProperty
 
-    doLast {
-        val outDir = generatedAssetsDir.asFile
+    @get:InputFile
+    @get:Optional
+    abstract val walkMockFile: RegularFileProperty
+
+    @get:InputFile
+    @get:Optional
+    abstract val walkExampleFile: RegularFileProperty
+
+    @get:InputFile
+    @get:Optional
+    abstract val spaceExampleFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun sync() {
+        val outDir = File(outputDir.get().asFile, "shared_data")
         outDir.deleteRecursively()
         outDir.mkdirs()
 
-        if (themesFile.exists()) themesFile.copyTo(File(outDir, "themes.json"), overwrite = true)
-        if (walkMockFile.exists()) walkMockFile.copyTo(File(outDir, "generate-success.json"), overwrite = true)
-        if (walkExampleFile.exists()) walkExampleFile.copyTo(File(outDir, "walk-example.json"), overwrite = true)
-        if (spaceExampleFile.exists()) spaceExampleFile.copyTo(File(outDir, "space-v1-example.json"), overwrite = true)
+        themesFile.orNull?.asFile?.takeIf { it.exists() }?.copyTo(File(outDir, "themes.json"), overwrite = true)
+        walkMockFile.orNull?.asFile?.takeIf { it.exists() }?.copyTo(File(outDir, "generate-success.json"), overwrite = true)
+        walkExampleFile.orNull?.asFile?.takeIf { it.exists() }?.copyTo(File(outDir, "walk-example.json"), overwrite = true)
+        spaceExampleFile.orNull?.asFile?.takeIf { it.exists() }?.copyTo(File(outDir, "space-v1-example.json"), overwrite = true)
 
         val artOut = File(outDir, "quest-art")
         artOut.mkdirs()
-        if (questArtDir.exists()) {
-            questArtDir.listFiles()?.filter { it.isFile }?.forEach { file ->
-                file.copyTo(File(artOut, file.name), overwrite = true)
-            }
+        questArtDir.orNull?.asFile?.takeIf { it.exists() }?.listFiles()?.filter { it.isFile }?.forEach { file ->
+            file.copyTo(File(artOut, file.name), overwrite = true)
         }
-        listOf("moon-lake.png", "lake-lily.png", "white-bear-crouch.webp").forEach { name ->
-            val src = File(playerSrcDir, name)
-            if (src.exists()) src.copyTo(File(artOut, name), overwrite = true)
+        val pSrc = playerSrcDir.orNull?.asFile
+        if (pSrc != null && pSrc.exists()) {
+            listOf("moon-lake.png", "lake-lily.png", "white-bear-crouch.webp").forEach { name ->
+                val src = File(pSrc, name)
+                if (src.exists()) src.copyTo(File(artOut, name), overwrite = true)
+            }
         }
     }
 }
 
-tasks.named("preBuild").configure {
-    dependsOn(syncSharedAssets)
+val repoRoot = rootProject.projectDir.parentFile
+
+androidComponents {
+    onVariants { variant ->
+        val syncTask = tasks.register<SyncSharedAssetsTask>("sync${variant.name.replaceFirstChar { it.uppercase() }}SharedAssets") {
+            themesFile.set(File(repoRoot, "shared/themes.json"))
+            walkMockFile.set(File(repoRoot, "shared/mocks/generate-success.json"))
+            walkExampleFile.set(File(repoRoot, "shared/walk/walk-example.json"))
+            spaceExampleFile.set(File(repoRoot, "shared/space/space-v1-example.json"))
+            questArtDir.set(File(repoRoot, "web/public/quest-art"))
+            playerSrcDir.set(File(repoRoot, "quest-player/src"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(syncTask, SyncSharedAssetsTask::outputDir)
+    }
 }
 
 dependencies {

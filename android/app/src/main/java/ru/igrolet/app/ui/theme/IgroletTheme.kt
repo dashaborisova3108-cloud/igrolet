@@ -148,9 +148,9 @@ object AssetBitmapCache {
     fun normalizeAssetPath(rawPath: String): String {
         val clean = rawPath.trim().removePrefix("/")
         return when {
-            clean.startsWith("_generated/") -> clean
-            clean.startsWith("quest-art/") -> "_generated/$clean"
-            else -> "_generated/quest-art/${clean.substringAfterLast('/')}"
+            clean.startsWith("shared_data/") -> clean
+            clean.startsWith("quest-art/") -> "shared_data/$clean"
+            else -> "shared_data/quest-art/${clean.substringAfterLast('/')}"
         }
     }
 }
