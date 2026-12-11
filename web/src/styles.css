@@ -312,6 +312,13 @@ body:has(.bear-quest-landscape) { overflow: hidden; padding-bottom: 0; }
   .hero-edit-row { flex-direction: column; }
 }
 
+.yoda-placeholder { width: min(100% - 32px, 680px); margin: 20px auto; padding: 20px; border-radius: 24px; background: #fff; border: 1.5px solid var(--line); display: grid; gap: 14px; }
+.yoda-placeholder h1 { margin: 0; font-size: 26px; }
+.yoda-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.yoda-photos figure { margin: 0; display: grid; gap: 6px; font-size: 12px; color: #53615e; }
+.yoda-photos img { width: 100%; height: 130px; object-fit: cover; border-radius: 14px; }
+.yoda-notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--blue); color: var(--blue-ink); font-size: 13px; font-weight: 650; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

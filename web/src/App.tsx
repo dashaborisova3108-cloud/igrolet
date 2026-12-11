@@ -309,13 +309,36 @@ export function App() {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
     const intro = { onBack: () => setPlaySession(null), onPlay: () => startPlaying(playSession) };
-    const isYoda = 'kind' in game && game.kind === 'yoda-route';
-    const isSpace = isYoda || playSession.templateId === 'space-v1' || ('kind' in game && game.kind === 'space');
+
+    if ('kind' in game && game.kind === 'yoda-route') {
+      return (
+        <div ref={playerRoot} className="game-player-shell">
+          <main className="yoda-placeholder">
+            <button type="button" className="back" onClick={intro.onBack}>← Назад</button>
+            <h1>{game.title}</h1>
+            <p>{game.goal}</p>
+            <div className="yoda-photos">
+              <figure>
+                <img src={game.orbit.image} alt={game.orbit.title} />
+                <figcaption>Полёт: {game.orbit.author} · {game.orbit.title}</figcaption>
+              </figure>
+              <figure>
+                <img src={game.landing.image} alt={game.landing.title} />
+                <figcaption>Посадка: {game.landing.author} · {game.landing.title}</figcaption>
+              </figure>
+            </div>
+            <p className="yoda-notice" role="status">
+              Отдельный проигрыватель маршрута Йоды (<code>yoda-route</code>) переносится отдельным PR участника 3 и не подменяется Мирой или лесом.
+            </p>
+          </main>
+        </div>
+      );
+    }
+
+    const isSpace = playSession.templateId === 'space-v1' || ('kind' in game && game.kind === 'space');
     const storyStageTitle = 'stages' in game && Array.isArray(game.stages)
       ? game.stages[0]?.title ?? ''
-      : 'destination' in game
-        ? game.destination
-        : '';
+      : '';
 
     return (
       <div ref={playerRoot} className="game-player-shell">
