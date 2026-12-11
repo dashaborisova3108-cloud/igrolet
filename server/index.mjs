@@ -2,13 +2,20 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { generateGame } from "./gemini.mjs";
 import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
+import { validateSpaceGame } from "../shared/space/validate-space-game.ts";
 
 const PORT = 3001;
 
-const mockPath = new URL(
-  "../shared/mocks/generate-success.json",
-  import.meta.url,
-);
+const templates = {
+  "walk-v1": {
+    path: new URL("../shared/walk/walk-example.json", import.meta.url),
+    validate: validateWalkGame,
+  },
+  "space-v1": {
+    path: new URL("../shared/space/space-v1-example.json", import.meta.url),
+    validate: validateSpaceGame,
+  },
+};
 
 const allowedOrigins = new Set([
   "http://localhost:5173",
@@ -106,31 +113,69 @@ const server = http.createServer(async (req, res) => {
       (body.themeId !== undefined &&
         (typeof body.themeId !== "string" ||
           !body.themeId.trim() ||
-          body.themeId.length > 100))
+          body.themeId.length > 100)) ||
+      (body.templateId !== undefined &&
+        body.templateId !== "walk-v1" &&
+        body.templateId !== "space-v1")
     ) {
       return error(
         res,
         400,
         "INVALID_REQUEST",
-        "Введите идею до 2000 символов. Тема должна быть строкой.",
+        "Введите идею до 2000 символов. Тема должна быть строкой, шаблон — walk-v1 или space-v1.",
       );
     }
 
-    // Берём рабочую структуру игры из шаблона.
-    // Gemini меняет только разрешённые текстовые поля.
-    const template = JSON.parse(await readFile(mockPath, "utf8"));
+    const themeId = body.themeId?.trim();
+    const templateId =
+      body.templateId ?? (themeId === "space" ? "space-v1" : "walk-v1");
+
+    if (themeId === "space" && templateId !== "space-v1") {
+      return error(
+        res,
+        400,
+        "TEMPLATE_THEME_MISMATCH",
+        "Для космической темы нужен шаблон space-v1.",
+      );
+    }
+
+    const config = templates[templateId];
+    const raw = JSON.parse(
+      (await readFile(config.path, "utf8")).replace(/^\uFEFF/, ""),
+    );
+    const templateGame = raw.game ?? raw;
+
+    if (raw.templateId !== undefined && raw.templateId !== templateId) {
+      throw new Error("Идентификатор файла шаблона не совпадает с выбранным");
+    }
+
+    // Не вызываем ИИ, если исходный шаблон уже невалиден.
+    const templateValidation = config.validate(templateGame);
+
+    if (!templateValidation.ok) {
+      console.error(
+        `Ошибка шаблона ${templateId}: ${templateValidation.path}: ${templateValidation.message}`,
+      );
+
+      return error(
+        res,
+        500,
+        "INVALID_TEMPLATE",
+        "Исходный шаблон игры не прошёл проверку.",
+      );
+    }
 
     const result = await generateGame(
-      template,
+      { templateId, game: templateGame },
       body.idea.trim(),
-      body.themeId?.trim(),
+      themeId,
     );
 
-    const validation = validateWalkGame(result.game);
+    const validation = config.validate(result.game);
 
     if (!validation.ok) {
       console.error(
-        `Сгенерированная игра не прошла проверку: ${validation.path}: ${validation.message}`,
+        `Сгенерированная игра ${templateId} не прошла проверку: ${validation.path}: ${validation.message}`,
       );
 
       return error(
@@ -141,9 +186,15 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    return send(res, 200, result);
+    return send(res, 200, {
+      templateId,
+      game: validation.game,
+    });
   } catch (err) {
-    console.error("Ошибка тестового сервера:", err.message);
+    console.error(
+      "Ошибка тестового сервера:",
+      err instanceof Error ? err.message : "Неизвестная ошибка",
+    );
 
     return error(
       res,
@@ -155,12 +206,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Срок получения входящего HTTP-запроса, не таймаут генерации.
 server.requestTimeout = 15_000;
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Сервер: http://127.0.0.1:${PORT}`);
   console.log("Режим GEMINI: генерация текстов, картинки из шаблона.");
-  console.log(
-    "Валидатор WalkGame подключён: игра проверяется после генерации.",
-  );
+  console.log("Шаблоны: walk-v1 и space-v1.");
+  console.log("Валидаторы подключены до и после генерации.");
 });
