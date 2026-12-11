@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // The player is imported from a sibling project with its own node_modules.
+  resolve: { dedupe: ['react', 'react-dom'] },
   server: {
     fs: {
       allow: ['..']

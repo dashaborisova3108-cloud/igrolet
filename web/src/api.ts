@@ -101,7 +101,7 @@ const SEED_CATALOG: PublishedGame[] = [
   {
     id: 'demo-firefly',
     title: 'Тропа светлячка',
-    idea: 'Помоги мишке зажечь лесной костёр.',
+    idea: 'Помоги мишке добраться до домика за озером.',
     themeId: 'forest',
     authorNickname: 'Робот Лёт',
     heroName: demoWalk.hero.name,
@@ -125,7 +125,10 @@ export function loadCatalog(): PublishedGame[] {
     const raw = localStorage.getItem(STORAGE_KEYS.catalog);
     if (raw) {
       const parsed = JSON.parse(raw) as PublishedGame[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Refresh only our built-in demo. Published snapshots belong to their authors.
+        return parsed.map(item => item.id === 'demo-firefly' ? SEED_CATALOG[0] : item);
+      }
     }
   } catch {
     /* fallback to seed */
