@@ -1,25 +1,47 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { preload } from 'react-dom';
 import { WalkCharacter } from '../../../quest-player/src/WalkCharacter';
 import type { WalkGame } from '../../../shared/contracts/game';
+import type { GameCover } from '../types';
 import './game-intro.css';
 
 const idlePose = { grounded: true, moving: false, stride: 0, facing: 1, joyRemaining: 0 } as const;
 const greenhouseBackground = '/quest-art/greenhouse-side-view.jpg';
 
 export function GameIntro({ game, title, description, onBack, onPlay }: {
-  game: WalkGame;
+  game: WalkGame & { cover?: GameCover };
   title: string;
   description?: string;
   onBack: () => void;
   onPlay: () => void;
 }) {
-  const { hero, stages: [scene] } = game;
+  const { hero, stages: [scene], cover } = game;
   const greenhouse = scene.background === greenhouseBackground;
   const [greeting, setGreeting] = useState(false);
   const [useScene, setUseScene] = useState(false);
   const [failed, setFailed] = useState(false);
-  const showCover = greenhouse && !useScene;
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: fine)');
+    const sync = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const hasCustomCover = Boolean(cover?.image) && !useScene;
+  const showBuiltInGreenhouse = !hasCustomCover && greenhouse && !useScene;
+  const desktopSrc = hasCustomCover ? cover?.desktopImage : showBuiltInGreenhouse ? '/quest-art/greenhouse-background.jpg' : undefined;
+  const primarySrc = hasCustomCover
+    ? cover!.image
+    : showBuiltInGreenhouse
+      ? '/quest-art/greenhouse-title.webp'
+      : scene.background;
+  const activeSource = hasCustomCover
+    ? (isDesktop && cover?.desktopImage ? (cover.desktopSource ?? cover.source) : cover?.source)
+    : undefined;
 
   // Warm up the first scene while the player reads the welcome screen.
   preload(scene.background, { as: 'image' });
@@ -31,11 +53,11 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
       <main className={`game-intro${greenhouse ? ' game-intro-greenhouse' : ''}`} aria-labelledby="game-intro-title">
         {!failed && (
           <picture>
-            {showCover && <source media="(pointer: fine)"
-              srcSet="/quest-art/greenhouse-background.jpg" />}
-            <img className="game-intro-background" src={showCover ? '/quest-art/greenhouse-title.webp' : scene.background}
+            {desktopSrc && <source media="(pointer: fine)" srcSet={desktopSrc} />}
+            <img className={`game-intro-background${hasCustomCover ? ' game-intro-custom-cover' : ''}`}
+              src={primarySrc}
               alt="" draggable={false} fetchPriority="high"
-              onError={() => showCover ? setUseScene(true) : setFailed(true)} />
+              onError={() => (hasCustomCover || showBuiltInGreenhouse) ? setUseScene(true) : setFailed(true)} />
           </picture>
         )}
         <header className="game-intro-header">
@@ -67,6 +89,11 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
         )}
         <footer className="game-intro-footer">
           <p>{description ?? scene.messages.start}</p>
+          {activeSource && (
+            <p className="game-intro-source">
+              Иллюстрация: <a href={activeSource.url} target="_blank" rel="noreferrer">{activeSource.author}</a> ({activeSource.license})
+            </p>
+          )}
           <button type="button" className="game-intro-play" onClick={onPlay} disabled={failed}>
             <span aria-hidden="true">▶</span> Играть
           </button>
