@@ -6,7 +6,7 @@ const file = process.argv[2] ?? new URL('../../shared/walk/walk-example.json', i
 try {
   const result = validateWalkGame(JSON.parse(await readFile(file, 'utf8')));
   if (result.ok) {
-    console.log('WalkGame: формат корректен, найден путь через обе сцены до финала.');
+    console.log(`WalkGame: формат корректен, найден путь до финала. Сцен проверено: ${result.game.stages.length}.`);
   } else {
     console.error(`${result.code}: ${result.message}`);
     process.exitCode = 1;

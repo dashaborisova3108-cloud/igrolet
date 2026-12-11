@@ -54,6 +54,8 @@ export type WalkGame = {
     name: string;
     walkSheet: string;
     neutralFace?: string;
+    blinkSheet?: string;
+    crouchPose?: string;
     happyPose?: string;
     portrait?: string;
   };
@@ -71,6 +73,7 @@ export type WalkGame = {
       };
     },
     WalkStage,
+    { kind: "lake"; title: string }?,
   ];
 };
 

@@ -269,19 +269,9 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 .nick-modal h2 { margin: 0; }
 .nick-modal p { margin: 0; color: #53615e; font-size: 14px; }
 
-.player-shell { min-height: 100dvh; background: #182032; position: relative; }
-.player-floating-back {
-  position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; z-index: 60;
-  min-height: 38px; padding: 0 14px; border-radius: 999px;
-  background: rgba(24, 32, 50, 0.85); color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(6px); font-weight: 800; font-size: 13px;
-}
-.rotate-hint { display: none; padding: 52px 14px 8px; background: #232d45; color: #e2e9fc; font-size: 13px; text-align: center; }
-@media (orientation: portrait) and (max-width: 900px) {
-  .rotate-hint { display: block; }
-}
-
 .mobile-tabbar { display: none; }
+
+body:has(.bear-quest-landscape) { overflow: hidden; padding-bottom: 0; }
 
 @media (max-width: 650px) {
   body { padding-bottom: 78px; }
