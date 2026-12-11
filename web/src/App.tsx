@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { SpaceIntro, SpaceThumb, spaceCard } from '../../quest-player/src/space/SpaceArt';
+import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
+import type { SpaceGame } from '../../shared/space/space-game';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
 import { demoWalk } from '../../shared/walk/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
@@ -16,6 +19,8 @@ import {
   saveNickname,
 } from './api';
 import { ForestThumb, FoxHeroStage, FoxMascot, type FoxMood } from './components/FoxMascot';
+import { GameIntro } from './components/GameIntro';
+import { GameOrnaments } from './components/GameOrnaments';
 
 const THEME_ICONS: Record<string, string> = {
   forest: '🌲',
@@ -53,9 +58,21 @@ type Route = 'home' | 'create' | 'catalog';
 type CreateStep = 'idea' | 'workshop';
 
 type PlaySession = {
-  game: WalkGame;
+  game: WalkGame | SpaceGame;
   title: string;
+  description?: string;
+  themeId?: string | null;
+  identity?: string;
+  idea?: string;
+  started?: boolean;
 };
+
+const fireflyDemo: PlaySession = {
+  game: demoWalk, title: 'Тропа светлячка', themeId: 'garden',
+  description: 'Найди ключ, зажги костёр и перейди озеро!',
+};
+
+type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
 
 export function App() {
   const [route, setRoute] = useState<Route>('home');
@@ -89,6 +106,25 @@ export function App() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   const [playSession, setPlaySession] = useState<PlaySession | null>(null);
+  const playerRoot = useRef<HTMLDivElement>(null);
+
+  function startPlaying(session: PlaySession) {
+    setPlaySession({ ...session, started: true });
+    const root = playerRoot.current;
+    if (!root?.requestFullscreen) return;
+    const touchScreen = matchMedia('(pointer: coarse)').matches;
+
+    void root.requestFullscreen({ navigationUI: 'hide' }).then(async () => {
+      if (touchScreen && document.fullscreenElement === root && root.querySelector('.bear-quest')) {
+        await (screen.orientation as LockableOrientation | undefined)?.lock?.('landscape');
+      }
+    }).catch(() => { /* The game can also run within the browser viewport. */ });
+  }
+
+  function returnToIntro(session: PlaySession) {
+    setPlaySession({ ...session, started: false });
+    if (document.fullscreenElement === playerRoot.current) void document.exitFullscreen().catch(() => {});
+  }
 
   useEffect(() => {
     saveDraft(draft);
@@ -111,7 +147,7 @@ export function App() {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return catalog.filter((item) => {
+    return [spaceCard, ...catalog].filter((item) => {
       if (selectedTheme && item.themeId !== selectedTheme) return false;
       if (!q) return true;
       return (
@@ -264,19 +300,20 @@ export function App() {
         : 'Игра готова! Сначала проверь её, по желанию смени героя и публикуй.';
 
   if (playSession) {
+    const game = playSession.game;
+    const onBack = () => returnToIntro(playSession);
+    const intro = { onBack: () => setPlaySession(null), onPlay: () => startPlaying(playSession) };
     return (
-      <div className="player-shell">
-        <button
-          type="button"
-          className="player-floating-back"
-          onClick={() => setPlaySession(null)}
-        >
-          ← Назад
-        </button>
-        <div className="rotate-hint" role="note">
-          Поверни телефон горизонтально — так удобнее бегать и перетаскивать предметы.
-        </div>
-        <BearWalk game={playSession.game} />
+      <div ref={playerRoot} className="game-player-shell">
+        {playSession.started && <GameOrnaments themeId={playSession.themeId} identity={playSession.identity ?? playSession.title}
+          story={`${playSession.idea ?? ''} ${playSession.title} ${game.stages[0].title}`} />}
+        {'kind' in game
+          ? playSession.started
+            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} />
+            : <SpaceIntro {...intro} />
+          : playSession.started
+            ? <BearWalk game={game} landscape fullscreenRoot={playerRoot} onBack={onBack} />
+            : <GameIntro game={game} title={playSession.title} description={playSession.description} {...intro} />}
       </div>
     );
   }
@@ -337,17 +374,27 @@ export function App() {
             </div>
 
             <article className="quest-card featured-card">
+              <SpaceThumb />
+              <div className="quest-details">
+                <span className="category"><i />Космическое приключение</span>
+                <h2>{spaceCard.title}</h2>
+                <p>{spaceCard.idea}</p>
+              </div>
+              <button type="button" className="round-play" aria-label={`Запустить «${spaceCard.title}»`}
+                onClick={() => setPlaySession(spaceCard)}>▶</button>
+            </article>
+            <article className="quest-card featured-card">
               <ForestThumb />
               <div className="quest-details">
                 <span className="category"><i />Пробный квест</span>
                 <h2>Тропа светлячка</h2>
-                <p>Помоги мишке зажечь лесной костёр.</p>
+                <p>Помоги мишке добраться до домика за озером.</p>
               </div>
               <button
                 type="button"
                 className="round-play"
                 aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession({ game: demoWalk, title: 'Тропа светлячка' })}
+                onClick={() => setPlaySession(fireflyDemo)}
               >
                 ▶
               </button>
@@ -506,7 +553,10 @@ export function App() {
                       <button
                         type="button"
                         className="try-button"
-                        onClick={() => setPlaySession({ game: draft.game, title: draft.title || 'Черновик' })}
+                        onClick={() => setPlaySession({
+                          game: draft.game, title: draft.title || 'Черновик',
+                          identity: draft.id, idea: draft.idea, themeId: draft.themeId,
+                        })}
                       >
                         <span>Попробовать игру</span>
                         <span aria-hidden="true">▶</span>
@@ -645,7 +695,7 @@ export function App() {
                 filteredCatalog.map((item, idx) => {
                   const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
                   const themeIcon = item.themeId ? THEME_ICONS[item.themeId] ?? '✦' : '✦';
-                  const cover = item.game.stages[0]?.background;
+                  const cover = 'kind' in item.game ? null : item.game.stages[0]?.background;
                   return (
                     <article
                       className="catalog-card stagger-item"
@@ -653,7 +703,7 @@ export function App() {
                       key={item.id}
                     >
                       <div className="catalog-card-media">
-                        {cover ? (
+                        {'kind' in item.game ? <SpaceThumb /> : cover ? (
                           <img className="catalog-cover" src={cover} alt="" loading="lazy" />
                         ) : (
                           <div className="catalog-cover-fallback"><ForestThumb /></div>
@@ -672,7 +722,9 @@ export function App() {
                             type="button"
                             className="round-play"
                             aria-label={`Запустить «${item.title}»`}
-                            onClick={() => setPlaySession({ game: item.game, title: item.title })}
+                            onClick={() => setPlaySession({
+                              game: item.game, title: item.title, identity: item.id, idea: item.idea, themeId: item.themeId,
+                            })}
                           >
                             ▶
                           </button>

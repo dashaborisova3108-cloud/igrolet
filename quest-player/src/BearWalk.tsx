@@ -1,40 +1,57 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import { applyItem, canInspectPlanter, demoWalk, inspectPlanter, levelItems, readStick, stageFor, startWalk, stepWalk, targetFor, tutorialStep, world,
-  type CollectibleId, type WalkState } from '../../shared/walk/walk-game.ts';
+  type CollectibleId } from '../../shared/walk/walk-game.ts';
 import type { WalkGame } from '../../shared/contracts/game.ts';
 import { WalkCharacter } from './WalkCharacter';
 import './bear-walk.css';
+import { afterFire, plant, stepLake, type PlayerState } from '../../shared/walk/lake.ts';
+import { Lake } from './LakeScene';
+import { DragGuide } from './DragGuide';
+import fireflyImage from './firefly.svg';
 
-const arrows = { ArrowLeft: -1, ArrowRight: 1 } as const;
+const firefly = { id: 'firefly', name: 'Светлячок', image: fireflyImage, x: 182, y: 30 };
+
+const sidewaysViewport = '(orientation: portrait) and (pointer: coarse)';
+const movementKeys = new Set(['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'KeyS', 'ArrowDown']);
 
 type ItemDrag = { id: CollectibleId; pointerId: number; x: number; y: number; dragging: boolean };
 
-export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
-  const [state, setState] = useState(() => startWalk('greenhouse', game));
+export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, onBack }: {
+  game?: WalkGame;
+  landscape?: boolean;
+  fullscreenRoot?: RefObject<HTMLElement | null>;
+  onBack?: () => void;
+}) {
+  const [state, setState] = useState<PlayerState>(() => startWalk('greenhouse', game));
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [drag, setDrag] = useState<ItemDrag | null>(null);
   const [selectedItem, setSelectedItem] = useState<CollectibleId | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenNotice, setFullscreenNotice] = useState(false);
+  const [crouching, setCrouching] = useState(false);
   const screen = useRef<HTMLElement>(null);
-  const current = useRef<WalkState>(state);
-  const controls = useRef({ direction: 0, jump: false, left: false, right: false });
+  const current = useRef<PlayerState>(state);
+  const controls = useRef({ direction: 0, jump: false });
+  const pressedKeys = useRef(new Set<string>());
   const activePointer = useRef<number | null>(null);
+  const stickDown = useRef(false);
   const stickUp = useRef(false);
   const itemPointer = useRef<ItemDrag | null>(null);
   const itemTarget = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const sync = () => setFullscreen(document.fullscreenElement === screen.current);
+    const sync = () => setFullscreen(document.fullscreenElement === (fullscreenRoot?.current ?? screen.current));
+    sync();
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);
-  }, []);
+  }, [fullscreenRoot]);
 
   async function toggleFullscreen() {
     setFullscreenNotice(false);
+    const root = fullscreenRoot?.current ?? screen.current;
     try {
-      if (document.fullscreenElement === screen.current) await document.exitFullscreen();
-      else if (screen.current?.requestFullscreen) await screen.current.requestFullscreen({ navigationUI: 'hide' });
+      if (document.fullscreenElement === root) await document.exitFullscreen();
+      else if (root?.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
       else setFullscreenNotice(true);
     } catch {
       setFullscreenNotice(true);
@@ -42,7 +59,7 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
   }
 
   function useItem(id: CollectibleId) {
-    const next = applyItem(current.current, id, targetFor(current.current.level, game).id, game);
+    const next = current.current.lake ? plant(current.current) : applyItem(current.current, id, targetFor(current.current.level, game).id, game);
     if (next === current.current) return;
     current.current = next;
     setState(next);
@@ -83,6 +100,8 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
   function releaseStick() {
     activePointer.current = null;
     stickUp.current = false;
+    stickDown.current = false;
+    setCrouching(false);
     controls.current.direction = 0;
     setStick({ x: 0, y: 0 });
   }
@@ -91,9 +110,13 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
     if (activePointer.current !== event.pointerId) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const radius = bounds.width * 0.34;
-    const input = readStick((event.clientX - bounds.left - bounds.width / 2) / radius,
-      (event.clientY - bounds.top - bounds.height / 2) / radius, stickUp.current);
+    const dx = (event.clientX - bounds.left - bounds.width / 2) / radius;
+    const dy = (event.clientY - bounds.top - bounds.height / 2) / radius;
+    const sideways = landscape && matchMedia(sidewaysViewport).matches;
+    const input = sideways ? readStick(dy, -dx, stickUp.current) : readStick(dx, dy, stickUp.current);
     stickUp.current = input.up;
+    stickDown.current = input.y > .48;
+    setCrouching(stickDown.current);
     controls.current.direction = input.direction;
     if (input.jump) controls.current.jump = true;
     setStick({ x: input.x, y: input.y });
@@ -116,25 +139,30 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
   }
 
   useEffect(() => {
+    const keys = pressedKeys.current;
+    const updateCrouch = () => setCrouching(keys.has('KeyS') || keys.has('ArrowDown'));
+
     function keyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowLeft') controls.current.left = true;
-      else if (event.key === 'ArrowRight') controls.current.right = true;
-      else if (event.code === 'KeyE') interact(game);
-      else if (event.code === 'Space' || event.key === 'ArrowUp') {
-        if (event.target instanceof HTMLButtonElement && event.code === 'Space') return;
+      const { code } = event;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (movementKeys.has(code)) {
+        keys.add(code);
+        updateCrouch();
+      } else if (code === 'KeyE') interact(game);
+      else if (code === 'KeyW' || code === 'Space' || code === 'ArrowUp') {
+        if (current.current.lake === 'finish') return;
         if (!event.repeat) controls.current.jump = true;
       } else return;
       event.preventDefault();
     }
 
     function keyUp(event: KeyboardEvent) {
-      if (event.key === 'ArrowLeft') controls.current.left = false;
-      if (event.key === 'ArrowRight') controls.current.right = false;
+      if (keys.delete(event.code)) updateCrouch();
     }
 
     function blur() {
-      controls.current.left = false;
-      controls.current.right = false;
+      keys.clear();
+      updateCrouch();
       controls.current.jump = false;
       releaseStick();
     }
@@ -146,8 +174,16 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
       previousTime = time;
       if (dt) {
         const input = controls.current;
-        const keyboard = (input.right ? arrows.ArrowRight : 0) + (input.left ? arrows.ArrowLeft : 0);
-        const next = stepWalk(current.current, input.direction || keyboard, input.jump, dt, game);
+        const left = keys.has('KeyA') || keys.has('ArrowLeft');
+        const right = keys.has('KeyD') || keys.has('ArrowRight');
+        const duck = current.current.grounded && (stickDown.current || keys.has('KeyS') || keys.has('ArrowDown'));
+        const direction = input.direction || Number(right) - Number(left);
+        const player = current.current;
+        let next: PlayerState;
+        if (player.lake) next = stepLake(player, Math.sign(direction), input.jump, duck, dt);
+        else if (game.stages[2]?.kind === 'lake' && player.level === 'forest' && player.won) {
+          next = afterFire(player, dt);
+        } else next = stepWalk(player, direction * (duck ? 0.45 : 1), input.jump, dt, game);
         input.jump = false;
         if (next !== current.current) {
           current.current = next;
@@ -166,6 +202,7 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', blur);
       cancelAnimationFrame(frame);
+      keys.clear();
     };
   }, [game]);
 
@@ -175,44 +212,60 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
     itemPointer.current = null;
     setDrag(null);
     setSelectedItem(null);
-    controls.current = { direction: 0, jump: false, left: false, right: false };
+    controls.current = { direction: 0, jump: false };
+    pressedKeys.current.clear();
+    setCrouching(false);
     releaseStick();
   }
 
+  const lake = state.lake;
+  const toLake = !lake && game.stages[2]?.kind === 'lake' && state.level === 'forest' && state.won;
   const greenhouse = state.level === 'greenhouse';
   const stage = stageFor(state.level, game);
-  const floor = stage.floorY;
+  const floor = lake ? 364 : stage.floorY;
   const horizontal = (x: number) => `${x / world.width * 100}%`;
   const vertical = (y: number) => `${(world.height - floor + y) / world.height * 100}%`;
-  const target = targetFor(state.level, game);
+  const target = lake ? { ...stage.target, item: 'firefly', x: 292, closedLabel: 'Светящийся круг на берегу', actionLabel: 'Отнести светлячка в круг' } : targetFor(state.level, game);
   const hasItem = state.inventory.includes(target.item);
-  const tutorial = tutorialStep(state, game);
-  const items = game.stages.map(({ item }) => item);
+  const tutorial = lake ? null : tutorialStep(state, game);
+  const items = [game.stages[0].item, game.stages[1].item];
+  if (lake) items.unshift(firefly);
   const draggedItem = drag && items.find(({ id }) => id === drag.id);
   const { messages, platform } = stage;
-  const hint = state.won ? messages.completed : hasItem ? messages.carrying
-    : state.planterInspected ? messages.revealed ?? messages.start : messages.start;
+  const nearbyObject = [
+    !state.won && !hasItem && levelItems(state, game)[0],
+    greenhouse && platform && !state.planterInspected && { x: (platform.left + platform.right) / 2, y: platform.height },
+    { x: target.x, y: greenhouse ? 62 : 24 },
+  ].find((object) => object && Math.abs(object.x - state.x) <= 155);
+  const lookAt = nearbyObject ? { x: nearbyObject.x - state.x, y: nearbyObject.y - state.y - 132 } : undefined;
+  const hint = greenhouse
+    ? state.won ? messages.completed : hasItem ? messages.carrying
+      : state.planterInspected ? messages.revealed ?? messages.start : messages.start
+    : toLake ? 'Костёр горит!' : lake ? lake === 'finish' ? 'Фонарь снова светит!' : ''
+    : state.won ? messages.completed : hasItem ? '' : messages.start;
   const tutorialText = {
     move: 'Потяни шарик вправо',
     inspect: messages.inspectTip,
     jump: messages.collectTip,
     drag: messages.applyTip,
     next: messages.exitTip,
-    'forest-jump': messages.collectTip,
-    'forest-use': messages.applyTip,
+    'forest-jump': null,
+    'forest-use': null,
   };
   const targetImage = state.won ? target.openImage : target.closedImage;
+  const sidewaysBounds = drag && landscape && matchMedia(sidewaysViewport).matches
+    ? screen.current?.getBoundingClientRect() : undefined;
 
   return (
-    <main ref={screen} className="bear-quest" aria-labelledby="bear-title">
+    <main ref={screen} className={`bear-quest${landscape ? ' bear-quest-landscape' : ''}`} aria-labelledby="bear-title">
       <div className="bear-frame" data-tutorial={tutorial ?? undefined} style={{
         '--walk-target-x': horizontal(target.x), '--walk-item-x': horizontal(stage.item.x),
         '--walk-item-tip-bottom': vertical(stage.item.y + 76),
       } as CSSProperties}>
         <header className="bear-hud">
           <div>
-            <h1 id="bear-title">{stage.title}</h1>
-            <p aria-live="polite">{hint}</p>
+            <h1 id="bear-title">{lake ? game.stages[2]?.title : stage.title}</h1>
+            {hint && <p aria-live="polite">{hint}</p>}
           </div>
           <section className="bear-backpack" aria-label="Рюкзак">
             <span className="bear-backpack-title" aria-hidden="true">🎒</span>
@@ -233,14 +286,25 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
           </section>
         </header>
         <div className="bear-game-controls">
+          {onBack && <button type="button" onClick={onBack}>← Назад</button>}
           <button type="button" onClick={restart}>Начать заново</button>
           <button type="button" onClick={toggleFullscreen}>
             {fullscreen ? 'Выйти из полного экрана' : 'На весь экран'}
           </button>
         </div>
+        {greenhouse && <p className="bear-keyboard-hint"><kbd>A</kbd> <kbd>D</kbd> ходить · <kbd>W</kbd> / пробел прыгать · <kbd>S</kbd> пригнуться</p>}
         {fullscreenNotice && <p className="bear-fullscreen-notice" role="status">Для полного экрана открой игру во внешнем браузере.</p>}
         <div className="bear-world" aria-label="Игровая сцена">
-          <img className="bear-background" src={stage.background} alt="" draggable={false} />
+          {lake ? <Lake state={state} /> : <img className="bear-background" src={stage.background} alt="" draggable={false} />}
+          {lake === 'search' && state.x >= 142 && state.grounded && !crouching &&
+            <span className="crouch-cue" style={{ left: horizontal(state.x + 76) }}>
+              <kbd>S</kbd>
+              <svg viewBox="0 0 32 40" aria-label="Потяни джойстик вниз">
+                <path d="M16 5V32M6 22L16 32L26 22" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </span>}
+          {lake === "carry" && <button className="lake-soil" ref={itemTarget} aria-label={target.closedLabel} onClick={() => selectedItem && useItem("firefly")} />}
+          {!lake && <>
           <button type="button" ref={itemTarget} className={`${greenhouse ? 'bear-door' : 'bear-campfire'}${drag || selectedItem || tutorial === 'drag' || tutorial === 'forest-use' ? ' bear-item-target' : ''}`}
             style={{ left: horizontal(target.x), bottom: vertical(0) }}
             aria-label={state.won ? target.openLabel : target.closedLabel}
@@ -256,13 +320,18 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
               <img src={item.image} alt="" draggable={false} />
             </div>
           ))}
-          <WalkCharacter sheet={game.hero.walkSheet} neutralFace={game.hero.neutralFace}
-            joy={game.hero.happyPose} name={game.hero.name} state={state}
+          </>}
+          <WalkCharacter sheet={game.hero.walkSheet} neutralFace={game.hero.neutralFace} blinkSheet={game.hero.blinkSheet}
+            crouchPose={game.hero.crouchPose} joy={game.hero.happyPose}
+            name={game.hero.name} state={state} crouching={lake === 'finish' || (crouching && state.grounded)} lookAt={lake ? undefined : lookAt}
             left={horizontal(state.x)} bottom={vertical(state.y)} />
           {platform && canInspectPlanter(state, game) && <button type="button" className="bear-interact" onClick={() => interact(game)}>{platform.inspectLabel}</button>}
-          {!state.won && hasItem && selectedItem && (
+          {greenhouse && !state.won && hasItem && selectedItem && (
             <button type="button" className="bear-interact" onClick={() => useItem(selectedItem)}>{target.actionLabel}</button>
           )}
+          {lake === 'finish' && <section className="lake-win" role="status"><strong>У тебя получилось!</strong>
+            <div><button onClick={restart}>Играть снова</button>{onBack && <button onClick={onBack}>Выйти в меню</button>}</div>
+          </section>}
           {(greenhouse || !state.won) && (
             <button type="button" className="bear-stick" aria-label="Джойстик. Потяни в сторону для ходьбы, вверх для прыжка."
               onPointerDown={pressStick} onPointerMove={moveStick} onPointerUp={endStick}
@@ -274,10 +343,13 @@ export function BearWalk({ game = demoWalk }: { game?: WalkGame }) {
             </button>
           )}
         </div>
-        {tutorial && tutorialText[tutorial] && <p className="bear-tutorial-tip" role="status">{tutorialText[tutorial]}</p>}
+        {tutorial === 'drag' && !drag && !selectedItem &&
+          <DragGuide image={stage.item.image} target={itemTarget} landscape={landscape} />}
+        {greenhouse && tutorial && tutorialText[tutorial] && <p className="bear-tutorial-tip" role="status">{tutorialText[tutorial]}</p>}
       </div>
       {drag && draggedItem && <img className="bear-drag-ghost" src={draggedItem.image} alt="" draggable={false}
-        style={{ left: drag.x, top: drag.y }} />}
+        style={{ left: sidewaysBounds ? drag.y - sidewaysBounds.top : drag.x,
+          top: sidewaysBounds ? sidewaysBounds.right - drag.x : drag.y }} />}
     </main>
   );
 }

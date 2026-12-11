@@ -1,3 +1,4 @@
+import { verifyLake } from './lake.ts';
 import type { WalkGame } from '../contracts/game.ts';
 import { applyItem, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
 
@@ -25,14 +26,19 @@ function inRange(value: unknown, min: number, max: number) {
 function structureError(value: unknown): string | undefined {
   const { version, hero, stages } = object(value);
   if (version !== 1) return 'version';
-  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'happyPose', 'portrait']);
+  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'blinkSheet', 'crouchPose', 'happyPose', 'portrait']);
   if (heroField) return `hero.${heroField}`;
-  if (!Array.isArray(stages) || stages.length !== 2) return 'stages';
+  if (!Array.isArray(stages) || ![2, 3].includes(stages.length)) return 'stages';
 
   for (const [index, rawStage] of stages.entries()) {
     const path = `stages[${index}]`;
     const first = index === 0;
     const stage = object(rawStage);
+    if (index === 2) {
+      if (stage.kind !== 'lake') return 'stages[2].kind';
+      if (invalidText(stage, ['title'])) return 'stages[2].title';
+      continue;
+    }
     const field = invalidText(stage, ['title', 'background']);
     if (field) return `${path}.${field}`;
     if (!inRange(stage.floorY, 1, world.height)) return `${path}.floorY`;
@@ -92,7 +98,10 @@ function checkRoute(game: WalkGame): WalkValidation {
   let progress = 0;
   for (let cursor = 0; cursor < pending.length; cursor++) {
     const state = pending[cursor];
-    if (state.level === 'forest' && state.won) return { ok: true, game };
+    if (state.level === 'forest' && state.won) {
+      if (!game.stages[2] || verifyLake(state)) return { ok: true, game };
+      return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[2]', message: 'Не удалось пройти озеро.' };
+    }
 
     const { item } = stageFor(state.level, game);
     const inspected = inspectPlanter(state, game);

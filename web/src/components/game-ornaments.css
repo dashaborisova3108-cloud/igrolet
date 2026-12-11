@@ -1,0 +1,57 @@
+.game-player-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: #102b21;
+}
+
+.game-ornaments { display: none; }
+
+@media (pointer: fine) {
+  .game-ornaments {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    grid-template-rows: repeat(2, 1fr);
+    overflow: hidden;
+    background: var(--ornament-ink);
+    pointer-events: none;
+  }
+
+  .game-ornament-panel {
+    position: relative;
+    background: radial-gradient(ellipse at 42% 42%, var(--ornament-glow), transparent 84%);
+  }
+
+  .game-ornament-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, var(--ornament-detail) 1px, transparent 1.6px) 0 0 / 22px 22px;
+    opacity: .25;
+  }
+
+  .game-ornament-panel span {
+    position: absolute;
+    left: var(--motif-left);
+    top: var(--motif-top);
+    color: var(--ornament-accent);
+    font: var(--motif-size) / 1 Georgia, serif;
+    opacity: .49;
+    transform: translate(-50%, -50%) rotate(var(--motif-turn));
+  }
+
+  .game-ornament-panel span:nth-child(3n) { color: var(--ornament-detail); opacity: .68; }
+  .game-ornament-panel span:nth-child(5n) { opacity: .25; }
+
+}
+
+@media (pointer: fine) and (orientation: landscape) {
+  .game-ornaments { grid-template: auto / repeat(2, 1fr); }
+
+  .game-player-shell .bear-quest-landscape {
+    padding-block: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    padding-inline: max(clamp(16px, 2.4vw, 36px), env(safe-area-inset-right), env(safe-area-inset-left));
+  }
+}

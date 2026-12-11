@@ -1,0 +1,55 @@
+.lake { position:absolute; inset:0; width:100%; height:100%; }
+.lake-fly { transition:transform 1.4s ease-in-out; animation: shimmer 2.4s infinite alternate; }
+.lily { animation: sprout .55s ease-out; }
+.lake-win { position:absolute; z-index:3; top:54%; left:50%; transform:translateX(-50%); text-align:center; color:#fff6b8; font-size:clamp(20px,4vw,60px); text-shadow:0 2px 6px #101137,0 0 16px gold; animation:lake-in 1.6s ease-out; white-space:nowrap; }
+.lake-win button { background:#ffe07b; color:#193442; border:2px solid #fff3bd; border-radius:2em; font-weight:800; font-size:clamp(13px,1.8vw,22px); min-height:44px; margin:.4em; padding:.6em 1em; cursor:pointer; }
+@keyframes lake-in { from {opacity:0} to {opacity:1} }
+@keyframes shimmer { from {opacity:.53;translate:0 4px} to {opacity:1;translate:0 -4px} }
+@keyframes sprout { from {transform:scale(.05)} to {transform:scale(1)} }
+@media(prefers-reduced-motion:reduce){.lake-fly,.lily,.lake-win,.lake-trail{animation:none;transition:none}}
+.drag-guide {
+  position:absolute; inset:0; width:100%; height:100%; z-index:5;
+  pointer-events:none; filter:drop-shadow(0 2px 3px #392506aa);
+}
+
+.crouch-cue {
+  position:absolute; bottom:38%; z-index:3; pointer-events:none;
+  transform:translateX(-50%); animation:cue-appear 5s both;
+}
+.crouch-cue kbd, .crouch-cue svg {
+  display:grid; place-items:center; width:clamp(32px,4vw,48px); aspect-ratio:1;
+  background:#fff3c9; color:#243c37; border-radius:28%;
+  box-shadow:0 3px 0 #ad9054,0 5px 12px #112c45a6;
+  font:800 clamp(19px,2.4vw,30px)/1 system-ui;
+}
+.crouch-cue svg { display:none; }
+@media (pointer:coarse) {
+  .crouch-cue kbd { display:none; }
+  .crouch-cue svg { display:block; animation:gesture-down .85s ease-in-out 3 alternate; }
+}
+@keyframes cue-appear {
+  0%,100% { opacity:0 }
+  8%,84% { opacity:1 }
+}
+@keyframes gesture-down { to { translate:0 22%; } }
+
+.lake-soil {
+  position:absolute; left:30.4%; bottom:18%; width:12%; aspect-ratio:1; z-index:2;
+  transform:translateX(-50%); border:0; border-radius:50%; cursor:pointer;
+  background:radial-gradient(ellipse 50% 25%,#fffacdbb,#ffd36466 65%,transparent);
+}
+.lake-soil::before {
+  content:''; position:absolute; inset:33% 10%; border-radius:50%;
+  border:2px solid #fff3a6; box-shadow:0 0 12px #ffd45b,inset 0 0 10px #ffe686;
+}
+.bear-frame[data-tutorial="forest-use"] .bear-campfire {
+  background:radial-gradient(ellipse 50% 36% at 50% 76%,#ffe89880,#ffc34930 65%,transparent);
+}
+.lake-soil, .bear-frame[data-tutorial="forest-use"] .bear-campfire {
+  animation:warm-light 1.65s ease-in-out infinite alternate;
+}
+@keyframes warm-light { from {opacity:.68} to {opacity:1} }
+@media(prefers-reduced-motion:reduce){
+  .guide-copy { display:none; }
+  .crouch-cue,.crouch-cue svg,.lake-soil,.bear-frame[data-tutorial="forest-use"] .bear-campfire { animation:none; }
+}
