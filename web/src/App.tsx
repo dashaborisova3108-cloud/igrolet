@@ -1,7 +1,9 @@
-import { SpaceIntro, SpaceThumb, spaceCard } from '../../quest-player/src/space/SpaceArt';
+import { SpaceIntro, SpaceThumb, spaceCard, yoCard } from '../../quest-player/src/space/SpaceArt';
 import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
-import type { SpaceGame } from '../../shared/space/space-game';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { spaceGame, type SpaceGame } from '../../shared/space/space-game';
+import type { SpaceRoute } from '../../shared/space/route';
+import { YodaRoutePanel, yodaLink } from './components/YodaRoutePanel';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
 import { demoWalk } from '../../shared/walk/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
@@ -65,6 +67,7 @@ type PlaySession = {
   identity?: string;
   idea?: string;
   started?: boolean;
+  trip?: SpaceRoute;
 };
 
 const fireflyDemo: PlaySession = {
@@ -105,7 +108,34 @@ export function App() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  const [playSession, setPlaySession] = useState<PlaySession | null>(null);
+  const [yodaId] = useState(yodaLink);
+  const [showYodaForm, setShowYodaForm] = useState(() =>
+    !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
+    if (showYodaForm) return null;
+    switch (new URLSearchParams(location.search).get('demo')) {
+      case 'yo': return { ...yoCard, identity: yoCard.id };
+      case 'mira': return { ...spaceCard, identity: spaceCard.id };
+      case 'firefly': return fireflyDemo;
+      default: return null;
+    }
+  });
+
+  const acceptYodaRoute = useCallback((trip: SpaceRoute, id: string) => {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('yoda', id);
+    history.replaceState(null, '', url.href);
+    setShowYodaForm(false);
+    setPlaySession({ game: spaceGame, title: trip.title, identity: id, themeId: 'space', idea: trip.goal, trip });
+  }, []);
+
+  function closeYodaEntry() {
+    const url = new URL(location.href);
+    for (const key of ['game', 'yoda', 'create', 'demo']) url.searchParams.delete(key);
+    history.replaceState(null, '', url.href);
+    setShowYodaForm(false);
+    setPlaySession(null);
+  }
   const playerRoot = useRef<HTMLDivElement>(null);
 
   function startPlaying(session: PlaySession) {
@@ -302,21 +332,28 @@ export function App() {
   if (playSession) {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
-    const intro = { onBack: () => setPlaySession(null), onPlay: () => startPlaying(playSession) };
+    const yo = !!playSession.trip || playSession.identity === yoCard.id;
+    const onPlan = yo ? () => {
+      closeYodaEntry();
+      setShowYodaForm(true);
+    } : undefined;
+    const intro = { onBack: closeYodaEntry, onPlay: () => startPlaying(playSession) };
     return (
       <div ref={playerRoot} className="game-player-shell">
         {playSession.started && <GameOrnaments themeId={playSession.themeId} identity={playSession.identity ?? playSession.title}
           story={`${playSession.idea ?? ''} ${playSession.title} ${game.stages[0].title}`} />}
         {'kind' in game
           ? playSession.started
-            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} />
-            : <SpaceIntro {...intro} />
+            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={playSession.trip} />
+            : <SpaceIntro {...intro} yo={yo} trip={playSession.trip} onPlan={onPlan} />
           : playSession.started
             ? <BearWalk game={game} landscape fullscreenRoot={playerRoot} onBack={onBack} />
             : <GameIntro game={game} title={playSession.title} description={playSession.description} {...intro} />}
       </div>
     );
   }
+
+  if (showYodaForm) return <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />;
 
   return (
     <>
@@ -373,6 +410,15 @@ export function App() {
               </button>
             </div>
 
+            <article className="quest-card featured-card">
+              <SpaceThumb yo />
+              <div className="quest-details">
+                <h2>{yoCard.title}</h2>
+                <p>{yoCard.idea}</p>
+              </div>
+              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
+                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
+            </article>
             <article className="quest-card featured-card">
               <SpaceThumb />
               <div className="quest-details">

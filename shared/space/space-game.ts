@@ -41,7 +41,9 @@ export function rocksAt(time: number) {
   }));
 }
 
-export function stepSpace(s: SpaceState, input: Input, dt: number): SpaceState {
+export function stepSpace(s: SpaceState, input: Input, dt: number,
+  landingGaps?: readonly (readonly [number, number])[],
+): SpaceState {
   if (s.phase === 'won') return s;
   const n = { ...s, time: s.time + dt, joy: Math.max(0, s.joy - dt), hit: Math.max(0, s.hit - dt) };
   const change = (phase: SpaceState['phase'], x: number, y: number): SpaceState =>
@@ -77,14 +79,18 @@ export function stepSpace(s: SpaceState, input: Input, dt: number): SpaceState {
   n.moving = n.x !== s.x;
   if (n.moving) n.facing = dx < 0 ? -1 : 1;
   n.stride += Math.abs(n.x - s.x);
-  const gap = moon && surface.gaps.some(([a,b]) => n.x > a && n.x < b);
+  const gap = moon && (landingGaps ?? surface.gaps).some(([a,b]) => n.x > a && n.x < b);
   const gravity = moon ? 580 : 1380;
   n.vy = (grounded && input.jump ? (moon ? 385 : 555) : s.vy) - gravity * dt;
   n.y += n.vy * dt;
   if (!gap && n.y <= 0 && s.y >= 0) n.y = n.vy = 0;
   if (n.y < -50) return { ...n, x: s.checkpoint, y: 0, vy: 0, hit: .45, moving: false };
   if (moon) {
-    if (!n.y && n.x >= 396 && n.x <= 538) n.checkpoint = 446;
+    if (!n.y && landingGaps) {
+      const [first, second] = landingGaps;
+      if (first && second && n.x >= first[1] + 8 && n.x <= second[0] - 8)
+        n.checkpoint = (first[1] + second[0]) / 2;
+    } else if (!n.y && n.x >= 396 && n.x <= 538) n.checkpoint = 446;
     if (Math.abs(n.x - surface.starX) < 64 && n.y >= 0 && n.y < 95) return change('rescue', n.x, 0);
   } else {
     if (s.crystal === 'field' && Math.abs(n.x - field.crystalX) < 47 && n.y < 102) {
