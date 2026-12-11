@@ -160,5 +160,7 @@ server.requestTimeout = 15_000;
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Сервер: http://127.0.0.1:${PORT}`);
   console.log("Режим GEMINI: генерация текстов, картинки из шаблона.");
-  console.log("Полный валидатор WalkGame пока не подключён.");
+  console.log(
+    "Валидатор WalkGame подключён: игра проверяется после генерации.",
+  );
 });
