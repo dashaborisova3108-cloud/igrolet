@@ -1,7 +1,38 @@
+import { useEffect, useState } from 'react';
 import { preload } from 'react-dom';
 import { WalkCharacter } from '../WalkCharacter';
 import { spaceGame, startSpace, type SpaceState } from '../../../shared/space/space-game';
 import type { SpaceRoute } from '../../../shared/space/route';
+
+export type SpaceCoverSource = {
+  author: string;
+  url: string;
+  license: string;
+};
+
+export type SpaceCover = {
+  image: string;
+  desktopImage?: string;
+  source?: SpaceCoverSource;
+  desktopSource?: SpaceCoverSource;
+};
+
+export type SpaceDraftGame = {
+  kind: 'space';
+  title?: string;
+  goal?: string;
+  hero?: {
+    name?: string;
+    preset?: string;
+  };
+  stages?: ReadonlyArray<{
+    kind?: string;
+    title?: string;
+    hint?: string;
+    terrain?: string;
+  }>;
+  cover?: SpaceCover;
+};
 import mira from './mira.png';
 import props from './props.png';
 import launch from './launch.png';
@@ -43,13 +74,13 @@ function Pose({ index, className }: { index: number; className?: string }) {
     <image href={mira} width="1774" height="887"/>
   </svg>;
 }
-export function Mira({ s, bottom }: { s: SpaceState; bottom: string }) {
+export function Mira({ s, bottom, name = 'Мира' }: { s: SpaceState; bottom: string; name?: string }) {
   const moon = ['moon','rescue','won'].includes(s.phase);
   const happy = s.joy > 0 || s.phase === 'rescue' || s.phase === 'won';
   const airborne = s.y > 0;
   const frame = airborne ? 4 : s.duck ? 5 : happy ? 7 :
     s.moving ? [1,2,3,2][Math.floor(s.stride / 27) % 4] : 0;
-  return <WalkCharacter name="Мира" sheet={mira} blinkSheet={mira} crouchPose={mira}
+  return <WalkCharacter name={name} sheet={mira} blinkSheet={mira} crouchPose={mira}
     state={{...s, grounded: !airborne, joyRemaining: happy ? 1 : 0}}
     left={`${s.x/9.6}%`} bottom={bottom} crouching={s.duck}>
     <div className={`mira-figure pose-${frame}`}>
@@ -107,18 +138,63 @@ export function SpaceThumb({ yo = false }: { yo?: boolean }) {
   </div>;
 }
 
-export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip}: {
-  onPlay: () => void; onBack: () => void; onPlan?: () => void; yo?: boolean; trip?: SpaceRoute;
+export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip, game, title, description}: {
+  onPlay: () => void;
+  onBack: () => void;
+  onPlan?: () => void;
+  yo?: boolean;
+  trip?: SpaceRoute;
+  game?: SpaceDraftGame;
+  title?: string;
+  description?: string;
 }) {
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+  );
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [game?.cover?.image, game?.cover?.desktopImage]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(pointer: fine)');
+    const sync = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const cover = !yo ? game?.cover : undefined;
+  const hasCustomCover = Boolean(cover?.image) && !coverFailed;
+  const activeSource = hasCustomCover
+    ? (isDesktop && cover?.desktopImage ? (cover.desktopSource ?? cover.source) : cover?.source)
+    : undefined;
+  const customTitle = !yo && !trip ? (game?.title || title) : undefined;
+  const showBuiltInTitle = !customTitle || customTitle === spaceCard.title;
+  const subtitle = trip?.goal ?? game?.goal ?? description ?? (yo ? yoCard : spaceCard).idea;
+
   for (const href of [yo ? yoCover : launch, yo ? yoDeck : launch, yo ? yoPoses : mira, yo ? yoShip : props, cosmos]) preload(href, {as: 'image'});
-  return <main className={`space-intro ${yo ? 'yo-intro' : ''}`} aria-labelledby="space-title">
+  return <main className={`space-intro${yo ? ' yo-intro' : ''}${hasCustomCover ? ' space-intro-custom' : ''}`} aria-labelledby="space-title">
     <button className="space-back" onClick={onBack}>← Назад</button>
+    {hasCustomCover && cover && <picture>
+      {cover.desktopImage && <source media="(pointer: fine)" srcSet={cover.desktopImage}/>}
+      <img className="space-custom-cover" src={cover.image} alt="" draggable={false} fetchPriority="high"
+        onError={() => setCoverFailed(true)}/>
+    </picture>}
     {yo && <img className="yo-cover-art" src={yoCover} alt="Йода на борту корабля" fetchPriority="high"/>}
-    {!yo && <div className="space-poster"><Mira s={startSpace()} bottom="0%"/><Prop id="star"/></div>}
+    {!yo && !hasCustomCover && <div className="space-poster"><Mira s={startSpace()} bottom="0%" name={game?.hero?.name}/><Prop id="star"/></div>}
     <div className="space-intro-copy">
-      <h1 id="space-title">{trip ? <>Йода <em>{trip.destination}</em></> : <>{yo ? 'Йода' : 'Мира'} и потерянная <em>звёздочка</em></>}</h1>
+      <h1 id="space-title">
+        {trip ? <>Йода <em>{trip.destination}</em></>
+          : showBuiltInTitle ? <>{yo ? 'Йода' : 'Мира'} и потерянная <em>звёздочка</em></>
+          : customTitle}
+      </h1>
       <div className="space-intro-actions">
-      <p>{trip?.goal ?? (yo ? yoCard : spaceCard).idea}</p>
+      <p>{subtitle}</p>
+      {activeSource && <p className="space-cover-source">
+        Иллюстрация: <a href={activeSource.url} target="_blank" rel="noreferrer">{activeSource.author}</a> ({activeSource.license})
+      </p>}
       <button className="space-play" onClick={onPlay}><span aria-hidden="true">▶</span> Играть</button>
       {onPlan && <button className="yo-plan" onClick={onPlan}>Задать маршрут Йоды</button>}
       {trip && <details className="yo-credits">

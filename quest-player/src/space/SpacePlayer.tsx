@@ -3,7 +3,7 @@ import { flyingStar, fuel, rocksAt, spaceGame, startSpace, stepSpace, type Space
 import { readStick } from '../../../shared/walk/walk-game';
 import { DragGuide } from '../DragGuide';
 import { routeGaps, routeTerrain, type SpaceRoute, type Terrain } from '../../../shared/space/route';
-import { Mira, PowerCell, Prop, Yo, YoPilot, YoShip, spaceCard, yoCard } from './SpaceArt';
+import { Mira, PowerCell, Prop, Yo, YoPilot, YoShip, spaceCard, yoCard, type SpaceDraftGame } from './SpaceArt';
 
 const [meadow, route, moon] = spaceGame.stages;
 const sideways = () => matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
@@ -81,8 +81,8 @@ function LunarSurface({s, yo, gaps, texture}: {
   </>;
 }
 
-export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip}: {
-  onBack: () => void; fullscreenRoot: RefObject<HTMLDivElement | null>; yo?: boolean; trip?: SpaceRoute;
+export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip, game}: {
+  onBack: () => void; fullscreenRoot: RefObject<HTMLDivElement | null>; yo?: boolean; trip?: SpaceRoute; game?: SpaceDraftGame;
 }) {
   const current = useRef(startSpace());
   const [s, setState] = useState(current.current);
@@ -100,11 +100,15 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip}: {
   const launch = s.phase === 'launch';
   const flight = s.phase === 'flight' || s.phase === 'landing';
   const playable = ground || s.phase === 'flight' || s.phase === 'moon';
-  const title = ground || launch ? yo ? 'На борту корабля' : meadow.title
-    : flight ? route.title : trip?.destination ?? moon.title;
+  const launchStage = game?.stages?.find(st => st.kind === 'launch') ?? game?.stages?.[0];
+  const flightStage = game?.stages?.find(st => st.kind === 'flight') ?? game?.stages?.[1];
+  const landingStage = game?.stages?.find(st => st.kind === 'landing') ?? game?.stages?.[2];
+  const title = ground || launch ? (yo ? 'На борту корабля' : launchStage?.title || meadow.title)
+    : flight ? (flightStage?.title || route.title)
+    : trip?.destination ?? landingStage?.title ?? moon.title;
   const sky = trip && !ground && !launch ? (flight ? trip.orbit.image : trip.landing.image) : undefined;
   const bag = s.crystal === 'bag';
-  const Hero = yo ? Yo : Mira;
+  const heroName = game?.hero?.name || 'Мира';
   const groundHeight = yo ? 116 : 103;
   const item = yo ? <PowerCell/> : <Prop id="diamond"/>;
   const targetName = yo ? 'Шлюз' : 'Ракета';
@@ -227,7 +231,7 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip}: {
     else if (box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom) power();
   }
   return <main className={`bear-quest bear-quest-landscape space-game${yo ? ' yo-game' : ''}`}
-    aria-label={trip?.title ?? (yo ? yoCard : spaceCard).title}>
+    aria-label={trip?.title ?? game?.title ?? (yo ? yoCard : spaceCard).title}>
     <div className="bear-frame">
       <div className={`bear-world space-world phase-${s.phase}${yo ? ` terrain-${terrain}` : ''}`} ref={world}>
         <div className={`space-sky${sky ? ' trip-photo' : ''}`}
@@ -265,7 +269,9 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip}: {
         {!flight && !ground && !launch && <LunarSurface s={s} yo={yo} gaps={gaps} texture={trip?.landing.image}/>}
         {!flight && !launch && <>
           {s.y === 0 && <div className="mira-shadow" style={{left:px(s.x),bottom:py(ground ? groundHeight - 2 : 92)}}/>}
-          <Hero s={s} bottom={py((ground ? groundHeight : 94) + s.y)}/>
+          {yo
+            ? <Yo s={s} bottom={py((ground ? groundHeight : 94) + s.y)}/>
+            : <Mira s={s} bottom={py((ground ? groundHeight : 94) + s.y)} name={heroName}/>}
         </>}
         {playable && <button className="bear-stick" aria-label="Джойстик" onPointerDown={steer} onPointerMove={steer}
           onPointerUp={steer} onPointerCancel={steer} onLostPointerCapture={steer}>
@@ -275,7 +281,8 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip}: {
         </button>}
         {ground && !drag && <p className="space-help" role="status">{bag
           ? chosen ? (yo ? 'Нажми на шлюз' : 'Нажми на ракету') : (yo ? 'Перетащи батарею на шлюз' : 'Перетащи алмаз на ракету')
-          : s.crystal === 'rocket' ? (yo ? 'Подойди к шлюзу' : 'Подойди к ракете') :
+          : s.crystal === 'rocket' ? (yo ? 'Подойди к шлюзу' : 'Подойди к ракете')
+          : !yo && launchStage?.hint ? launchStage.hint :
           <><span className="space-keys">{yo ? 'A D — иди к батарее · Пробел — прыжок' : 'A D — беги к алмазу · Пробел — прыжок'}</span>
             <span className="space-touch">{yo ? 'Тяни вправо к батарее · Вверх — прыжок' : 'Тяни вправо к алмазу · Вверх — прыжок'}</span></>}</p>}
         {bag && !chosen && !drag && <DragGuide landscape target={rocket}>

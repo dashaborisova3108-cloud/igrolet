@@ -188,6 +188,7 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 .workshop-stack { display: grid; gap: 14px; }
 .draft-hero-card { background: #fff; border: 1.5px solid var(--line); box-shadow: 0 4px 0 var(--line-depth); border-radius: 26px; padding: 16px; display: grid; gap: 14px; }
 .draft-cover { width: 100%; height: 150px; object-fit: cover; border-radius: 18px; display: block; }
+.draft-space-cover .space-thumb { width: 100%; height: 150px; border-radius: 18px; }
 .draft-meta h1 { font-size: clamp(26px, 4.5vw, 36px); margin: 4px 0 8px; letter-spacing: -0.04em; }
 .hero-current { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .hero-avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: contain; background: #eef3e7; border: 1.5px solid var(--line); flex: none; }
@@ -310,6 +311,13 @@ body:has(.bear-quest-landscape) { overflow: hidden; padding-bottom: 0; }
   .quest-details p { font-size: 13px; line-height: 1.3; }
   .hero-edit-row { flex-direction: column; }
 }
+
+.yoda-placeholder { width: min(100% - 32px, 680px); margin: 20px auto; padding: 20px; border-radius: 24px; background: #fff; border: 1.5px solid var(--line); display: grid; gap: 14px; }
+.yoda-placeholder h1 { margin: 0; font-size: 26px; }
+.yoda-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.yoda-photos figure { margin: 0; display: grid; gap: 6px; font-size: 12px; color: #53615e; }
+.yoda-photos img { width: 100%; height: 130px; object-fit: cover; border-radius: 14px; }
+.yoda-notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--blue); color: var(--blue-ink); font-size: 13px; font-weight: 650; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

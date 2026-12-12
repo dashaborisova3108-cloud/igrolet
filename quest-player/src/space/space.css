@@ -315,6 +315,40 @@ body:has(.space-intro) { padding:0; }
   background:repeating-linear-gradient(120deg,#1d282e 0 15%,#7d643e 15% 23%,#424b51 23% 31%);
 }
 .terrain-forest .yo-terrain { --rim:#7d9d60; --top:#585a39; --middle:#47372e; --base:#211d1a; --strata:#7378494a; }
+.space-intro-custom {
+  background: #1b1236;
+}
+.space-intro-custom > picture { display: contents; }
+.space-custom-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+.space-intro-custom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #1b1236b8 0%, transparent 32%, transparent 58%, #160e2ee6 92%);
+}
+@media (min-aspect-ratio: 1/1) {
+  .space-intro-custom::before {
+    background: linear-gradient(90deg, transparent 28%, #160e2ec7 64%, #160e2ee0 100%);
+  }
+}
+.space-cover-source {
+  font-size: 12px !important;
+  opacity: 0.88;
+  margin: 0.25rem auto 0.75rem !important;
+}
+.space-cover-source a {
+  color: #ffe695;
+  text-decoration: underline;
+}
 .space-intro .yo-plan { margin-top:1rem; color:#e7ffef; background:#0b2833d9; border-color:#83b8bb; }
 .yo-credits { margin-top:.75rem; width:min(96%,34rem); font-size:.88rem; color:#eff6fc; }
 .yo-credits summary { cursor:pointer; padding:.35rem; }

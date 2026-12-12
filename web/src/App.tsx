@@ -1,17 +1,19 @@
-import { SpaceIntro, SpaceThumb, spaceCard, yoCard } from '../../quest-player/src/space/SpaceArt';
+import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
 import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
-import { spaceGame, type SpaceGame } from '../../shared/space/space-game';
+import { spaceGame } from '../../shared/space/space-game';
 import type { SpaceRoute } from '../../shared/space/route';
 import { YodaRoutePanel, yodaLink } from './components/YodaRoutePanel';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
 import { demoWalk } from '../../shared/walk/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
-import type { DraftGame, PublishedGame } from './types';
+import type { AnyGame, DraftGame, PublishedGame } from './types';
 import {
   THEMES,
   checkContentSafety,
   generateGame,
+  getGameTitle,
+  getHeroName,
   loadCatalog,
   loadDraft,
   loadNickname,
@@ -60,7 +62,8 @@ type Route = 'home' | 'create' | 'catalog';
 type CreateStep = 'idea' | 'workshop';
 
 type PlaySession = {
-  game: WalkGame | SpaceGame;
+  game: AnyGame;
+  templateId?: string;
   title: string;
   description?: string;
   themeId?: string | null;
@@ -96,7 +99,7 @@ export function App() {
   const [genError, setGenError] = useState<string | null>(null);
 
   const [heroInput, setHeroInput] = useState('');
-  const [heroPreview, setHeroPreview] = useState<WalkGame | null>(null);
+  const [heroPreview, setHeroPreview] = useState<AnyGame | null>(null);
   const [heroAcceptedPulse, setHeroAcceptedPulse] = useState(false);
 
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
@@ -237,13 +240,14 @@ export function App() {
     setPublishError(null);
     setHeroPreview(null);
     try {
-      const game = await generateGame({
+      const { templateId, game } = await generateGame({
         idea,
         themeId: draft.themeId ?? undefined,
       });
       setDraft((prev) => ({
         ...prev,
-        title: game.stages[0]?.title || 'Моя игра',
+        templateId,
+        title: getGameTitle(game, 'Моя игра'),
         game,
         updatedAt: new Date().toISOString(),
       }));
@@ -286,7 +290,8 @@ export function App() {
       return;
     }
 
-    const textToVerify = `${draft.title} ${draft.idea} ${draft.game.hero.name}`;
+    const heroName = getHeroName(draft.game);
+    const textToVerify = `${draft.title} ${draft.idea} ${heroName}`;
     const safetyError = checkContentSafety(textToVerify);
     if (safetyError) {
       setPublishError(safetyError);
@@ -295,11 +300,12 @@ export function App() {
 
     const snapshot: PublishedGame = {
       id: `game-${Date.now()}`,
-      title: draft.title || draft.game.stages[0]?.title || 'Новая игра',
+      templateId: draft.templateId,
+      title: draft.title || getGameTitle(draft.game, 'Новая игра'),
       idea: draft.idea.trim() || 'Авторский квест',
       themeId: draft.themeId,
       authorNickname: nickname,
-      heroName: draft.game.hero.name,
+      heroName,
       publishedAt: new Date().toISOString(),
       game: structuredClone(draft.game),
     };
@@ -332,23 +338,35 @@ export function App() {
   if (playSession) {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
-    const yo = !!playSession.trip || playSession.identity === yoCard.id;
+    const yodaTrip: SpaceRoute | undefined = playSession.trip
+      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined);
+    const yo = Boolean(yodaTrip) || playSession.identity === yoCard.id;
     const onPlan = yo ? () => {
       closeYodaEntry();
       setShowYodaForm(true);
     } : undefined;
     const intro = { onBack: closeYodaEntry, onPlay: () => startPlaying(playSession) };
+
+    const isSpace = yo || playSession.templateId === 'space-v1' || ('kind' in game && game.kind === 'space');
+    const spaceDraft: SpaceDraftGame | undefined = !yo && isSpace && 'kind' in game && game.kind === 'space'
+      ? (game as SpaceDraftGame)
+      : undefined;
+    const storyStageTitle = 'stages' in game && Array.isArray(game.stages)
+      ? game.stages[0]?.title ?? ''
+      : '';
+
     return (
       <div ref={playerRoot} className="game-player-shell">
         {playSession.started && <GameOrnaments themeId={playSession.themeId} identity={playSession.identity ?? playSession.title}
-          story={`${playSession.idea ?? ''} ${playSession.title} ${game.stages[0].title}`} />}
-        {'kind' in game
+          story={`${playSession.idea ?? ''} ${playSession.title} ${storyStageTitle}`} />}
+        {isSpace
           ? playSession.started
-            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={playSession.trip} />
-            : <SpaceIntro {...intro} yo={yo} trip={playSession.trip} onPlan={onPlan} />
+            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={yodaTrip} game={spaceDraft} />
+            : <SpaceIntro {...intro} yo={yo} trip={yodaTrip} onPlan={onPlan}
+                game={spaceDraft} title={playSession.title} description={playSession.description} />
           : playSession.started
-            ? <BearWalk game={game} landscape fullscreenRoot={playerRoot} onBack={onBack} />
-            : <GameIntro game={game} title={playSession.title} description={playSession.description} {...intro} />}
+            ? <BearWalk game={game as WalkGame} landscape fullscreenRoot={playerRoot} onBack={onBack} />
+            : <GameIntro game={game as WalkGame} title={playSession.title} description={playSession.description} {...intro} />}
       </div>
     );
   }
@@ -577,7 +595,11 @@ export function App() {
                 ) : (
                   <section className="workshop-stack">
                     <article className={`draft-hero-card${heroAcceptedPulse ? ' pulse-confirmed' : ''}`}>
-                      {draft.game.stages[0]?.background ? (
+                      {draft.game.cover?.image ? (
+                        <img className="draft-cover" src={draft.game.cover.image} alt="" />
+                      ) : 'kind' in draft.game ? (
+                        <div className="draft-space-cover"><SpaceThumb /></div>
+                      ) : draft.game.stages[0]?.background ? (
                         <img className="draft-cover" src={draft.game.stages[0].background} alt="" />
                       ) : (
                         <ForestThumb />
@@ -586,22 +608,27 @@ export function App() {
                         <span className="category"><i />Черновик готов</span>
                         <h1>{draft.title}</h1>
                         <div className="hero-current">
-                          {(draft.game.hero.neutralFace || draft.game.hero.portrait) && (
+                          {'hero' in draft.game && ('neutralFace' in draft.game.hero || 'portrait' in draft.game.hero) && (draft.game.hero.neutralFace || draft.game.hero.portrait) && (
                             <img
                               className="hero-avatar"
                               src={draft.game.hero.neutralFace || draft.game.hero.portrait}
                               alt=""
                             />
                           )}
-                          <span>Герой: <strong>{draft.game.hero.name}</strong></span>
+                          <span>Герой: <strong>{getHeroName(draft.game)}</strong></span>
                         </div>
                       </div>
                       <button
                         type="button"
                         className="try-button"
                         onClick={() => setPlaySession({
-                          game: draft.game, title: draft.title || 'Черновик',
-                          identity: draft.id, idea: draft.idea, themeId: draft.themeId,
+                          game: draft.game,
+                          templateId: draft.templateId,
+                          title: draft.title || 'Черновик',
+                          description: 'goal' in draft.game ? draft.game.goal : undefined,
+                          identity: draft.id,
+                          idea: draft.idea,
+                          themeId: draft.themeId,
                         })}
                       >
                         <span>Попробовать игру</span>
@@ -609,62 +636,64 @@ export function App() {
                       </button>
                     </article>
 
-                    <section className="coral-card">
-                      <div className="coral-head">
-                        <span className="coral-tag">🐾 Редактор героя</span>
-                        <h2>Поменять героя</h2>
-                      </div>
-                      <div className="hero-presets">
-                        {HERO_PRESETS.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            className="preset-chip"
-                            onClick={() => {
-                              setHeroInput(preset);
-                              setHeroPreview(previewHeroChange(draft.game, preset));
-                            }}
-                          >
-                            {preset}
+                    {'hero' in draft.game && (
+                      <section className="coral-card">
+                        <div className="coral-head">
+                          <span className="coral-tag">🐾 Редактор героя</span>
+                          <h2>Поменять героя</h2>
+                        </div>
+                        <div className="hero-presets">
+                          {HERO_PRESETS.map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              className="preset-chip"
+                              onClick={() => {
+                                setHeroInput(preset);
+                                setHeroPreview(previewHeroChange(draft.game, preset));
+                              }}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="hero-edit-row">
+                          <input
+                            type="text"
+                            value={heroInput}
+                            placeholder="Или впиши своё имя героя…"
+                            onChange={(e) => setHeroInput(e.target.value)}
+                          />
+                          <button type="button" className="coral-btn" onClick={handlePreviewHero}>
+                            Примерить
                           </button>
-                        ))}
-                      </div>
-                      <div className="hero-edit-row">
-                        <input
-                          type="text"
-                          value={heroInput}
-                          placeholder="Или впиши своё имя героя…"
-                          onChange={(e) => setHeroInput(e.target.value)}
-                        />
-                        <button type="button" className="coral-btn" onClick={handlePreviewHero}>
-                          Примерить
-                        </button>
-                      </div>
+                        </div>
 
-                      {heroPreview && (
-                        <div className="hero-preview-box">
-                          {(heroPreview.hero.happyPose || heroPreview.hero.neutralFace) && (
-                            <img
-                              className="hero-avatar hero-avatar-preview"
-                              src={heroPreview.hero.happyPose || heroPreview.hero.neutralFace}
-                              alt=""
-                            />
-                          )}
-                          <div className="hero-preview-info">
-                            <strong>Новый герой: {heroPreview.hero.name}</strong>
-                            <p>Оставить в черновике?</p>
-                            <div className="preview-buttons">
-                              <button type="button" className="accept-btn" onClick={acceptHeroPreview}>
-                                Оставить
-                              </button>
-                              <button type="button" className="secondary-btn" onClick={cancelHeroPreview}>
-                                Отменить
-                              </button>
+                        {heroPreview && 'hero' in heroPreview && (
+                          <div className="hero-preview-box">
+                            {('happyPose' in heroPreview.hero || 'neutralFace' in heroPreview.hero) && (heroPreview.hero.happyPose || heroPreview.hero.neutralFace) && (
+                              <img
+                                className="hero-avatar hero-avatar-preview"
+                                src={heroPreview.hero.happyPose || heroPreview.hero.neutralFace}
+                                alt=""
+                              />
+                            )}
+                            <div className="hero-preview-info">
+                              <strong>Новый герой: {heroPreview.hero.name}</strong>
+                              <p>Оставить в черновике?</p>
+                              <div className="preview-buttons">
+                                <button type="button" className="accept-btn" onClick={acceptHeroPreview}>
+                                  Оставить
+                                </button>
+                                <button type="button" className="secondary-btn" onClick={cancelHeroPreview}>
+                                  Отменить
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      )}
-                    </section>
+                        )}
+                      </section>
+                    )}
 
                     <section className="publish-card">
                       {publishError && <p className="error-text" role="alert">{publishError}</p>}
@@ -741,7 +770,8 @@ export function App() {
                 filteredCatalog.map((item, idx) => {
                   const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
                   const themeIcon = item.themeId ? THEME_ICONS[item.themeId] ?? '✦' : '✦';
-                  const cover = 'kind' in item.game ? null : item.game.stages[0]?.background;
+                  const cover = ('cover' in item.game ? item.game.cover?.image : undefined)
+                    ?? ('kind' in item.game ? null : item.game.stages[0]?.background);
                   return (
                     <article
                       className="catalog-card stagger-item"
@@ -749,8 +779,10 @@ export function App() {
                       key={item.id}
                     >
                       <div className="catalog-card-media">
-                        {'kind' in item.game ? <SpaceThumb /> : cover ? (
+                        {cover ? (
                           <img className="catalog-cover" src={cover} alt="" loading="lazy" />
+                        ) : 'kind' in item.game ? (
+                          <SpaceThumb />
                         ) : (
                           <div className="catalog-cover-fallback"><ForestThumb /></div>
                         )}
@@ -769,7 +801,13 @@ export function App() {
                             className="round-play"
                             aria-label={`Запустить «${item.title}»`}
                             onClick={() => setPlaySession({
-                              game: item.game, title: item.title, identity: item.id, idea: item.idea, themeId: item.themeId,
+                              game: item.game,
+                              templateId: 'templateId' in item ? item.templateId : undefined,
+                              title: item.title,
+                              description: 'goal' in item.game ? item.game.goal : undefined,
+                              identity: item.id,
+                              idea: item.idea,
+                              themeId: item.themeId,
                             })}
                           >
                             ▶
