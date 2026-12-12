@@ -84,24 +84,49 @@ fun CreateScreen(
     var openHints by remember { mutableStateOf(true) }
     var heroInput by remember { mutableStateOf("") }
     var loaderStepIdx by remember { mutableIntStateOf(0) }
+    var genFlightStarted by remember { mutableStateOf(false) }
+    var wasIdeaEmpty by remember { mutableStateOf(draft.idea.isBlank()) }
+    var nodTrigger by remember { mutableIntStateOf(0) }
+    var isNodding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(draft.idea) {
+        val nowBlank = draft.idea.isBlank()
+        if (nowBlank) {
+            wasIdeaEmpty = true
+        } else if (wasIdeaEmpty) {
+            wasIdeaEmpty = false
+            nodTrigger++
+        }
+    }
+
+    LaunchedEffect(nodTrigger) {
+        if (nodTrigger == 0) return@LaunchedEffect
+        isNodding = true
+        delay(600L)
+        isNodding = false
+    }
 
     LaunchedEffect(generating) {
         if (!generating) {
             loaderStepIdx = 0
+            genFlightStarted = false
             return@LaunchedEffect
         }
+        genFlightStarted = false
+        delay(600L)
+        genFlightStarted = true
         while (true) {
-            delay(1500)
+            delay(1500L)
             loaderStepIdx = (loaderStepIdx + 1) % LOADER_STEPS.size
         }
     }
 
     val mascotMood = when {
-        generating -> FoxMood.THINKING
+        generating -> if (genFlightStarted) FoxMood.FLIGHT else FoxMood.PONDER
         genError != null -> FoxMood.RETRY
         publishNotice != null -> FoxMood.CELEBRATE
-        step == CreateStep.IDEA && draft.idea.isNotBlank() -> FoxMood.PEEK
-        else -> FoxMood.HAPPY
+        isNodding -> FoxMood.HEAD_NOD
+        else -> FoxMood.HEAD_ONLY
     }
 
     val mascotSpeech = when {
@@ -154,7 +179,11 @@ fun CreateScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    FoxMascotCanvas(mood = FoxMood.THINKING, size = 168.dp)
+                    FoxMascotCanvas(
+                        mood = if (genFlightStarted) FoxMood.FLIGHT else FoxMood.PONDER,
+                        size = 188.dp,
+                        preloadMoods = listOf(FoxMood.FLIGHT),
+                    )
                     Text(
                         "Лисёнок Лёт собирает игру…",
                         color = Color.White,
@@ -185,7 +214,13 @@ fun CreateScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FoxMascotCanvas(mood = mascotMood, size = 70.dp, headOnly = true)
+            FoxMascotCanvas(
+                mood = mascotMood,
+                size = 88.dp,
+                headOnly = true,
+                mirror = true,
+                preloadMoods = listOf(FoxMood.HEAD_NOD),
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)

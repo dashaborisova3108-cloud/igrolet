@@ -57,6 +57,12 @@ class IgroletRepository(private val context: Context) {
         prefs.edit().putString("server_url", url.trim().trimEnd('/')).apply()
     }
 
+    fun isOnboardingDone(): Boolean = prefs.getBoolean("onboarding_done_v1", false)
+
+    fun setOnboardingDone(done: Boolean) {
+        prefs.edit().putBoolean("onboarding_done_v1", done).apply()
+    }
+
     fun loadDraft(): DraftGame {
         val raw = prefs.getString("draft_v1", null)
         if (raw != null) {

@@ -22,10 +22,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +58,15 @@ fun HomeScreen(
     onPlayDemoClick: () -> Unit,
 ) {
     var quipIndex by remember { mutableIntStateOf(0) }
+    var capeTrigger by remember { mutableIntStateOf(0) }
+    var showingCapeStars by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(capeTrigger) {
+        if (capeTrigger == 0) return@LaunchedEffect
+        showingCapeStars = 1
+        delay(5200L)
+        showingCapeStars = 0
+    }
 
     Column(
         modifier = Modifier
@@ -71,43 +82,52 @@ fun HomeScreen(
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "✦ Мастерская игр",
-                        color = IgroletColors.Lime,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = Color.White)) { append("Какую игру\n") }
-                            withStyle(SpanStyle(color = IgroletColors.Lime)) { append("придумаем?") }
-                        },
-                        fontSize = 30.sp,
-                        lineHeight = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "✦ Мастерская игр",
+                    color = IgroletColors.Lime,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = Color.White)) { append("Какую игру ") }
+                        withStyle(SpanStyle(color = IgroletColors.Lime)) { append("придумаем?") }
+                    },
+                    fontSize = 27.sp,
+                    lineHeight = 31.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = HOME_QUIPS[quipIndex],
                         color = Color(0xFFE2E7F5),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    FoxMascotCanvas(
+                        mood = if (showingCapeStars > 0) FoxMood.CAPE_STARS else FoxMood.HAPPY,
+                        size = 212.dp,
+                        aspectRatioOverride = 317f / 512f,
+                        preloadMoods = listOf(FoxMood.CAPE_STARS),
+                        onTap = {
+                            quipIndex = (quipIndex + 1) % HOME_QUIPS.size
+                            capeTrigger++
+                        },
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                FoxMascotCanvas(
-                    mood = FoxMood.HAPPY,
-                    size = 132.dp,
-                    onTap = { quipIndex = (quipIndex + 1) % HOME_QUIPS.size },
-                )
             }
         }
 
