@@ -36,8 +36,8 @@ class IslandProbeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val supportsGl = getSystemService(ActivityManager::class.java)
-            .deviceConfigurationInfo.reqGlEsVersion >= 0x20000
+        val activityManager = getSystemService(ActivityManager::class.java)
+            val supportsGl = (activityManager?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x20000
         setContent {
             IgroletTheme {
                 Box(Modifier.fillMaxSize()) {
