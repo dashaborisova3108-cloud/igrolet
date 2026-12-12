@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 
-export function DragGuide({ image, target, landscape, children }: {
-  image?: string; children?: ReactNode; target: RefObject<HTMLButtonElement | null>; landscape: boolean;
+export function DragGuide({ image, target, landscape, bare = false, children }: {
+  image?: string; children?: ReactNode; target: RefObject<HTMLButtonElement | null>; landscape: boolean; bare?: boolean;
 }) {
   const guide = useRef<SVGSVGElement>(null);
   const [path, setPath] = useState('');
+  const marker = `drag-tip-${useId()}`;
   useLayoutEffect(() => {
     const svg = guide.current;
     const slot = svg?.parentElement?.querySelector('.bear-slot');
@@ -22,23 +23,27 @@ export function DragGuide({ image, target, landscape, children }: {
       }
       const [x,y] = center(slot);
       const [u,v] = center(goal);
-      // Bend left of the restart and fullscreen controls.
-      setPath(`M${x} ${y} C${x-220} ${y+15} ${u} ${v-150} ${u} ${v}`);
+      // Start at the slot and arc gently toward the target.
+      setPath(bare
+        ? `M${x} ${y} Q${(x+u)/2-42} ${(y+v)/2} ${u} ${v}`
+        : `M${x} ${y} C${x-220} ${y+15} ${u} ${v-150} ${u} ${v}`);
     }
     const observer = new ResizeObserver(measure);
     [svg, slot, goal].forEach(el => observer.observe(el));
     window.addEventListener('resize',measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener('resize',measure); };
-  }, [target, landscape]);
-  return <svg ref={guide} className="drag-guide" aria-hidden="true" viewBox="0 0 960 480" preserveAspectRatio="none">
+  }, [target, landscape, bare]);
+  return <svg ref={guide} className={bare ? 'drag-guide drag-guide-soft' : 'drag-guide'} aria-hidden="true"
+    viewBox="0 0 960 480" preserveAspectRatio="none">
     {path && <>
-      <defs><marker id="guide-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <defs><marker id={marker} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
         <path d="M1 1L6 4L1 7" fill="none" stroke="#fff195" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
       </marker></defs>
-      <path d={path} fill="none" stroke="#fff195" strokeWidth="4" strokeDasharray="6 10" strokeLinecap="round" markerEnd="url(#guide-tip)"/>
+      <path className="guide-line" d={path} fill="none" stroke="#fff195" strokeWidth={bare ? 1.65 : 4}
+        strokeDasharray={bare ? '4 7' : '6 10'} strokeLinecap="round" markerEnd={`url(#${marker})`}/>
       <g className="guide-copy" key={path}>
-        <circle r="24" fill="#163828" stroke="#fff195" strokeWidth="2"/>
+        {!bare && <circle r="24" fill="#163828" stroke="#fff195" strokeWidth="2"/>}
         {children ?? <image href={image} x="-20" y="-20" width="40" height="40"/>}
         <animateMotion path={path} dur="2.6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.15;.85;1" calcMode="linear"/>
       </g>

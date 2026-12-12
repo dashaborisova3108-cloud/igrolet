@@ -1,0 +1,143 @@
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('./space/fonts/nunito-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('./space/fonts/nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+.bear-quest, .game-intro, .space-intro { font-family: Nunito, ui-rounded, system-ui, sans-serif; }
+.bear-quest button, .game-intro button, .space-intro button { font-family: inherit; }
+.game-play-icon { width: .68em; height: .68em; flex: none; vertical-align: -.03em; margin-inline-end: .15em; }
+.game-hud {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--game-hud-gap);
+  padding: var(--game-hud-pad);
+  pointer-events: none;
+  color: #fff7db;
+  background: linear-gradient(var(--game-hud-shade), transparent);
+}
+
+.game-hud-controls, .game-backpack, .game-backpack ol {
+  display: flex;
+  align-items: center;
+  gap: var(--game-hud-gap);
+}
+
+.game-hud-button, .game-backpack, .orbit-score {
+  border: 1px solid var(--game-hud-border);
+  background: var(--game-hud-surface);
+  color: inherit;
+  box-shadow: 0 2px 6px #0005;
+}
+
+.game-hud-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--game-control-size);
+  block-size: var(--game-control-size);
+  padding: 0;
+  border-radius: .75rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.game-hud-button svg { width: 52%; height: 52%; }
+.game-hud-button:focus-visible, .game-hud .bear-slot:focus-visible {
+  outline: 2px solid #fff3ad;
+  outline-offset: 2px;
+}
+.game-hud-button:active { background: var(--game-hud-slot); }
+
+.game-hud-copy { min-inline-size: 0; text-shadow: 0 1px 5px #000b; }
+.game-hud-copy h1 {
+  margin: 0;
+  font-size: clamp(1rem, 3cqw, 1.75rem);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.game-hud-stage {
+  margin: 0 0 .19rem;
+  color: #ffe599;
+  font-size: clamp(.69rem, 1.5cqw, .88rem);
+  font-weight: 750;
+}
+
+
+.game-hud-status { grid-column: 3; justify-self: end; }
+
+.game-backpack {
+  gap: clamp(.22rem, .7cqw, .5rem);
+  padding: var(--game-pack-pad);
+  border-radius: .85rem;
+}
+.game-backpack-icon { font-size: clamp(1.15rem, 4cqw, 1.85rem); line-height: 1; }
+.game-backpack ol { gap: clamp(.2rem, .6cqw, .38rem); margin: 0; padding: 0; list-style: none; }
+.game-backpack li {
+  display: grid;
+  place-items: center;
+  width: var(--game-slot-size);
+  height: var(--game-slot-size);
+  border: 1px solid var(--game-hud-border);
+  border-radius: .4rem;
+  background: var(--game-hud-slot);
+}
+.game-backpack button { pointer-events: auto; }
+.game-backpack .bear-slot svg {
+  width: 83%;
+  height: 83%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #86faff);
+}
+
+@container (max-width: 470px) {
+  .game-hud { grid-template-columns: auto 1fr auto; }
+  .game-hud-copy { grid-area: 2 / 1 / 3 / -1; }
+}
+
+.game-hud-copy {
+  width: fit-content;
+  max-width: 100%;
+  padding: clamp(6px, 1cqw, 12px) clamp(9px, 1.4cqw, 19px);
+  border: 1px solid var(--game-hud-border);
+  border-radius: 1rem;
+  background: var(--game-hud-surface);
+  box-shadow: 0 2px 6px #0005;
+}
+.game-hud-button, .game-backpack { border-radius: 1rem; }
+.game-hud-copy h1 { font-size: clamp(1.05rem, 3.2cqh, 2rem); }
+.game-hud-stage { font-size: clamp(.85rem, 2.2cqh, 1.3rem); }
+.game-hud-hint {
+  padding: 0;
+  background: transparent;
+  font-size: clamp(.88rem, 2.5cqh, 1.5rem);
+  font-weight: 750;
+}
+.game-backpack-icon { width: clamp(25px, 4.5cqw, 44px); flex: none; }
+.game-backpack li { border-radius: .6rem; }
+.game-backpack .bear-slot svg {
+  width: 76%;
+  height: 76%;
+  filter: drop-shadow(0 0 3px #8ee6f399);
+}
+.drag-guide-soft { filter: none; }
+.drag-guide-soft .guide-line { filter: drop-shadow(0 0 3px #ffd363cc); }
+.drag-guide-soft .guide-copy { opacity: .67; filter: drop-shadow(0 0 4px #a4eff288); }
+
+.game-backpack .bear-slot img { max-width: 76%; max-height: 76%; object-fit: contain; }
+@media (pointer: coarse) {
+  .bear-quest .bear-stick { border-radius: 27%; }
+  .bear-quest .bear-stick-arrow, .bear-quest .flight-knob { display: none; }
+}
