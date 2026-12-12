@@ -166,3 +166,20 @@ data class PublishGameRequest(
 data class PublishGameResponse(
     val game: PublishedGame,
 )
+
+@Serializable
+data class SaveDraftRequest(
+    val templateId: String = "walk-v1",
+    val idea: String,
+    val themeId: String? = null,
+    val title: String,
+    val authorNickname: String,
+    val game: WalkGame,
+)
+
+@Serializable
+data class SaveDraftResponse(
+    val draft: DraftGame? = null,
+    val id: String? = null,
+    val editToken: String? = null,
+)

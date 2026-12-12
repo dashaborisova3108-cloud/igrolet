@@ -12,6 +12,9 @@ import ru.igrolet.app.model.GenerateGameRequest
 import ru.igrolet.app.model.GenerateGameResponse
 import ru.igrolet.app.model.PublishedGame
 import ru.igrolet.app.model.PublishedGamesEnvelope
+import ru.igrolet.app.model.PublishGameResponse
+import ru.igrolet.app.model.SaveDraftRequest
+import ru.igrolet.app.model.SaveDraftResponse
 import ru.igrolet.app.model.ThemeItem
 import ru.igrolet.app.model.WalkGame
 import java.io.BufferedReader
@@ -164,12 +167,42 @@ class IgroletRepository(private val context: Context) {
         val baseUrl = loadServerUrl()
         if (baseUrl.isNotEmpty()) {
             runCatching {
-                val payload = json.encodeToString(snapshot)
-                val response = postJson("$baseUrl/api/games/publish", payload)
-                return@withContext json.decodeFromString<PublishedGame>(response)
+                val saveBody = json.encodeToString(
+                    SaveDraftRequest(
+                        templateId = draft.templateId,
+                        idea = draft.idea.trim().ifBlank { "Авторский квест" },
+                        themeId = draft.themeId,
+                        title = snapshot.title,
+                        authorNickname = authorNickname,
+                        game = draft.game,
+                    )
+                )
+                var draftId = draft.id
+                var editToken = draft.editToken
+
+                if (draftId == "draft-local" || editToken.isNullOrBlank()) {
+                    val created = json.decodeFromString<SaveDraftResponse>(postJson("$baseUrl/api/drafts", saveBody))
+                    draftId = created.draft?.id ?: created.id ?: draftId
+                    editToken = created.editToken ?: created.draft?.editToken
+                } else {
+                    putJson("$baseUrl/api/drafts/$draftId", saveBody, editToken)
+                }
+
+                val headers = if (!editToken.isNullOrBlank()) mapOf("X-Edit-Token" to editToken) else emptyMap()
+                val publishedRaw = postJson("$baseUrl/api/drafts/$draftId/publish", "{}", headers)
+                return@withContext json.decodeFromString<PublishGameResponse>(publishedRaw).game
             }
         }
         snapshot
+    }
+
+    suspend fun getPublishedGame(id: String): PublishedGame? = withContext(Dispatchers.IO) {
+        val baseUrl = loadServerUrl()
+        if (baseUrl.isEmpty()) return@withContext loadCatalog().find { it.id == id }
+        runCatching {
+            val raw = getJson("$baseUrl/api/games/$id")
+            json.decodeFromString<PublishGameResponse>(raw).game
+        }.getOrNull()
     }
 
     fun previewHeroName(game: WalkGame, newHeroName: String): WalkGame {
@@ -210,13 +243,27 @@ class IgroletRepository(private val context: Context) {
         return readHttpResponse(conn)
     }
 
-    private fun postJson(urlStr: String, body: String): String {
+    private fun postJson(urlStr: String, body: String, extraHeaders: Map<String, String> = emptyMap()): String {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 8_000
             readTimeout = 16_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
+        }
+        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+        return readHttpResponse(conn)
+    }
+
+    private fun putJson(urlStr: String, body: String, editToken: String?): String {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            connectTimeout = 8_000
+            readTimeout = 16_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!editToken.isNullOrBlank()) setRequestProperty("X-Edit-Token", editToken)
         }
         OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
         return readHttpResponse(conn)
