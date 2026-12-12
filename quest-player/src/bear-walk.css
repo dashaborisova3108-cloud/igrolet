@@ -173,6 +173,7 @@
 .bear-planter img { position: absolute; bottom: -30%; width: 100%; height: auto; }
 
 .bear-avatar { z-index: 2; width: 19%; pointer-events: none; }
+.bear-avatar-custom { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 2px 2px #16332388); }
 .bear-avatar-pose {
   position: relative;
   aspect-ratio: 1;

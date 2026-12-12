@@ -321,7 +321,7 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
             </div>
           ))}
           </>}
-          <WalkCharacter sheet={game.hero.walkSheet} neutralFace={game.hero.neutralFace} blinkSheet={game.hero.blinkSheet}
+          <WalkCharacter sheet={game.hero.walkSheet} customSprite={game.hero.customSprite} neutralFace={game.hero.neutralFace} blinkSheet={game.hero.blinkSheet}
             crouchPose={game.hero.crouchPose} joy={game.hero.happyPose}
             name={game.hero.name} state={state} crouching={lake === 'finish' || (crouching && state.grounded)} lookAt={lake ? undefined : lookAt}
             left={horizontal(state.x)} bottom={vertical(state.y)} />

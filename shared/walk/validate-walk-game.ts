@@ -26,8 +26,10 @@ function inRange(value: unknown, min: number, max: number) {
 function structureError(value: unknown): string | undefined {
   const { version, hero, stages } = object(value);
   if (version !== 1) return 'version';
-  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'blinkSheet', 'crouchPose', 'happyPose', 'portrait']);
+  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'blinkSheet', 'crouchPose', 'happyPose', 'portrait', 'customSprite']);
   if (heroField) return `hero.${heroField}`;
+  const sprite = object(hero).customSprite;
+  if (sprite !== undefined && !/^\/api\/hero-art\/[a-f0-9]{64}\.png$/.test(sprite as string)) return 'hero.customSprite';
   if (!Array.isArray(stages) || ![2, 3].includes(stages.length)) return 'stages';
 
   for (const [index, rawStage] of stages.entries()) {

@@ -50,13 +50,13 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
         ) : (
           <div className={`game-intro-art${greeting ? ' game-intro-art-greeting' : ''}`}>
             {/* WalkCharacter uses CSS backgrounds, which do not emit image errors. */}
-            <img hidden alt="" src={hero.walkSheet} onError={() => setFailed(true)} />
+            <img hidden alt="" src={hero.customSprite ?? hero.walkSheet} onError={() => setFailed(true)} />
             <div className="game-intro-hero-motion"
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget) setGreeting(false);
               }}>
-              {hero.portrait
-                ? <img className="game-intro-portrait" src={hero.portrait} alt={hero.name} draggable={false}
+              {hero.customSprite || hero.portrait
+                ? <img className="game-intro-portrait" src={hero.customSprite ?? hero.portrait} alt={hero.name} draggable={false}
                     onError={() => setFailed(true)} />
                 : <WalkCharacter sheet={hero.walkSheet} neutralFace={hero.neutralFace} blinkSheet={hero.blinkSheet} name={hero.name}
                     state={{ ...idlePose, grounded: !greeting }} left="50%" bottom="0" />}
