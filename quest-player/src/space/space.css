@@ -154,6 +154,175 @@ body:has(.space-intro) { padding:0; }
 .space-win strong { font-size:clamp(24px,6cqw,80px); }
 .space-win > svg { width:17%; animation:space-float 1.6s ease-in-out infinite alternate; }
 .space-win button { margin:.4em; min-width:0!important; font-size:clamp(13px,2.1cqw,24px); }
+.yo-intro {
+  background:linear-gradient(90deg,transparent 33%,#050e17cb 66%,#050e17e6),
+    url('./yo-cover.webp') center 24% / cover;
+}
+.yo-intro .space-intro-copy { background:none; }
+.yo-cover-art { display:none; }
+.space-intro-actions { width:min(100%,36rem); }
+@media (max-aspect-ratio: 1/1) {
+  .space-intro {
+    grid-template-areas:"back" "title" "art" "actions";
+    grid-template-rows:auto auto minmax(13rem,1fr) auto;
+  }
+  .space-intro .space-back {
+    grid-area:back; position:static; justify-self:start; margin:.8rem 1rem .5rem;
+  }
+  .space-intro .space-intro-copy { display:contents; }
+  .space-intro #space-title {
+    grid-area:title; z-index:1; padding:.25rem 1rem .7rem; margin:0;
+    overflow-wrap:anywhere; font-size:clamp(1.45rem,6.6vw,2.7rem);
+  }
+  .space-intro .space-poster {
+    grid-area:art; position:relative; place-self:center; width:min(77vw,34dvh);
+    left:auto; bottom:auto; transform:none;
+  }
+  .space-intro .space-intro-actions {
+    grid-area:actions; width:100%; padding:.35rem 1rem max(1rem,env(safe-area-inset-bottom));
+  }
+  .space-intro-actions p { margin:.6rem auto 1rem; }
+  .yo-intro { background:#091a25; }
+  .yo-cover-art {
+    display:block; grid-area:art; width:100%; height:100%; min-height:0;
+    object-fit:cover; object-position:30% 26%;
+  }
+  .yo-intro .yo-credits:not([open]) { margin-top:.4rem; }
+}
+.yo-thumb { background-image:url('./yo-deck.webp'); }
+.yo-thumb svg:last-child { left:12%; bottom:13%; width:52%; }
+.yo-game .phase-meadow .space-sky,.yo-game .phase-launch .space-sky {
+  background:url('./yo-deck.webp') center / 100% 100%;
+}
+.yo-game .space-world .bear-avatar { width:min(21%,43cqh); }
+.yo-game .yo-figure { filter:drop-shadow(0 3px 4px #07141596); }
+.yo-airlock {
+  position:absolute; bottom:25%; width:23%; height:53%;
+  transform:translateX(-50%); padding:0; border:0; background:none;
+}
+.yo-airlock.bag { cursor:pointer; }
+.yo-airlock-light {
+  position:absolute; top:48%; left:67%; width:12%; height:9%; border-radius:17%;
+}
+.yo-airlock.bag .yo-airlock-light,.yo-airlock:focus-visible .yo-airlock-light {
+  outline:2px solid #fff4b1; box-shadow:0 0 15px #fff095;
+}
+.yo-airlock.rocket .yo-airlock-light {
+  background:#68ffc38c; outline:2px solid #9affb2; box-shadow:0 0 14px #2aff80;
+}
+.phase-launch .yo-airlock {
+  background:radial-gradient(ellipse at center,#7fe9ff66,transparent 66%);
+  animation:yo-launch 1.65s both;
+}
+@keyframes yo-launch { from {opacity:.55} to {opacity:1} }
+.yo-power-cell {
+  display:block; position:relative; margin:auto; width:62%; aspect-ratio:1/1.32;
+  border:2px solid #35444d; border-block:.3em solid #996234; border-radius:18%;
+  background:linear-gradient(90deg,#182731 9%,#527381 23%,#40c9db 37%,#bdffff 48%,#59dfe8 56%,#385e68 76%,#1b2b35 92%);
+  box-shadow:0 0 .45em #64dfff, inset 0 0 .35em #091218;
+}
+.yo-power-cell i {
+  position:absolute; background:#e2fbff; width:37%; height:12%; top:-19%; left:31%; border-radius:28%;
+}
+.space-ship .yo-pilot {
+  position:absolute; top:34%; left:50.1%; width:15.5%; height:25%;
+  border-radius:50%; background:#113646; filter:drop-shadow(0 0 3px #74edfa55);
+}
+.yo-shuttle { display:block; width:100%; height:auto; }
+.yo-cargo {
+  position:absolute; left:22%; top:53%; width:20%; height:19%;
+  display:flex; align-items:center; justify-content:center; gap:9%;
+  background:#101923; border:1px solid #ac7234; border-radius:16%;
+}
+.yo-cargo > i { width:16%; aspect-ratio:1; border-radius:50%; background:#ffdf75; box-shadow:0 0 .35em #ffa936; }
+.yo-cargo .yo-star { width:47%; }
+.yo-game .lost-star.rescued { animation:yo-star-home 2s ease-out both; }
+@keyframes yo-star-home {
+  25% { translate:-50% calc(-50% - 11cqh); }
+  100% { translate:calc(-50% - 81cqw) calc(-50% + 6cqh); scale:.17; opacity:0; }
+}
+.yo-finale-ship { position:relative; width:min(44%,54cqh); }
+.yo-finale-ship .yo-pilot {
+  position:absolute; top:34%; left:50.1%; width:15.5%; height:25%; border-radius:50%; background:#113646;
+}
+.yo-finale-ship .yo-shuttle { width:100%; }
+.orbit-fragment {
+  display:block; aspect-ratio:1.13;
+  clip-path:polygon(5% 37%,24% 14%,55% 0,73% 10%,96% 31%,100% 57%,77% 79%,51% 100%,21% 85%,0 66%);
+  background-image:radial-gradient(ellipse at 32% 26%,#fff5b738,transparent 58%,#070d17b3 85%),var(--fragment-photo);
+  background-size:cover,290%; background-blend-mode:normal;
+  filter:brightness(.91);
+}
+.space-win .yo-shuttle { width:min(30%,40cqh); }
+.yo-game .space-rock { filter:saturate(.38) brightness(.77) drop-shadow(0 4px 5px #030c12); }
+.yo-star { display:block; width:100%; aspect-ratio:1; filter:drop-shadow(0 0 8px #f4c769); }
+.yo-star i {
+  display:block; width:100%; height:100%;
+  background:radial-gradient(circle,#fffbd4,#ffe878 42%,#e59636);
+  clip-path:polygon(50% 1%,61% 36%,98% 36%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 36%,39% 36%);
+}
+.orbit-score .yo-star { width:clamp(22px,4cqw,50px); opacity:.35; filter:grayscale(1); }
+.orbit-score .yo-star.lit { opacity:1; filter:drop-shadow(0 0 6px gold); }
+.space-sky.trip-photo { background-size:cover; background-position:center; }
+.space-sky.trip-photo::after {
+  content:""; position:absolute; inset:0; background:linear-gradient(#091725aa,transparent 35%,#09172536);
+}
+.yo-terrain {
+  position:absolute; inset:80.4% 0 0; pointer-events:none; z-index:-1;
+  --rim:#ada389; --top:#615952; --middle:#3b3533; --base:#191717; --strata:#8c746638;
+  --edge:polygon(0 0,17% 24%,31% 29%,42% 72%,54% 46%,66% 63%,82% 18%,92% 23%,100% 0,100% 100%,0 100%);
+}
+.terrain-platform,.terrain-fissure { position:absolute; inset:0 auto 0; }
+.terrain-platform {
+  clip-path:polygon(0 0,100% 0,99% 21%,100% 32%,98% 56%,99% 74%,97% 100%,2% 100%,0 79%,1% 55%,0 26%);
+  border-top:clamp(2px,.4cqh,5px) solid var(--rim);
+  background-color:var(--top);
+  background-image:
+    linear-gradient(172deg,transparent,var(--middle) 54%,var(--base)),
+    var(--terrain-photo,repeating-linear-gradient(169deg,transparent 0 13%,var(--strata) 16% 18%,transparent 23% 29%));
+  background-size:100% 100%,100cqw 70cqh;
+  background-position:0 0,var(--terrain-offset,0px) bottom;
+  background-blend-mode:normal,luminosity;
+}
+.terrain-fissure {
+  clip-path:var(--edge);
+  background:linear-gradient(var(--middle) 10%,#080c11 52%,#030607);
+  box-shadow:inset 2cqw 0 2cqw #080b10a1,inset -2cqw 0 2cqw #080b10a1;
+}
+.terrain-ice .yo-terrain {
+  --rim:#c9f1fb; --top:#719db5; --middle:#355f80; --base:#142937; --strata:#d9faff52;
+  --edge:polygon(0 0,11% 9%,22% 55%,43% 46%,48% 93%,62% 69%,75% 31%,89% 19%,100% 0,100% 100%,0 100%);
+}
+.terrain-ice .space-rock { filter:saturate(.6) hue-rotate(302deg) brightness(1.13) drop-shadow(0 0 7px #c6f4ff); }
+.terrain-sand .yo-terrain {
+  --rim:#ecd39b; --top:#bc8754; --middle:#7b533d; --base:#362b24; --strata:#ffc87a3b;
+  --edge:polygon(0 0,17% 17%,34% 39%,48% 51%,62% 51%,79% 35%,100% 0,100% 100%,0 100%);
+}
+.terrain-sand .space-rock { filter:sepia(.75) saturate(.8) drop-shadow(0 4px 5px #1e1713); }
+.terrain-metal .yo-terrain {
+  --rim:#8e9ba8; --top:#475660; --middle:#273039; --base:#10161b; --strata:#b9d1df35;
+  --edge:polygon(0 0,16% 0,16% 18%,32% 18%,32% 30%,68% 30%,68% 18%,85% 18%,85% 0,100% 0,100% 100%,0 100%);
+}
+.terrain-metal .terrain-platform {
+  clip-path:none;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 10%,#111b24 10% 12%,transparent 12% 18%),
+    linear-gradient(var(--top),var(--middle) 42%,var(--base));
+}
+.orbit-debris {
+  display:block; aspect-ratio:1.35; border:2px solid #6c8490;
+  clip-path:polygon(0 19%,18% 0,92% 12%,100% 76%,72% 100%,0 83%);
+  background:repeating-linear-gradient(120deg,#1d282e 0 15%,#7d643e 15% 23%,#424b51 23% 31%);
+}
+.terrain-forest .yo-terrain { --rim:#7d9d60; --top:#585a39; --middle:#47372e; --base:#211d1a; --strata:#7378494a; }
+.space-intro .yo-plan { margin-top:1rem; color:#e7ffef; background:#0b2833d9; border-color:#83b8bb; }
+.yo-credits { margin-top:.75rem; width:min(96%,34rem); font-size:.88rem; color:#eff6fc; }
+.yo-credits summary { cursor:pointer; padding:.35rem; }
+.yo-credits p {
+  max-width:none; margin:.45rem auto; padding:.3rem .6rem;
+  font-size:inherit; font-weight:550; background:#0b2833d9; border-radius:.4rem;
+}
+.yo-credits a { color:#bdf1fa; }
 @media (prefers-reduced-motion: reduce) {
   .space-world *, .space-intro * { animation-duration:.01ms!important; animation-iteration-count:1!important; }
 }
