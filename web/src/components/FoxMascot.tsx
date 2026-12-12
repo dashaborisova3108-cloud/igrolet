@@ -341,7 +341,12 @@ export function FoxMascot({
       aria-label={onTap ? 'Лисёнок Лёт — нажми, чтобы поздороваться' : undefined}
       onKeyDown={onTap ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
     >
-      <svg viewBox="0 0 240 240" fill="none" aria-hidden="true">
+      <svg
+        viewBox={size === 'mini' ? '62 24 116 112' : '0 0 240 240'}
+        fill="none"
+        aria-hidden="true"
+        style={size === 'mini' ? { overflow: 'hidden', borderRadius: '18px' } : undefined}
+      >
         <defs>
           <linearGradient id={`capeIn-${uid}`} x1="120" y1="110" x2="120" y2="205" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#6b2e8a" />

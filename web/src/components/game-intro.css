@@ -28,6 +28,9 @@ body:has(.game-intro-shell) { padding-bottom: 0; }
 
 .game-intro > picture { display: contents; }
 .game-intro-background { object-fit: cover; }
+.game-intro-custom-cover { object-position: center 22%; }
+.game-intro-source { font-size: 12px !important; opacity: 0.85; }
+.game-intro-source a { text-decoration: underline; }
 
 .game-intro-retry {
   align-self: center;

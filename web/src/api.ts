@@ -1,13 +1,14 @@
 import themesData from '../../shared/themes.json';
 import mockSuccess from '../../shared/mocks/generate-success.json';
 import mockError from '../../shared/mocks/generate-error.json';
+import spaceMockExample from '../../shared/space/space-v1-example.json';
 import type {
   GenerateGameError,
   GenerateGameRequest,
   GenerateGameSuccess,
   WalkGame,
 } from '../../shared/contracts/game';
-import type { DraftGame, PublishedGame, ThemeItem } from './types';
+import type { AnyGame, DraftGame, PublishedGame, SpaceV1Game, ThemeItem } from './types';
 import { demoWalk } from '../../shared/walk/walk-game';
 
 export const THEMES: ThemeItem[] = themesData;
@@ -30,6 +31,18 @@ const FORBIDDEN_PATTERNS = [
   /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i,
   /(казино|ставк|наркот|убий|порно|дурак|идиот)/i,
 ];
+
+export function getHeroName(game: AnyGame): string {
+  if ('hero' in game && game.hero?.name) return game.hero.name;
+  if ('kind' in game && game.kind === 'yoda-route') return 'Йода';
+  return 'Мира';
+}
+
+export function getGameTitle(game: AnyGame, fallback = 'Моя игра'): string {
+  if ('title' in game && typeof game.title === 'string' && game.title) return game.title;
+  if ('stages' in game && Array.isArray(game.stages) && game.stages[0]?.title) return game.stages[0].title;
+  return fallback;
+}
 
 export function checkContentSafety(text: string): string | null {
   const trimmed = text.trim();
@@ -66,6 +79,7 @@ export function loadDraft(): DraftGame {
       if (parsed && typeof parsed.idea === 'string' && parsed.game) {
         return {
           id: parsed.id ?? 'draft-local',
+          templateId: parsed.templateId,
           idea: parsed.idea,
           themeId: THEMES.some((t) => t.id === parsed.themeId) ? parsed.themeId ?? null : null,
           title: parsed.title ?? 'Моя игра',
@@ -79,6 +93,7 @@ export function loadDraft(): DraftGame {
   }
   return {
     id: 'draft-local',
+    templateId: 'walk-v1',
     idea: '',
     themeId: null,
     title: 'Тропа светлячка',
@@ -100,6 +115,7 @@ const GARDEN_MOCK = (mockSuccess as GenerateGameSuccess).game;
 const SEED_CATALOG: PublishedGame[] = [
   {
     id: 'demo-firefly',
+    templateId: 'walk-v1',
     title: 'Тропа светлячка',
     idea: 'Помоги мишке добраться до домика за озером.',
     themeId: 'forest',
@@ -110,6 +126,7 @@ const SEED_CATALOG: PublishedGame[] = [
   },
   {
     id: 'demo-garden',
+    templateId: 'walk-v1',
     title: 'Кот и пропуск в сад',
     idea: 'Кот ищет пропуск в сад, чтобы вырастить редкий цветок.',
     themeId: 'garden',
@@ -126,8 +143,7 @@ export function loadCatalog(): PublishedGame[] {
     if (raw) {
       const parsed = JSON.parse(raw) as PublishedGame[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Refresh only our built-in demo. Published snapshots belong to their authors.
-        return parsed.map(item => item.id === 'demo-firefly' ? SEED_CATALOG[0] : item);
+        return parsed.map((item) => (item.id === 'demo-firefly' ? SEED_CATALOG[0] : item));
       }
     }
   } catch {
@@ -144,9 +160,16 @@ export function saveCatalog(items: PublishedGame[]): void {
   }
 }
 
-function buildMockGameFromIdea(idea: string, themeId: string | null): WalkGame {
-  const base = structuredClone(GARDEN_MOCK);
+function buildMockGameFromIdea(idea: string, themeId: string | null): { templateId: string; game: AnyGame } {
   const clean = idea.trim();
+  if (themeId === 'space') {
+    const spaceBase = structuredClone(spaceMockExample.game) as SpaceV1Game;
+    spaceBase.title = clean.slice(0, 44) || spaceBase.title;
+    spaceBase.goal = clean.slice(0, 120) || spaceBase.goal;
+    return { templateId: 'space-v1', game: spaceBase };
+  }
+
+  const base = structuredClone(GARDEN_MOCK);
   const theme = THEMES.find((t) => t.id === themeId);
   const words = clean.split(/\s+/).filter(Boolean);
   const heroCandidate = words.slice(0, 2).join(' ');
@@ -154,10 +177,10 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): WalkGame {
   base.stages[0].title = theme ? `${theme.badge}: начало` : 'Первая сцена';
   base.stages[0].messages.start = `Задача: ${clean.slice(0, 72)}`;
   base.stages[1].title = theme ? `${theme.badge}: финал` : 'Финальная сцена';
-  return base;
+  return { templateId: 'walk-v1', game: base };
 }
 
-export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> {
+export async function generateGame(req: GenerateGameRequest): Promise<{ templateId?: string; game: AnyGame }> {
   if (GENERATE_ENDPOINT) {
     let res: Response;
     try {
@@ -174,8 +197,8 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
       throw new Error(errBody.error?.message || mockError.error.message);
     }
-    const data = (await res.json()) as GenerateGameSuccess;
-    return data.game;
+    const data = (await res.json()) as { templateId?: string; game: AnyGame };
+    return { templateId: data.templateId, game: data.game };
   }
 
   // Mock mode until server URL is provided
@@ -186,10 +209,10 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
   return buildMockGameFromIdea(req.idea, req.themeId ?? null);
 }
 
-export function previewHeroChange(game: WalkGame, heroPrompt: string): WalkGame {
+export function previewHeroChange(game: AnyGame, heroPrompt: string): AnyGame {
   const next = structuredClone(game);
   const trimmed = heroPrompt.trim();
-  if (trimmed) {
+  if (trimmed && 'hero' in next && next.hero) {
     next.hero.name = trimmed.slice(0, 32);
   }
   return next;
