@@ -1,6 +1,13 @@
+import type { ArtStyleId } from "../art-style.ts";
+import type { ArtBrief } from "../art-brief.ts";
+import type { WalkChallenge } from "../walk/challenges.ts";
+
+
 export type GenerateGameRequest = {
   idea: string;
   themeId?: string;
+  artStyleId?: ArtStyleId;
+  templateId?: "walk-v1" | "space-v1";
 };
 
 export type WalkItem = {
@@ -35,6 +42,7 @@ export type WalkStage = {
   title: string;
   background: string;
   floorY: number;
+  challenge?: WalkChallenge;
   spawnX: number;
   platform?: {
     left: number;
@@ -50,9 +58,12 @@ export type WalkStage = {
 
 export type WalkGame = {
   version: 1;
+  artStyleId?: ArtStyleId;
+  artBrief?: ArtBrief;
   hero: {
     name: string;
     walkSheet: string;
+    customSprite?: string;
     neutralFace?: string;
     blinkSheet?: string;
     crouchPose?: string;

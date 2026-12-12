@@ -1,0 +1,38 @@
+.creation-wait {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 2px solid #c9d28d;
+  border-radius: 26px;
+  color: #233327;
+  background: #f7f9e9;
+  box-shadow: 0 5px 0 #d9e3bc;
+}
+.creation-status h2 { margin: 3px 0 4px; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.creation-status p, .creation-game-caption p { margin: 0; }
+.creation-status .creation-kicker { color: #47633c; font-weight: 850; font-size: .85rem; }
+.creation-progress { width: 100%; height: 13px; accent-color: #609049; }
+.creation-garden {
+  position: relative; min-height: 205px; height: clamp(205px, 45vw, 290px);
+  border-radius: 20px; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(ellipse at 42% 100%, #476f53 0 23%, transparent 57%),
+    radial-gradient(ellipse at 46% -35%, #4b5687, #242644 73%);
+}
+.creation-scenery { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.64) saturate(.88); }
+.creation-mascot { position: absolute; inset: 27% 28% 7%; display: grid; place-items: center; pointer-events: none; }
+.creation-mascot > img { width: 100%; height: 100%; max-height: 180px; object-fit: contain; filter: drop-shadow(0 6px 12px #11192ab3); }
+.creation-glow {
+  position: absolute; left: var(--glow-x); top: var(--glow-y); transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border: 2px solid #e8eda5; border-radius: 50%; color: #fff3a7; background: #2f4035;
+  box-shadow: 0 0 15px #f8ed7780; cursor: pointer; touch-action: manipulation;
+}
+.creation-glow span { font-size: 1.5rem; line-height: 1; animation: creation-twinkle 2.4s ease-in-out infinite var(--glow-delay); }
+.creation-glow-found { box-shadow: none; background: #4a6050; border-color: #8db991; color: #f4ffdb; }
+.creation-glow-found span { animation: none; }
+.creation-glow:focus-visible, .creation-replay:focus-visible { outline: 3px solid #65acf7; outline-offset: 3px; }
+.creation-game-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-weight: 800; }
+.creation-replay { min-height: 40px; padding: 6px 14px; cursor: pointer; border: 2px solid #7d9d64; border-radius: 14px; background: #e6f4ce; color: #24422b; font: inherit; }
+@keyframes creation-twinkle { 0%, 100% { opacity: .8; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.11); } }
+@media (prefers-reduced-motion: reduce) { .creation-glow span { animation: none; } }
