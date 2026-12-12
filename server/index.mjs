@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { generateGame } from "./gemini.mjs";
 import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
 import { validateSpaceGame } from "../shared/space/validate-space-game.ts";
+import { createDraft, getDraft, DraftError } from "./drafts.mjs";
+import { StorageError } from "./supabase.mjs";
 
 const PORT = 3001;
 
@@ -55,7 +57,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, X-Edit-Token",
+  );
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -66,6 +71,98 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && pathname === "/api/health") {
     return send(res, 200, { ok: true, mode: "gemini" });
+  }
+
+  const draftMatch = /^\/api\/drafts\/([^/]+)$/.exec(pathname);
+  const isDraftCreate =
+    req.method === "POST" && pathname === "/api/drafts";
+  const isDraftRead =
+    req.method === "GET" && draftMatch !== null;
+
+  if (isDraftCreate || isDraftRead) {
+    // Черновики и токены не должны кэшироваться.
+    res.setHeader("Cache-Control", "no-store");
+
+    try {
+      if (isDraftRead) {
+        const result = await getDraft(
+          draftMatch[1],
+          req.headers["x-edit-token"],
+        );
+
+        return send(res, 200, result);
+      }
+
+      const contentType = req.headers["content-type"]
+        ?.split(";")[0]
+        .trim()
+        .toLowerCase();
+
+      if (contentType !== "application/json") {
+        return error(
+          res,
+          415,
+          "UNSUPPORTED_MEDIA_TYPE",
+          "Отправьте данные в формате application/json.",
+        );
+      }
+
+      const chunks = [];
+      let size = 0;
+
+      // Для черновиков отдельный лимит — 128 КиБ.
+      // Загрузка файлов и сохранение cover пока не подключены.
+      for await (const chunk of req) {
+        size += chunk.length;
+
+        if (size > 131_072) {
+          return error(
+            res,
+            413,
+            "REQUEST_TOO_LARGE",
+            "Черновик слишком большой. Максимум — 128 КиБ.",
+          );
+        }
+
+        chunks.push(chunk);
+      }
+
+      let body;
+
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      } catch {
+        return error(res, 400, "INVALID_JSON", "Некорректный JSON.");
+      }
+
+      const result = await createDraft(body);
+
+      return send(res, 201, result);
+    } catch (err) {
+      if (err instanceof DraftError) {
+        return error(res, err.status, err.code, err.message);
+      }
+
+      if (err instanceof StorageError) {
+        return error(
+          res,
+          err.status,
+          "STORAGE_UNAVAILABLE",
+          "Хранилище временно недоступно.",
+          true,
+        );
+      }
+
+      // Не выводим содержимое черновика, токены или ключи.
+      console.error("Неожиданная ошибка обработки черновика.");
+
+      return error(
+        res,
+        500,
+        "DRAFT_OPERATION_FAILED",
+        "Не получилось обработать черновик.",
+      );
+    }
   }
 
   if (req.method !== "POST" || pathname !== "/api/games/generate") {
@@ -214,4 +311,5 @@ server.listen(PORT, "127.0.0.1", () => {
   console.log("Режим GEMINI: генерация текстов, картинки из шаблона.");
   console.log("Шаблоны: walk-v1 и space-v1.");
   console.log("Валидаторы подключены до и после генерации.");
+  console.log("Черновики: POST /api/drafts и GET /api/drafts/:id.");
 });
