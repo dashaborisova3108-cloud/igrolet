@@ -1,0 +1,62 @@
+.keyboard-lessons {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+}
+
+.keyboard-cue {
+  position: absolute;
+  bottom: max(4%, var(--game-hud-pad));
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 6cqw, 58px);
+  aspect-ratio: 1;
+  border: 1px solid #fff3bb;
+  border-radius: .7rem;
+  background: #192c27a6;
+  color: #fff3cc;
+  text-shadow: 0 1px 3px #20160a;
+  box-shadow: 0 3px 8px #0005;
+  font: 850 clamp(1.35rem, 3cqw, 1.9rem)/1 system-ui;
+  animation: keyboard-cue-in 240ms ease-out both;
+}
+
+.keyboard-cue-confirmed { animation: keyboard-cue-confirm 410ms ease-out both; }
+.keyboard-lessons-nearby { inset: auto; bottom: 38%; }
+
+@keyframes keyboard-cue-in {
+  from { opacity: 0; }
+  to { opacity: .8; }
+}
+@keyframes keyboard-cue-confirm {
+  0% { opacity: .8; }
+  33% {
+    opacity: 1;
+    scale: 1.17;
+    background: #6b5229de;
+    box-shadow: 0 0 .85rem #ffd878cc;
+  }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (pointer: fine) {
+  .keyboard-lessons { display: block; }
+  .bear-world:has(.bear-interact) .keyboard-lessons {
+    bottom: calc(var(--game-hud-pad) + 60px);
+  }
+  .space-game .space-help { z-index: 4; }
+  .space-game:has(.keyboard-lesson) .space-help {
+    bottom: calc(max(4%, var(--game-hud-pad)) + clamp(42px, 6cqw, 58px) + 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyboard-cue-confirmed { animation-name: keyboard-cue-confirm-still; }
+}
+@keyframes keyboard-cue-confirm-still {
+  0%, 50% { background: #6b5229de; }
+  100% { opacity: 0; visibility: hidden; }
+}

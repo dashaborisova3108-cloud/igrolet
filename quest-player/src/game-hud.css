@@ -1,0 +1,98 @@
+.game-hud {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--game-hud-gap);
+  padding: var(--game-hud-pad);
+  pointer-events: none;
+  color: #fff7db;
+  background: linear-gradient(var(--game-hud-shade), transparent);
+}
+
+.game-hud-controls, .game-backpack, .game-backpack ol {
+  display: flex;
+  align-items: center;
+  gap: var(--game-hud-gap);
+}
+
+.game-hud-button, .game-backpack, .orbit-score {
+  border: 1px solid var(--game-hud-border);
+  background: var(--game-hud-surface);
+  color: inherit;
+  box-shadow: 0 2px 6px #0005;
+}
+
+.game-hud-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--game-control-size);
+  block-size: var(--game-control-size);
+  padding: 0;
+  border-radius: .75rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.game-hud-button svg { width: 52%; height: 52%; }
+.game-hud-button:focus-visible, .game-hud .bear-slot:focus-visible {
+  outline: 2px solid #fff3ad;
+  outline-offset: 2px;
+}
+.game-hud-button:active { background: var(--game-hud-slot); }
+
+.game-hud-copy { min-inline-size: 0; text-shadow: 0 1px 5px #000b; }
+.game-hud-copy h1 {
+  margin: 0;
+  font-size: clamp(1rem, 3cqw, 1.75rem);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.game-hud-stage {
+  margin: 0 0 .19rem;
+  color: #ffe599;
+  font-size: clamp(.69rem, 1.5cqw, .88rem);
+  font-weight: 750;
+}
+.game-hud-hint {
+  width: fit-content;
+  margin: .25rem 0 0;
+  padding: .18rem .4rem;
+  border-radius: .4rem;
+  background: var(--game-hud-surface);
+  font-size: clamp(.78rem, 1.9cqw, 1rem);
+  line-height: 1.2;
+}
+
+.game-hud-status { grid-column: 3; justify-self: end; }
+
+.game-backpack {
+  gap: clamp(.22rem, .7cqw, .5rem);
+  padding: var(--game-pack-pad);
+  border-radius: .85rem;
+}
+.game-backpack-icon { font-size: clamp(1.15rem, 4cqw, 1.85rem); line-height: 1; }
+.game-backpack ol { gap: clamp(.2rem, .6cqw, .38rem); margin: 0; padding: 0; list-style: none; }
+.game-backpack li {
+  display: grid;
+  place-items: center;
+  width: var(--game-slot-size);
+  height: var(--game-slot-size);
+  border: 1px solid var(--game-hud-border);
+  border-radius: .4rem;
+  background: var(--game-hud-slot);
+}
+.game-backpack button { pointer-events: auto; }
+.game-backpack .bear-slot svg {
+  width: 83%;
+  height: 83%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #86faff);
+}
+
+@container (max-width: 470px) {
+  .game-hud { grid-template-columns: auto 1fr auto; }
+  .game-hud-copy { grid-area: 2 / 1 / 3 / -1; }
+}
