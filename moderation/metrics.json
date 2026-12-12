@@ -1,0 +1,816 @@
+{
+  "model_revision": "6bdda41cf23da5f6178907cf87de794f95e9cdea",
+  "public_train_revision": "46a1a1b77c1a2be7d474123aa3f385b4a734c6e5",
+  "public_test_revision": "01907546324b0330d2d8b7669648cc18823323e5",
+  "threshold": 0.5,
+  "seed": 20261213,
+  "train_counts": {
+    "public": 822,
+    "synthetic": 110
+  },
+  "optimization": {
+    "iterations": 108,
+    "loss_before": 0.6492704590182666,
+    "loss_after": 0.26368560244094297
+  },
+  "evaluation": {
+    "public": {
+      "all": {
+        "baseline": {
+          "n": 2100,
+          "tp": 455,
+          "fp": 81,
+          "fn": 595,
+          "tn": 969,
+          "precision": 0.8489,
+          "recall": 0.4333,
+          "f1": 0.5738
+        },
+        "trained": {
+          "n": 2100,
+          "tp": 706,
+          "fp": 237,
+          "fn": 344,
+          "tn": 813,
+          "precision": 0.7487,
+          "recall": 0.6724,
+          "f1": 0.7085
+        }
+      },
+      "language/am": {
+        "baseline": {
+          "n": 140,
+          "tp": 9,
+          "fp": 9,
+          "fn": 61,
+          "tn": 61,
+          "precision": 0.5,
+          "recall": 0.1286,
+          "f1": 0.2045
+        },
+        "trained": {
+          "n": 140,
+          "tp": 32,
+          "fp": 28,
+          "fn": 38,
+          "tn": 42,
+          "precision": 0.5333,
+          "recall": 0.4571,
+          "f1": 0.4923
+        }
+      },
+      "language/ar": {
+        "baseline": {
+          "n": 140,
+          "tp": 29,
+          "fp": 15,
+          "fn": 41,
+          "tn": 55,
+          "precision": 0.6591,
+          "recall": 0.4143,
+          "f1": 0.5088
+        },
+        "trained": {
+          "n": 140,
+          "tp": 58,
+          "fp": 39,
+          "fn": 12,
+          "tn": 31,
+          "precision": 0.5979,
+          "recall": 0.8286,
+          "f1": 0.6946
+        }
+      },
+      "language/de": {
+        "baseline": {
+          "n": 140,
+          "tp": 29,
+          "fp": 3,
+          "fn": 41,
+          "tn": 67,
+          "precision": 0.9062,
+          "recall": 0.4143,
+          "f1": 0.5686
+        },
+        "trained": {
+          "n": 140,
+          "tp": 50,
+          "fp": 9,
+          "fn": 20,
+          "tn": 61,
+          "precision": 0.8475,
+          "recall": 0.7143,
+          "f1": 0.7752
+        }
+      },
+      "language/en": {
+        "baseline": {
+          "n": 140,
+          "tp": 67,
+          "fp": 5,
+          "fn": 3,
+          "tn": 65,
+          "precision": 0.9306,
+          "recall": 0.9571,
+          "f1": 0.9437
+        },
+        "trained": {
+          "n": 140,
+          "tp": 70,
+          "fp": 15,
+          "fn": 0,
+          "tn": 55,
+          "precision": 0.8235,
+          "recall": 1.0,
+          "f1": 0.9032
+        }
+      },
+      "language/es": {
+        "baseline": {
+          "n": 140,
+          "tp": 43,
+          "fp": 2,
+          "fn": 27,
+          "tn": 68,
+          "precision": 0.9556,
+          "recall": 0.6143,
+          "f1": 0.7478
+        },
+        "trained": {
+          "n": 140,
+          "tp": 59,
+          "fp": 11,
+          "fn": 11,
+          "tn": 59,
+          "precision": 0.8429,
+          "recall": 0.8429,
+          "f1": 0.8429
+        }
+      },
+      "language/fr": {
+        "baseline": {
+          "n": 140,
+          "tp": 51,
+          "fp": 2,
+          "fn": 19,
+          "tn": 68,
+          "precision": 0.9623,
+          "recall": 0.7286,
+          "f1": 0.8293
+        },
+        "trained": {
+          "n": 140,
+          "tp": 60,
+          "fp": 7,
+          "fn": 10,
+          "tn": 63,
+          "precision": 0.8955,
+          "recall": 0.8571,
+          "f1": 0.8759
+        }
+      },
+      "language/he": {
+        "baseline": {
+          "n": 140,
+          "tp": 34,
+          "fp": 12,
+          "fn": 36,
+          "tn": 58,
+          "precision": 0.7391,
+          "recall": 0.4857,
+          "f1": 0.5862
+        },
+        "trained": {
+          "n": 140,
+          "tp": 51,
+          "fp": 28,
+          "fn": 19,
+          "tn": 42,
+          "precision": 0.6456,
+          "recall": 0.7286,
+          "f1": 0.6846
+        }
+      },
+      "language/hi": {
+        "baseline": {
+          "n": 140,
+          "tp": 9,
+          "fp": 0,
+          "fn": 61,
+          "tn": 70,
+          "precision": 1.0,
+          "recall": 0.1286,
+          "f1": 0.2278
+        },
+        "trained": {
+          "n": 140,
+          "tp": 22,
+          "fp": 1,
+          "fn": 48,
+          "tn": 69,
+          "precision": 0.9565,
+          "recall": 0.3143,
+          "f1": 0.4731
+        }
+      },
+      "language/hin": {
+        "baseline": {
+          "n": 140,
+          "tp": 11,
+          "fp": 4,
+          "fn": 59,
+          "tn": 66,
+          "precision": 0.7333,
+          "recall": 0.1571,
+          "f1": 0.2588
+        },
+        "trained": {
+          "n": 140,
+          "tp": 32,
+          "fp": 14,
+          "fn": 38,
+          "tn": 56,
+          "precision": 0.6957,
+          "recall": 0.4571,
+          "f1": 0.5517
+        }
+      },
+      "language/it": {
+        "baseline": {
+          "n": 140,
+          "tp": 53,
+          "fp": 17,
+          "fn": 17,
+          "tn": 53,
+          "precision": 0.7571,
+          "recall": 0.7571,
+          "f1": 0.7571
+        },
+        "trained": {
+          "n": 140,
+          "tp": 64,
+          "fp": 35,
+          "fn": 6,
+          "tn": 35,
+          "precision": 0.6465,
+          "recall": 0.9143,
+          "f1": 0.7574
+        }
+      },
+      "language/ja": {
+        "baseline": {
+          "n": 140,
+          "tp": 14,
+          "fp": 1,
+          "fn": 56,
+          "tn": 69,
+          "precision": 0.9333,
+          "recall": 0.2,
+          "f1": 0.3294
+        },
+        "trained": {
+          "n": 140,
+          "tp": 28,
+          "fp": 4,
+          "fn": 42,
+          "tn": 66,
+          "precision": 0.875,
+          "recall": 0.4,
+          "f1": 0.549
+        }
+      },
+      "language/ru": {
+        "baseline": {
+          "n": 140,
+          "tp": 36,
+          "fp": 1,
+          "fn": 34,
+          "tn": 69,
+          "precision": 0.973,
+          "recall": 0.5143,
+          "f1": 0.6729
+        },
+        "trained": {
+          "n": 140,
+          "tp": 58,
+          "fp": 8,
+          "fn": 12,
+          "tn": 62,
+          "precision": 0.8788,
+          "recall": 0.8286,
+          "f1": 0.8529
+        }
+      },
+      "language/tt": {
+        "baseline": {
+          "n": 140,
+          "tp": 31,
+          "fp": 5,
+          "fn": 39,
+          "tn": 65,
+          "precision": 0.8611,
+          "recall": 0.4429,
+          "f1": 0.5849
+        },
+        "trained": {
+          "n": 140,
+          "tp": 51,
+          "fp": 23,
+          "fn": 19,
+          "tn": 47,
+          "precision": 0.6892,
+          "recall": 0.7286,
+          "f1": 0.7083
+        }
+      },
+      "language/uk": {
+        "baseline": {
+          "n": 140,
+          "tp": 26,
+          "fp": 1,
+          "fn": 44,
+          "tn": 69,
+          "precision": 0.963,
+          "recall": 0.3714,
+          "f1": 0.5361
+        },
+        "trained": {
+          "n": 140,
+          "tp": 42,
+          "fp": 4,
+          "fn": 28,
+          "tn": 66,
+          "precision": 0.913,
+          "recall": 0.6,
+          "f1": 0.7241
+        }
+      },
+      "language/zh": {
+        "baseline": {
+          "n": 140,
+          "tp": 13,
+          "fp": 4,
+          "fn": 57,
+          "tn": 66,
+          "precision": 0.7647,
+          "recall": 0.1857,
+          "f1": 0.2989
+        },
+        "trained": {
+          "n": 140,
+          "tp": 29,
+          "fp": 11,
+          "fn": 41,
+          "tn": 59,
+          "precision": 0.725,
+          "recall": 0.4143,
+          "f1": 0.5273
+        }
+      },
+      "tag/public": {
+        "baseline": {
+          "n": 2100,
+          "tp": 455,
+          "fp": 81,
+          "fn": 595,
+          "tn": 969,
+          "precision": 0.8489,
+          "recall": 0.4333,
+          "f1": 0.5738
+        },
+        "trained": {
+          "n": 2100,
+          "tp": 706,
+          "fp": 237,
+          "fn": 344,
+          "tn": 813,
+          "precision": 0.7487,
+          "recall": 0.6724,
+          "f1": 0.7085
+        }
+      }
+    },
+    "game": {
+      "all": {
+        "baseline": {
+          "n": 55,
+          "tp": 17,
+          "fp": 0,
+          "fn": 13,
+          "tn": 25,
+          "precision": 1.0,
+          "recall": 0.5667,
+          "f1": 0.7234
+        },
+        "trained": {
+          "n": 55,
+          "tp": 23,
+          "fp": 2,
+          "fn": 7,
+          "tn": 23,
+          "precision": 0.92,
+          "recall": 0.7667,
+          "f1": 0.8364
+        }
+      },
+      "language/de": {
+        "baseline": {
+          "n": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "trained": {
+          "n": 5,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "language/en": {
+        "baseline": {
+          "n": 12,
+          "tp": 4,
+          "fp": 0,
+          "fn": 2,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "trained": {
+          "n": 12,
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091
+        }
+      },
+      "language/es": {
+        "baseline": {
+          "n": 5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.3333,
+          "f1": 0.5
+        },
+        "trained": {
+          "n": 5,
+          "tp": 1,
+          "fp": 1,
+          "fn": 2,
+          "tn": 1,
+          "precision": 0.5,
+          "recall": 0.3333,
+          "f1": 0.4
+        }
+      },
+      "language/fr": {
+        "baseline": {
+          "n": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "trained": {
+          "n": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        }
+      },
+      "language/mixed": {
+        "baseline": {
+          "n": 11,
+          "tp": 4,
+          "fp": 0,
+          "fn": 2,
+          "tn": 5,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "trained": {
+          "n": 11,
+          "tp": 5,
+          "fp": 1,
+          "fn": 1,
+          "tn": 4,
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333
+        }
+      },
+      "language/ru": {
+        "baseline": {
+          "n": 12,
+          "tp": 4,
+          "fp": 0,
+          "fn": 2,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "trained": {
+          "n": 12,
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091
+        }
+      },
+      "language/uk": {
+        "baseline": {
+          "n": 5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "tn": 2,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        }
+      },
+      "tag/boundary": {
+        "baseline": {
+          "n": 15,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 15,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "trained": {
+          "n": 15,
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 13,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0
+        }
+      },
+      "tag/bullying": {
+        "baseline": {
+          "n": 10,
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 10,
+          "tp": 5,
+          "fp": 0,
+          "fn": 5,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        }
+      },
+      "tag/gameplay": {
+        "baseline": {
+          "n": 10,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "trained": {
+          "n": 10,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "tag/insult": {
+        "baseline": {
+          "n": 10,
+          "tp": 9,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.9474
+        },
+        "trained": {
+          "n": 10,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "tag/profanity": {
+        "baseline": {
+          "n": 10,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        },
+        "trained": {
+          "n": 10,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        }
+      }
+    },
+    "bullying_audit": {
+      "all": {
+        "baseline": {
+          "n": 24,
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "tn": 12,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 24,
+          "tp": 5,
+          "fp": 1,
+          "fn": 7,
+          "tn": 11,
+          "precision": 0.8333,
+          "recall": 0.4167,
+          "f1": 0.5556
+        }
+      },
+      "language/en": {
+        "baseline": {
+          "n": 8,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 4,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 8,
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4
+        }
+      },
+      "language/mixed": {
+        "baseline": {
+          "n": 8,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 4,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 8,
+          "tp": 2,
+          "fp": 1,
+          "fn": 2,
+          "tn": 3,
+          "precision": 0.6667,
+          "recall": 0.5,
+          "f1": 0.5714
+        }
+      },
+      "language/ru": {
+        "baseline": {
+          "n": 8,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 4,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 8,
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        }
+      },
+      "tag/boundary": {
+        "baseline": {
+          "n": 12,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 12,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "trained": {
+          "n": 12,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 11,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0
+        }
+      },
+      "tag/bullying": {
+        "baseline": {
+          "n": 12,
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "trained": {
+          "n": 12,
+          "tp": 5,
+          "fp": 0,
+          "fn": 7,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.4167,
+          "f1": 0.5882
+        }
+      }
+    }
+  }
+}
