@@ -20,7 +20,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".probe"
+            applicationIdSuffix = ".island3d"
         }
         release {
             isMinifyEnabled = false
