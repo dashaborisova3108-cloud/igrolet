@@ -50,7 +50,7 @@ internal class IslandRenderer : GLSurfaceView.Renderer {
         val vs = compile(GL_VERTEX_SHADER, """
             attribute vec4 aVertex;
             uniform mat4 uMatrix;
-            varying float shade;
+            varying mediump float shade;
             void main() {
                 gl_Position = uMatrix * vec4(aVertex.xyz, 1.0);
                 shade = aVertex.w;
@@ -59,7 +59,7 @@ internal class IslandRenderer : GLSurfaceView.Renderer {
         val fs = compile(GL_FRAGMENT_SHADER, """
             precision mediump float;
             uniform vec3 uTint;
-            varying float shade;
+            varying mediump float shade;
             void main() { gl_FragColor = vec4(uTint * shade, 1.0); }
         """.trimIndent())
         program = glCreateProgram()
