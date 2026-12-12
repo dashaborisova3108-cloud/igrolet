@@ -1,15 +1,17 @@
 {
   "expo": {
-    "name": "mobile-game",
-    "slug": "mobile-game",
+    "name": "Игролёт",
+    "slug": "igrolet",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "dev.igrolet.app",
       "supportsTablet": true
     },
     "android": {
+      "package": "dev.igrolet.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

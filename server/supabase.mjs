@@ -1,7 +1,7 @@
 // Только для серверного использования.
 // Ключ и полные ответы с данными не выводим в журнал.
 
-const allowedTables = new Set(["drafts", "published_games"]);
+const allowedTables = new Set(["drafts", "published_games", "hero_assets", "igrolet_publications"]);
 
 export class StorageError extends Error {
   constructor(message, status = 503) {
@@ -13,7 +13,7 @@ export class StorageError extends Error {
 
 export async function databaseRequest(
   table,
-  { method = "GET", query = {}, body } = {},
+  { method = "GET", query = {}, body, ignoreDuplicates = false } = {},
 ) {
   if (!allowedTables.has(table)) {
     throw new Error("Неизвестная таблица хранилища");
@@ -24,7 +24,7 @@ export async function databaseRequest(
   }
 
   // На уровне приложения опубликованные снимки не изменяем.
-  if (table === "published_games" && method === "PATCH") {
+  if ((table === "published_games" || table === "igrolet_publications") && method === "PATCH") {
     throw new Error("Опубликованные снимки неизменяемы");
   }
 
@@ -66,7 +66,10 @@ export async function databaseRequest(
 
   if (method !== "GET") {
     headers["Content-Type"] = "application/json";
-    headers.Prefer = "return=representation";
+    headers.Prefer =
+      ignoreDuplicates && method === "POST"
+        ? "return=representation,resolution=ignore-duplicates"
+        : "return=representation";
   }
 
   let response;
@@ -89,8 +92,7 @@ export async function databaseRequest(
 
   if (!response.ok) {
     const code =
-      typeof data?.code === "string" &&
-      /^[A-Z0-9_]{1,40}$/i.test(data.code)
+      typeof data?.code === "string" && /^[A-Z0-9_]{1,40}$/i.test(data.code)
         ? data.code
         : "UNKNOWN";
 

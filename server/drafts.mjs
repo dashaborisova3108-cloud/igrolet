@@ -112,6 +112,8 @@ function walkMechanics(game) {
   const copy = structuredClone(game);
 
   delete copy.cover;
+  delete copy.artStyleId;
+  delete copy.artBrief;
 
   if (isRecord(copy.hero)) {
     for (const key of [
@@ -122,6 +124,7 @@ function walkMechanics(game) {
       "crouchPose",
       "happyPose",
       "portrait",
+      "customSprite",
     ]) {
       delete copy.hero[key];
     }
@@ -133,6 +136,7 @@ function walkMechanics(game) {
 
       delete stage.title;
       delete stage.background;
+      delete stage.challenge; // validated separately: only predefined challenge variants
 
       if (isRecord(stage.platform)) {
         delete stage.platform.image;

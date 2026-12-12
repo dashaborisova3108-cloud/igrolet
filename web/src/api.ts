@@ -9,11 +9,10 @@ import type {
 } from '../../shared/contracts/game';
 import type { DraftGame, PublishedGame, ThemeItem } from './types';
 import { demoWalk } from '../../shared/walk/walk-game';
+import { apiBase as API_BASE, useProxy as USE_PROXY } from './api-connection';
 
 export const THEMES: ThemeItem[] = themesData;
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
-const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
 const GENERATE_ENDPOINT = USE_PROXY ? '/api/games/generate' : API_BASE ? `${API_BASE}/api/games/generate` : '';
 const STORAGE_KEYS = {
   nickname: 'igrolet.nickname.v1',
@@ -120,6 +119,11 @@ const SEED_CATALOG: PublishedGame[] = [
   },
 ];
 
+export function loadDemoCatalog(): PublishedGame[] {
+  return [...SEED_CATALOG];
+}
+
+
 export function loadCatalog(): PublishedGame[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.catalog);
@@ -165,7 +169,7 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(req),
-        signal: AbortSignal.timeout(16_000),
+        signal: AbortSignal.timeout(75_000),
       });
     } catch {
       throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
@@ -183,7 +187,7 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
   if (/ошибка|сбой|error/i.test(req.idea)) {
     throw new Error(mockError.error.message);
   }
-  return buildMockGameFromIdea(req.idea, req.themeId ?? null);
+  return { ...buildMockGameFromIdea(req.idea, req.themeId ?? null), artStyleId: req.artStyleId };
 }
 
 export function previewHeroChange(game: WalkGame, heroPrompt: string): WalkGame {

@@ -1,5 +1,5 @@
 import { ApiError, checkText } from "./hero-errors.mjs";
-import { cutout } from "./hero-png.mjs";
+import { cutout, pixels } from "./hero-png.mjs";
 
 const maxResponse = 9 * 1024 ** 2;
 const unavailable = () => new ApiError(503, "HERO_IMAGE_NOT_CONFIGURED",
@@ -64,21 +64,23 @@ export function geminiHero(env = process.env, fetchImage = fetch) {
   };
 }
 
-export function heroHandler(catalog, generateHero) {
+export function heroHandler(catalog, generateHero, { keepBackground = false, ownThrottle = true } = {}) {
   let busy = false;
   const attempts = [];
-  return async (body, gameIdea) => {
+  return async (body, gameIdea, style) => {
     const description = body?.description;
     if (typeof description !== "string" || !description.trim() || description.length > 500) {
       throw new ApiError(400, "INVALID_HERO_REQUEST", "Опиши героя, не больше 500 символов.");
     }
     const clean = checkText(description);
-    if (busy) throw new ApiError(429, "HERO_BUSY", "Художник уже рисует героя. Попробуй чуть позже.");
-    const now = Date.now();
-    while (attempts.length && attempts[0] <= now - 60_000) attempts.shift();
-    if (attempts.length >= 4) throw new ApiError(429, "HERO_LIMIT", "Попробуй нарисовать героя через минуту.");
-    attempts.push(now);
-    busy = true;
+    if (ownThrottle) {
+      if (busy) throw new ApiError(429, "HERO_BUSY", "Художник уже рисует героя. Попробуй чуть позже.");
+      const now = Date.now();
+      while (attempts.length && attempts[0] <= now - 60_000) attempts.shift();
+      if (attempts.length >= 4) throw new ApiError(429, "HERO_LIMIT", "Попробуй нарисовать героя через минуту.");
+      attempts.push(now);
+      busy = true;
+    }
     try {
       if (body.referencePath != null &&
           (typeof body.referencePath !== "string" ||
@@ -88,17 +90,31 @@ export function heroHandler(catalog, generateHero) {
       const reference = body.referencePath == null
         ? undefined
         : await catalog.sprite(body.referencePath);
-      const png = await generateHero(clean, reference, gameIdea);
+      const png = await generateHero(clean, reference, gameIdea, style);
       let sprite;
+      let backgroundRemoved = true;
       try {
         sprite = cutout(png);
       } catch {
-        throw badSprite();
+        if (!keepBackground) throw badSprite();
+        try {
+          const { rgba } = pixels(png);
+          let visible = 0;
+          for (let i = 3; i < rgba.length; i += 4) {
+            if (rgba[i] > 16) visible++;
+          }
+          if (visible < rgba.length / 4 * 0.02) throw badSprite();
+        } catch {
+          throw badSprite();
+        }
+        sprite = png;
+        backgroundRemoved = false;
       }
-      return await catalog.saveSprite(sprite);
+      const result = await catalog.saveSprite(sprite);
+      return backgroundRemoved ? result : { ...result, backgroundRemoved: false };
     } catch (err) {
       // Upstream errors can include the original request. Never return or log them.
-      if (err?.code === "HERO_IMAGE_NOT_CONFIGURED") attempts.pop();
+      if (ownThrottle && err?.code === "HERO_IMAGE_NOT_CONFIGURED") attempts.pop();
       if (err instanceof ApiError) throw err;
       throw failed();
     } finally {

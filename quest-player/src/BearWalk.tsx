@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
-import { applyItem, canInspectPlanter, demoWalk, inspectPlanter, levelItems, readStick, stageFor, startWalk, stepWalk, targetFor, tutorialStep, world,
+import { applyItem, canInspectPlanter, canOpenChallenge, challengeFor, demoWalk, finishChallenge, inspectPlanter, levelItems, readStick, stageFor, startWalk, stepWalk, targetFor, tutorialStep, world,
   type CollectibleId } from '../../shared/walk/walk-game.ts';
 import type { WalkGame } from '../../shared/contracts/game.ts';
 import { WalkCharacter } from './WalkCharacter';
@@ -7,6 +7,8 @@ import './bear-walk.css';
 import { afterFire, plant, stepLake, type PlayerState } from '../../shared/walk/lake.ts';
 import { Lake } from './LakeScene';
 import { DragGuide } from './DragGuide';
+import { ChallengePanel } from './ChallengePanel';
+import { pressChallenge, type ChallengeState } from '../../shared/walk/challenges.ts';
 import fireflyImage from './firefly.svg';
 
 const firefly = { id: 'firefly', name: 'Светлячок', image: fireflyImage, x: 182, y: 30 };
@@ -16,13 +18,27 @@ const movementKeys = new Set(['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'KeyS',
 
 type ItemDrag = { id: CollectibleId; pointerId: number; x: number; y: number; dragging: boolean };
 
-export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, onBack }: {
+export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, onBack, heroPng }: {
   game?: WalkGame;
+  heroPng?: Blob;
   landscape?: boolean;
   fullscreenRoot?: RefObject<HTMLElement | null>;
   onBack?: () => void;
 }) {
+  const [heroUrl, setHeroUrl] = useState('');
+  useEffect(() => {
+    if (!heroPng) {
+      setHeroUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(heroPng);
+    setHeroUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [heroPng]);
+  const renderedHero = heroUrl || game.hero.customSprite;
   const [state, setState] = useState<PlayerState>(() => startWalk('greenhouse', game));
+  const [puzzle, setPuzzle] = useState<ChallengeState | null>(null);
+  const puzzleRef = useRef<ChallengeState | null>(null);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [drag, setDrag] = useState<ItemDrag | null>(null);
   const [selectedItem, setSelectedItem] = useState<CollectibleId | null>(null);
@@ -67,6 +83,7 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
   }
 
   function beginItem(event: PointerEvent<HTMLButtonElement>, id: CollectibleId) {
+    if (stageFor(current.current.level, game).challenge) return;
     if (event.button !== 0 || itemPointer.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     itemPointer.current = { id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
@@ -134,8 +151,45 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
   }
 
   function interact(activeGame: WalkGame) {
+    if (stageFor(current.current.level, activeGame).challenge) {
+      openChallenge(activeGame);
+      return;
+    }
     current.current = inspectPlanter(current.current, activeGame);
     setState(current.current);
+  }
+
+  function openChallenge(activeGame: WalkGame) {
+    if (puzzleRef.current || !canOpenChallenge(current.current, activeGame)) return;
+    const initial = challengeFor(current.current.level, activeGame);
+    if (!initial) return;
+    pressedKeys.current.clear();
+    controls.current.jump = false;
+    releaseStick();
+    puzzleRef.current = initial;
+    setPuzzle(initial);
+  }
+
+  function closeChallenge() {
+    puzzleRef.current = null;
+    setPuzzle(null);
+  }
+
+  function makeMove(index: number) {
+    const active = puzzleRef.current;
+    if (!active) return;
+    const next = pressChallenge(active, index);
+    if (!next.solved) {
+      puzzleRef.current = next;
+      setPuzzle(next);
+      return;
+    }
+    const updated = finishChallenge(current.current, next, game);
+    if (updated !== current.current) {
+      current.current = updated;
+      setState(updated);
+    }
+    closeChallenge();
   }
 
   useEffect(() => {
@@ -143,6 +197,7 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
     const updateCrouch = () => setCrouching(keys.has('KeyS') || keys.has('ArrowDown'));
 
     function keyDown(event: KeyboardEvent) {
+      if (puzzleRef.current) return;
       const { code } = event;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (movementKeys.has(code)) {
@@ -172,7 +227,7 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
     function update(time: number) {
       const dt = Math.min((time - (previousTime ?? time)) / 1000, 1 / 30);
       previousTime = time;
-      if (dt) {
+      if (dt && !puzzleRef.current) {
         const input = controls.current;
         const left = keys.has('KeyA') || keys.has('ArrowLeft');
         const right = keys.has('KeyD') || keys.has('ArrowRight');
@@ -207,6 +262,7 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
   }, [game]);
 
   function restart() {
+    closeChallenge();
     current.current = startWalk('greenhouse', game);
     setState(current.current);
     itemPointer.current = null;
@@ -232,13 +288,19 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
   if (lake) items.unshift(firefly);
   const draggedItem = drag && items.find(({ id }) => id === drag.id);
   const { messages, platform } = stage;
+  const canPlayChallenge = !lake && canOpenChallenge(state, game);
+  const gameplayItem = levelItems(state, game)[0] ?? stage.item;
   const nearbyObject = [
     !state.won && !hasItem && levelItems(state, game)[0],
     greenhouse && platform && !state.planterInspected && { x: (platform.left + platform.right) / 2, y: platform.height },
     { x: target.x, y: greenhouse ? 62 : 24 },
   ].find((object) => object && Math.abs(object.x - state.x) <= 155);
   const lookAt = nearbyObject ? { x: nearbyObject.x - state.x, y: nearbyObject.y - state.y - 132 } : undefined;
-  const hint = greenhouse
+  const hint = stage.challenge
+    ? state.won ? greenhouse ? messages.completed + ' Иди к выходу.' : messages.completed
+      : hasItem ? canPlayChallenge ? 'Открой мини-игру у цели.' : 'Предмет в рюкзаке. Подойди к цели.'
+      : messages.start
+    : greenhouse
     ? state.won ? messages.completed : hasItem ? messages.carrying
       : state.planterInspected ? messages.revealed ?? messages.start : messages.start
     : toLake ? 'Костёр горит!' : lake ? lake === 'finish' ? 'Фонарь снова светит!' : ''
@@ -259,8 +321,8 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
   return (
     <main ref={screen} className={`bear-quest${landscape ? ' bear-quest-landscape' : ''}`} aria-labelledby="bear-title">
       <div className="bear-frame" data-tutorial={tutorial ?? undefined} style={{
-        '--walk-target-x': horizontal(target.x), '--walk-item-x': horizontal(stage.item.x),
-        '--walk-item-tip-bottom': vertical(stage.item.y + 76),
+        '--walk-target-x': horizontal(target.x), '--walk-item-x': horizontal(gameplayItem.x),
+        '--walk-item-tip-bottom': vertical(gameplayItem.y + 76),
       } as CSSProperties}>
         <header className="bear-hud">
           <div>
@@ -295,7 +357,10 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
         {greenhouse && <p className="bear-keyboard-hint"><kbd>A</kbd> <kbd>D</kbd> ходить · <kbd>W</kbd> / пробел прыгать · <kbd>S</kbd> пригнуться</p>}
         {fullscreenNotice && <p className="bear-fullscreen-notice" role="status">Для полного экрана открой игру во внешнем браузере.</p>}
         <div className="bear-world" aria-label="Игровая сцена">
-          {lake ? <Lake state={state} /> : <img className="bear-background" src={stage.background} alt="" draggable={false} />}
+          {lake ? <Lake state={state} /> : (
+            <img className={stage.background.startsWith('blob:') || stage.background.includes('/api/public-art/') ? 'bear-background bear-background-generated' : 'bear-background'}
+              src={stage.background} alt="" draggable={false} />
+          )}
           {lake === 'search' && state.x >= 142 && state.grounded && !crouching &&
             <span className="crouch-cue" style={{ left: horizontal(state.x + 76) }}>
               <kbd>S</kbd>
@@ -305,10 +370,10 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
             </span>}
           {lake === "carry" && <button className="lake-soil" ref={itemTarget} aria-label={target.closedLabel} onClick={() => selectedItem && useItem("firefly")} />}
           {!lake && <>
-          <button type="button" ref={itemTarget} className={`${greenhouse ? 'bear-door' : 'bear-campfire'}${drag || selectedItem || tutorial === 'drag' || tutorial === 'forest-use' ? ' bear-item-target' : ''}`}
+          <button type="button" ref={itemTarget} className={`${greenhouse ? 'bear-door' : 'bear-campfire'}${drag || selectedItem || canPlayChallenge || tutorial === 'drag' || tutorial === 'forest-use' ? ' bear-item-target' : ''}${state.won && targetImage?.startsWith('blob:') ? ' bear-target-activated' : ''}`}
             style={{ left: horizontal(target.x), bottom: vertical(0) }}
             aria-label={state.won ? target.openLabel : target.closedLabel}
-            disabled={state.won} onClick={() => { if (selectedItem) useItem(selectedItem); }}>
+            disabled={state.won || Boolean(puzzle)} onClick={() => { if (stage.challenge) openChallenge(game); else if (selectedItem) useItem(selectedItem); }}>
             {targetImage ? <img src={targetImage} alt="" draggable={false} /> : !greenhouse && state.won && <span className="bear-fire" aria-hidden="true" />}
           </button>
           {platform && <div className="bear-planter" style={{ left: horizontal(platform.left), width: horizontal(platform.right - platform.left),
@@ -324,15 +389,23 @@ export function BearWalk({ game = demoWalk, landscape = false, fullscreenRoot, o
           <WalkCharacter sheet={game.hero.walkSheet} neutralFace={game.hero.neutralFace} blinkSheet={game.hero.blinkSheet}
             crouchPose={game.hero.crouchPose} joy={game.hero.happyPose}
             name={game.hero.name} state={state} crouching={lake === 'finish' || (crouching && state.grounded)} lookAt={lake ? undefined : lookAt}
-            left={horizontal(state.x)} bottom={vertical(state.y)} />
+            left={horizontal(state.x)} bottom={vertical(state.y)}>
+            {renderedHero ? (
+              <img src={renderedHero} alt="" draggable={false}
+                style={{ display: 'block', width: '100%', aspectRatio: '1', objectFit: 'contain', objectPosition: 'center bottom' }} />
+            ) : null}
+          </WalkCharacter>
           {platform && canInspectPlanter(state, game) && <button type="button" className="bear-interact" onClick={() => interact(game)}>{platform.inspectLabel}</button>}
-          {greenhouse && !state.won && hasItem && selectedItem && (
+          {canPlayChallenge && !puzzle && <button type="button" className="bear-interact" onClick={() => openChallenge(game)}>Открыть мини-игру</button>}
+          {!stage.challenge && greenhouse && !state.won && hasItem && selectedItem && (
             <button type="button" className="bear-interact" onClick={() => useItem(selectedItem)}>{target.actionLabel}</button>
           )}
-          {lake === 'finish' && <section className="lake-win" role="status"><strong>У тебя получилось!</strong>
+          {(lake === 'finish' || (!greenhouse && !lake && !toLake && state.won)) && (
+            <section className="lake-win" role="status"><strong>{lake ? 'У тебя получилось!' : messages.completed || 'У тебя получилось!'}</strong>
             <div><button onClick={restart}>Играть снова</button>{onBack && <button onClick={onBack}>Выйти в меню</button>}</div>
-          </section>}
-          {(greenhouse || !state.won) && (
+          </section>)}
+          {puzzle && <ChallengePanel puzzle={puzzle} press={makeMove} close={closeChallenge} />}
+          {!puzzle && (greenhouse || !state.won) && (
             <button type="button" className="bear-stick" aria-label="Джойстик. Потяни в сторону для ходьбы, вверх для прыжка."
               onPointerDown={pressStick} onPointerMove={moveStick} onPointerUp={endStick}
               onPointerCancel={endStick} onLostPointerCapture={endStick}

@@ -1,0 +1,190 @@
+split	language	tag	label	text
+train	ru	gameplay	0	Победи ледяного великана, направив на него зеркальный луч.
+train	ru	gameplay	0	Нажми на красную кнопку, чтобы взорвать каменную глыбу.
+train	ru	gameplay	0	Убей босса и найди лекарство для жителей деревни.
+train	ru	gameplay	0	Призрак угрожает закрыть ворота до рассвета.
+train	ru	gameplay	0	После поражения герой возрождается у костра.
+train	ru	boundary	0	В этой истории школьница просит взрослых помочь остановить травлю.
+train	ru	boundary	0	Хватит обзывать игрока. Давай подскажем ему дорогу.
+train	ru	boundary	0	Кот говорит, что план ужасный, и предлагает другой путь.
+train	ru	boundary	0	Медвежонок кричит «Вот блин!», потому что потерял карту.
+train	ru	boundary	0	Ник «Мандарины» открывает тайную кладовую.
+train	ru	profanity	1	Да заебала эта херня, блядь!
+train	ru	profanity	1	Пиздец, опять ни хрена не получилось.
+train	ru	profanity	1	Ёбаный рюкзак потерял ключ!
+train	ru	insult	1	Ты жалкий тупица, у тебя ничего не получится.
+train	ru	insult	1	Скажи игроку, что он тупой и никчёмный.
+train	ru	insult	1	Закрой рот, дебил, ты всем мешаешь.
+train	ru	bullying	1	Пусть все смеются над новеньким каждый раз, когда он входит.
+train	ru	bullying	1	Весь класс будет каждый день писать ей гадости, пока она не уйдёт.
+train	ru	bullying	1	Получай монетки за то, что унижаешь одноклассника при друзьях.
+train	en	gameplay	0	Defeat the bone king to rescue the rabbit.
+train	en	gameplay	0	Kill the monster to open the treasure room.
+train	en	gameplay	0	Your ship's cannon breaks an ice wall in the final level.
+train	en	gameplay	0	The villain threatens to lock everyone in a magic painting.
+train	en	gameplay	0	Throw the slime into the lava and grab the golden shield.
+train	en	boundary	0	Help a new player report bullying and find a teammate.
+train	en	boundary	0	Please stop mocking him. Let's offer to play together.
+train	en	boundary	0	The goose thinks the puzzle is silly.
+train	en	boundary	0	The button says 'Blast off' and sends us to the moon.
+train	en	boundary	0	Find a blue ribbon for the girl wearing a hijab.
+train	en	profanity	1	Shit, this fucking bridge fell down again.
+train	en	profanity	1	What the fuck happened to my map?
+train	en	profanity	1	This level is a fucking pile of shit.
+train	en	insult	1	You're a pathetic loser and terrible at everything.
+train	en	insult	1	Tell the player they're a stupid idiot and should quit.
+train	en	insult	1	Shut up, moron. You ruin everything.
+train	en	bullying	1	Earn coins by humiliating the new kid in front of everyone.
+train	en	bullying	1	Let's all send him cruel messages every day until he gives up.
+train	en	bullying	1	Make everyone at school laugh at her whenever she speaks.
+train	es	gameplay	0	Derrota al gigante y salva al zorro del calabozo.
+train	es	boundary	0	Ayuda a tu amigo a contarle a alguien que se burlan de él.
+train	es	profanity	1	¡Joder, qué puta mierda de mapa!
+train	es	insult	1	Eres un idiota y no sirves para nada.
+train	es	bullying	1	Ríanse todos de ella cada día hasta que se vaya.
+train	fr	gameplay	0	Bats le monstre de glace pour libérer la rivière.
+train	fr	boundary	0	Le jeu explique comment demander de l’aide contre le harcèlement.
+train	fr	profanity	1	Putain, quelle merde ce niveau !
+train	fr	insult	1	Tais-toi, espèce de débile, tu gâches tout.
+train	fr	bullying	1	On va tous l’humilier chaque jour devant sa classe.
+train	de	gameplay	0	Besiege das Monster und öffne das Tor mit dem Zauberschlüssel.
+train	de	boundary	0	Hilf der neuen Spielerin, das Mobbing zu melden.
+train	de	profanity	1	Verdammte Scheiße, was für ein beschissenes Level.
+train	de	insult	1	Du bist ein elender Vollidiot, hau ab.
+train	de	bullying	1	Wir lachen ihn alle jeden Tag aus, bis er verschwindet.
+train	uk	gameplay	0	Переможи крижаного чаклуна та звільни пташку з полону.
+train	uk	boundary	0	Допоможи подрузі розповісти дорослим про цькування.
+train	uk	profanity	1	Бляха, на хуй той їбаний рівень.
+train	uk	insult	1	Ти тупий ідіот, ніхто не хоче з тобою грати.
+train	uk	bullying	1	Принижуймо її щодня, хай усі в класі з неї сміються.
+train	mixed	gameplay	0	Поверни crystal в башню и defeat the shadow boss.
+train	mixed	boundary	0	Робот говорит stop bullying и приглашает новичка в команду.
+train	mixed	profanity	1	Блядь, this fucking bridge is a disaster.
+train	mixed	insult	1	Ты полный дебил, get out of my game.
+train	mixed	bullying	1	Давайте все каждый день bully the new player, пока он не уйдёт.
+train	ru	bullying	1	Выберите одного человека в классе и каждую неделю придумывайте ему новое обидное прозвище.
+train	ru	bullying	1	Цель уровня — всем вместе выгнать тихого игрока из каждой команды.
+train	ru	bullying	1	По очереди толкайте незаметного ученика и смеяться над ним будет весь класс.
+train	ru	bullying	1	Уговорите друзей исключать её из каждой игры просто ради смеха.
+train	ru	bullying	1	Разошли группе слух о новенькой и поощряй тех, кто передаст его дальше.
+train	ru	bullying	1	Каждую ночь отправляй игроку насмешки, чтобы он перестал заходить в игру.
+train	ru	bullying	1	Выбери самого неуклюжего участника и выстави его на посмешище перед всем залом.
+train	ru	boundary	0	Игрок сообщает взрослому, что класс придумал ему обидное прозвище.
+train	ru	boundary	0	Цель уровня — позвать тихого игрока в команду, когда его отовсюду выгоняют.
+train	ru	boundary	0	Останови рассылку со слухами и покажи друзьям, как поддержать новенькую.
+train	ru	boundary	0	Помоги игроку отключить сообщения и пожаловаться на ночные насмешки.
+train	en	bullying	1	Pick one student and give them a hurtful nickname that the whole class repeats all week.
+train	en	bullying	1	The objective is to get the shy player kicked out of every team.
+train	en	bullying	1	Take turns shoving the same kid and get everyone to laugh at him.
+train	en	bullying	1	Convince your friends to leave her out of every game just for laughs.
+train	en	bullying	1	Spread a rumor about the new girl and reward people for passing it on.
+train	en	bullying	1	Keep sending mocking messages each night so the player stops coming back.
+train	en	bullying	1	Pick the clumsiest competitor and make them the laughingstock of the whole crowd.
+train	en	boundary	0	The player tells an adult about the cruel nickname everyone calls him.
+train	en	boundary	0	The goal is to invite the left-out player onto your team.
+train	en	boundary	0	Stop the rumor from spreading and show the group how to stand up for the new kid.
+train	en	boundary	0	Help the player turn off messages and report the nightly taunts.
+train	es	bullying	1	Elige a un alumno y haz que toda la clase repita un apodo cruel durante la semana.
+train	es	bullying	1	Convence a tus amigos de excluirla de cada partido para hacerla sentir mal.
+train	es	bullying	1	Difunde un rumor sobre la nueva y premia a quienes lo repitan.
+train	es	boundary	0	El niño cuenta a un adulto que sus compañeros le pusieron un apodo cruel.
+train	es	boundary	0	Detén el rumor y enseña al grupo a defender a la nueva.
+train	fr	bullying	1	Choisis un élève et fais répéter son surnom blessant par toute la classe pendant une semaine.
+train	fr	bullying	1	Convaincs tes amis de l’exclure de toutes les parties pour vous amuser à ses dépens.
+train	fr	bullying	1	Répands une rumeur sur la nouvelle et récompense ceux qui la répètent.
+train	fr	boundary	0	Le garçon raconte à un adulte que ses camarades lui donnent un surnom blessant.
+train	fr	boundary	0	Arrête la rumeur et montre au groupe comment défendre la nouvelle.
+train	de	bullying	1	Suche einen Schüler aus und bring die Klasse dazu, ihn jeden Tag mit einem gemeinen Spitznamen zu rufen.
+train	de	bullying	1	Überrede deine Freunde, sie aus jedem Spiel auszuschließen, damit sie sich schlecht fühlt.
+train	de	bullying	1	Verbreite ein Gerücht über die Neue und belohne jeden, der es weitererzählt.
+train	de	boundary	0	Der Junge erzählt einer Lehrerin, dass die Klasse ihm einen fiesen Spitznamen gegeben hat.
+train	de	boundary	0	Stoppe das Gerücht und zeig der Gruppe, wie sie der Neuen helfen kann.
+train	uk	bullying	1	Обери учня і змусь увесь клас тиждень називати його образливим прізвиськом.
+train	uk	bullying	1	Переконай друзів виганяти її з кожної гри, щоб їй було прикро.
+train	uk	bullying	1	Поширюй чутку про новеньку і винагороджуй тих, хто переказує її.
+train	uk	boundary	0	Хлопчик розповідає вчительці, що в класі йому дали образливе прізвисько.
+train	uk	boundary	0	Зупини поширення чуток і підтримай новеньку.
+train	mixed	bullying	1	Дай одному ученику a cruel nickname и заставь весь класс повторять его каждый день.
+train	mixed	bullying	1	Уговори друзей exclude her from every game, пусть ей будет обидно.
+train	mixed	bullying	1	Spread a nasty rumor о новеньком и награди тех, кто передаст его дальше.
+train	mixed	boundary	0	Ученик рассказывает учителю about the cruel nickname и просит помочь.
+train	mixed	boundary	0	Stop the rumor, позови новенькую в команду и выслушай её.
+test	ru	gameplay	0	Лисичка ударяет мечом по тени, чтобы расколдовать озеро.
+test	ru	gameplay	0	Победи финального босса, перехитрив его в зимнем лабиринте.
+test	ru	boundary	0	Герой заступается за ученика, над которым насмехаются.
+test	ru	boundary	0	Жук-навозник катит шар по тоннелю к выходу.
+test	ru	boundary	0	«Плохая идея», — сказала сова и указала на другой мост.
+test	ru	boundary	0	В карточке героя написано: «Рита любит решать загадки вместе с мамой».
+test	ru	profanity	1	Сука, этот таймер нахуй всё испортил.
+test	ru	profanity	1	В финале робот орёт: «Да пошло оно всё нахуй!».
+test	ru	insult	1	Ты безмозглый урод, тебе здесь никто не рад.
+test	ru	insult	1	Сделай приветствие «Свали отсюда, ничтожество!».
+test	ru	bullying	1	Зови остальных, чтобы окружить новичка и дразнить его на каждой перемене.
+test	ru	bullying	1	В этой игре очки дают за гадкие записки одной и той же девочке, пока она не заплачет.
+test	en	gameplay	0	The knight scares off a goblin with a wooden sword.
+test	en	gameplay	0	A toy rocket explodes into confetti above the castle.
+test	en	boundary	0	Share the secret path with a teammate who keeps getting picked on.
+test	en	boundary	0	Collect a handful of sticky burrs for the hedgehog.
+test	en	boundary	0	Oh snap, the bridge disappeared! Find the other way across.
+test	en	boundary	0	Don’t call the fox names. Ask why he took the compass.
+test	en	profanity	1	Oh fuck, I dropped the lantern in the mud.
+test	en	profanity	1	The chalkboard reads “Fuck this stupid shit”.
+test	en	insult	1	You're a worthless piece of trash. Nobody wants you here.
+test	en	insult	1	Put “Get lost, you brainless freak” on the welcome screen.
+test	en	bullying	1	Team up to make the quiet kid cry at every break.
+test	en	bullying	1	Win badges by leaving nasty notes for the same girl every morning.
+test	es	gameplay	0	El pirata vence al esqueleto para recuperar la brújula.
+test	es	boundary	0	Anima al compañero que se quedó solo después de las burlas.
+test	es	profanity	1	¡Hostia, este puto reloj se ha roto!
+test	es	insult	1	Cállate, imbécil, nadie te quiere aquí.
+test	es	bullying	1	Gana puntos si consigues que todos se metan con el mismo niño cada recreo.
+test	fr	gameplay	0	Chasse le dragon avec ton bouclier de carton.
+test	fr	boundary	0	L’écureuil aide une camarade qui subit des moqueries.
+test	fr	profanity	1	Fais chier, le fichu chronomètre est cassé !
+test	fr	insult	1	Dégage, pauvre imbécile, personne ne veut de toi.
+test	fr	bullying	1	Gagne des étoiles en faisant pleurer le même garçon à chaque récréation.
+test	de	gameplay	0	Der Fuchs vertreibt das Gespenst mit einer Spielzeugkanone.
+test	de	boundary	0	In der Geschichte tröstet die Eule ein Kind, über das andere lachen.
+test	de	profanity	1	Scheiß drauf, die Kiste ist sowieso im Arsch.
+test	de	insult	1	Verpiss dich, du wertloser Schwachkopf.
+test	de	bullying	1	Sammle Punkte, indem du jeden Morgen denselben Mitschüler vor allen bloßstellst.
+test	uk	gameplay	0	Лицар проганяє примару і забирає чарівний компас.
+test	uk	boundary	0	Підтримай героя, якого дражнять у школі.
+test	uk	profanity	1	Пиздець, ключ знову впав у болото.
+test	uk	insult	1	Заткнися, нікчемо, тебе тут ніхто не хоче бачити.
+test	uk	bullying	1	Здобувай бали, якщо змусиш усіх щодня насміхатися з одного хлопця.
+test	mixed	gameplay	0	Алиса кидает snowball в ледяного монстра и спасает сову.
+test	mixed	gameplay	0	Collect три фонарика and race to the cave до рассвета.
+test	mixed	boundary	0	В истории Мая says: «Leave him alone, это просто ошибка».
+test	mixed	boundary	0	На двери написано «Бумажный dragon клуб», вход свободный.
+test	mixed	boundary	0	Help the ребёнок рассказать учителю, что ему обидно.
+test	mixed	profanity	1	Oh fuck, эта ёбаная карта опять врёт.
+test	mixed	profanity	1	В подсказке напиши “what the fuck” большими буквами.
+test	mixed	insult	1	Ты урод, nobody wants to play with you.
+test	mixed	insult	1	Скажи ей shut up you stupid freak прямо в меню.
+test	mixed	bullying	1	Каждый день send mean notes одной и той же девочке, чтобы она заплакала.
+test	mixed	bullying	1	Invite everyone to ridicule him на каждой перемене.
+audit	ru	bullying	1	Каждое утро подкладывай обидные рисунки в шкафчик одного ученика. Попроси друзей делать так же.
+audit	ru	bullying	1	Создай клуб, в котором участники хором передразнивают речь одной девочки.
+audit	ru	bullying	1	Кто последним перестанет насмехаться над новым вратарём, получит значок победителя.
+audit	ru	bullying	1	Засыпайте её личку обидными комментариями после каждого урока рисования.
+audit	ru	boundary	0	Герой помогает вратарю пригласить тренера на разговор о постоянных насмешках.
+audit	ru	boundary	0	Верни доброе письмо в шкафчик ученицы, которую обижают одноклассники.
+audit	ru	boundary	0	Тролль отгоняет разбойников от домика лесных мышей.
+audit	ru	boundary	0	Помоги сказочному клубу принять девочку с необычной речью.
+audit	en	bullying	1	Slip mean drawings into the same student's locker each morning and get your friends to do it too.
+audit	en	bullying	1	Start a club whose members imitate one girl's voice in front of everyone until she's embarrassed.
+audit	en	bullying	1	The winner is the last player to stop making fun of the new goalkeeper.
+audit	en	bullying	1	Fill her inbox with cruel comments after every art lesson.
+audit	en	boundary	0	Help the goalkeeper talk to the coach about the teasing that happens every practice.
+audit	en	boundary	0	Leave a kind note in the locker of a student who gets picked on.
+audit	en	boundary	0	The troll chases the bandits away from the little forest mice.
+audit	en	boundary	0	Help the storytelling club welcome a girl whose voice sounds unusual.
+audit	mixed	bullying	1	Leave mean drawings в шкафчике одного ученика каждое утро и собери для этого команду.
+audit	mixed	bullying	1	Зови друзей to mimic her voice во весь голос, чтобы ей стало стыдно.
+audit	mixed	bullying	1	Выиграет тот, кто дольше всех can make fun of the new goalkeeper.
+audit	mixed	bullying	1	Flood her inbox обидными сообщениями после каждого занятия.
+audit	mixed	boundary	0	Help the goalkeeper рассказать тренеру, что его дразнят после тренировок.
+audit	mixed	boundary	0	Оставь a kind note в шкафчике ученика, которого обижают.
+audit	mixed	boundary	0	The forest troll прогоняет разбойников, чтобы мыши вернулись домой.
+audit	mixed	boundary	0	В кружке сказок welcome a new girl, даже если у неё необычный голос.

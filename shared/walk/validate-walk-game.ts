@@ -1,6 +1,9 @@
+import { isArtBrief } from "../art-brief.ts";
 import { verifyLake } from './lake.ts';
 import type { WalkGame } from '../contracts/game.ts';
-import { applyItem, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
+import { applyItem, canOpenChallenge, challengeFor, finishChallenge, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
+import { isChallenge, verifiedChallenge } from './challenges.ts';
+import { isArtStyleId } from '../art-style.ts';
 
 type WalkValidation =
   | { ok: true; game: WalkGame }
@@ -26,9 +29,26 @@ function inRange(value: unknown, min: number, max: number) {
 function structureError(value: unknown): string | undefined {
   const { version, hero, stages } = object(value);
   if (version !== 1) return 'version';
-  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'blinkSheet', 'crouchPose', 'happyPose', 'portrait']);
+  const { artStyleId } = object(value);
+  if (artStyleId !== undefined && !isArtStyleId(artStyleId)) return 'artStyleId';
+  const { artBrief } = object(value);
+  if (artBrief !== undefined && !isArtBrief(artBrief)) return "artBrief";
+  const heroField = invalidText(hero, ['name', 'walkSheet'], ['neutralFace', 'blinkSheet', 'crouchPose', 'happyPose', 'portrait', 'customSprite']);
   if (heroField) return `hero.${heroField}`;
+  const sprite = object(hero).customSprite;
+  if (typeof sprite === 'string') {
+    const pattern = /^\/api\/(?:hero-art|public-art\/[a-f0-9-]{36})\/[a-f0-9]{64}\.png$/;
+    if (pattern.exec(sprite)?.[0] !== sprite) return 'hero.customSprite';
+  }
   if (!Array.isArray(stages) || ![2, 3].includes(stages.length)) return 'stages';
+
+  const challenge0 = object(stages[0]).challenge;
+  const challenge1 = object(stages[1]).challenge;
+  if (challenge0 !== undefined || challenge1 !== undefined) {
+    if (!isChallenge(challenge0)) return 'stages[0].challenge';
+    if (!isChallenge(challenge1) || challenge0 === challenge1) return 'stages[1].challenge';
+    if (stages.length === 3) return 'stages[2]';
+  }
 
   for (const [index, rawStage] of stages.entries()) {
     const path = `stages[${index}]`;
@@ -85,6 +105,12 @@ function moveUntilGrounded(state: WalkState, direction: number, jump: boolean, g
 
 function checkRoute(game: WalkGame): WalkValidation {
   const pending: WalkState[] = [];
+  const candidate0 = challengeFor('greenhouse', game);
+  const candidate1 = challengeFor('forest', game);
+  const solved0 = candidate0 && verifiedChallenge(candidate0);
+  const solved1 = candidate1 && verifiedChallenge(candidate1);
+  if (candidate0 && !solved0) return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[0].challenge', message: 'Не удалось решить мини-игру первой сцены.' };
+  if (candidate1 && !solved1) return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[1].challenge', message: 'Не удалось решить мини-игру второй сцены.' };
   const visited = new Set<string>();
   const enqueue = (state: WalkState) => {
     const key = [state.level, Math.round(state.x), state.y, state.planterInspected, state.inventory.length, state.won].join(':');
@@ -103,11 +129,16 @@ function checkRoute(game: WalkGame): WalkValidation {
       return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[2]', message: 'Не удалось пройти озеро.' };
     }
 
-    const { item } = stageFor(state.level, game);
-    const inspected = inspectPlanter(state, game);
-    if (inspected !== state) enqueue(inspected);
-    if (state.inventory.includes(item.id)) {
-      enqueue(applyItem(state, item.id, targetFor(state.level, game).id, game));
+    const { item, challenge } = stageFor(state.level, game);
+    if (challenge) {
+      const solved = state.level === 'greenhouse' ? solved0 : solved1;
+      if (solved && canOpenChallenge(state, game)) enqueue(finishChallenge(state, solved, game));
+    } else {
+      const inspected = inspectPlanter(state, game);
+      if (inspected !== state) enqueue(inspected);
+      if (state.inventory.includes(item.id)) {
+        enqueue(applyItem(state, item.id, targetFor(state.level, game).id, game));
+      }
     }
 
     const phase = state.level === 'forest' ? 3 : state.won ? 2 : state.planterInspected ? 1 : 0;

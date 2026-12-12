@@ -1,100 +1,104 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MakeGame } from './src/MakeGame';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import WebView from 'react-native-webview';
+import { releaseUrl, shouldLoad } from './src/release-url';
 
-type Screen = 'home' | 'create' | 'catalog';
-
-const screenTitles: Record<Screen, string> = {
-  home: 'Главная',
-  create: 'Создание игры',
-  catalog: 'Каталог игр',
-};
+const url = releaseUrl(process.env.EXPO_PUBLIC_IGROLET_URL);
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
+  // WebView 14 defaults its extra-props type to undefined in its declarations.
+  // unknown keeps the library's standard props without adding any custom ones.
+  const view = useRef<WebView<unknown>>(null);
+  const canGoBack = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!canGoBack.current || !view.current) return false;
+      view.current.goBack();
+      return true;
+    });
+    return () => back.remove();
+  }, []);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.container}>
-        {screen !== 'home' && (
-          <Pressable onPress={() => setScreen('home')} style={styles.backButton}>
-            <Text style={styles.backText}>← Назад</Text>
-          </Pressable>
-        )}
-
-        <Text style={styles.brand}>ИГРОЛЁТ</Text>
-        <Text style={styles.title}>{screenTitles[screen]}</Text>
-
-        {screen === 'home' ? (
-          <View style={styles.actions}>
-            <ActionButton label="Создать игру" onPress={() => setScreen('create')} />
-            <ActionButton label="Открыть каталог" onPress={() => setScreen('catalog')} secondary />
-          </View>
-        ) : screen === 'create' ? (
-          <MakeGame />
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
+        {url ? (
+          <WebView<unknown>
+            key={attempt}
+            ref={view}
+            style={styles.web}
+            source={{ uri: url }}
+            originWhitelist={['*']}
+            onShouldStartLoadWithRequest={(request) => shouldLoad(request.url, url)}
+            onNavigationStateChange={(state) => { canGoBack.current = state.canGoBack; }}
+            onOpenWindow={() => {}}
+            onContentProcessDidTerminate={() => setAttempt((n) => n + 1)}
+            onRenderProcessGone={() => setAttempt((n) => n + 1)}
+            startInLoadingState
+            renderLoading={() => (
+              <View accessibilityLiveRegion="polite" style={styles.loader}>
+                <ActivityIndicator size="large" color="#596e25" />
+                <Text style={styles.text}>Открываем Игролёт…</Text>
+              </View>
+            )}
+            renderError={() => (
+              <Message
+                title="Игролёт пока не открылся"
+                text="Проверь, есть ли интернет, и попробуй ещё раз."
+                onRetry={() => { canGoBack.current = false; setAttempt((n) => n + 1); }}
+              />
+            )}
+            allowFileAccess={false}
+            allowFileAccessFromFileURLs={false}
+            allowUniversalAccessFromFileURLs={false}
+            mixedContentMode="never"
+            thirdPartyCookiesEnabled={false}
+            sharedCookiesEnabled={false}
+            javaScriptCanOpenWindowsAutomatically={false}
+            geolocationEnabled={false}
+            allowsLinkPreview={false}
+            dataDetectorTypes="none"
+            contentInsetAdjustmentBehavior="never"
+          />
         ) : (
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderTitle}>Экран будет здесь</Text>
-            <Text style={styles.placeholderText}>
-              Пока это каркас приложения. Содержимое добавим по частям.
-            </Text>
-          </View>
+          <Message
+            title="Игролёт ещё не подключён"
+            text="В этой сборке не указан HTTPS-адрес сервера Игролёта. Попроси установить готовую версию приложения."
+          />
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
-function ActionButton({
-  label,
-  onPress,
-  secondary = false,
-}: {
-  label: string;
-  onPress: () => void;
-  secondary?: boolean;
-}) {
+function Message({ title, text, onRetry }: { title: string; text: string; onRetry?: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.button, secondary && styles.secondaryButton]}
-    >
-      <Text style={[styles.buttonText, secondary && styles.secondaryButtonText]}>{label}</Text>
-    </Pressable>
+    <View style={styles.message}>
+      <Text style={styles.brand}>ИГРОЛЁТ</Text>
+      <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+      <Text style={styles.text}>{text}</Text>
+      {onRetry && (
+        <Pressable accessibilityRole="button" onPress={onRetry} style={styles.button}>
+          <Text style={styles.buttonText}>Повторить</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F6F4FF' },
-  container: { flexGrow: 1, padding: 24, paddingTop: 32 },
-  backButton: { alignSelf: 'flex-start', paddingVertical: 8, paddingRight: 12 },
-  backText: { color: '#6555B7', fontSize: 16, fontWeight: '700' },
-  brand: { color: '#7765D8', fontSize: 14, fontWeight: '900', letterSpacing: 2, marginTop: 18 },
-  title: { color: '#25213B', fontSize: 30, fontWeight: '900', marginTop: 8 },
-  actions: { gap: 14, marginTop: 36 },
-  button: {
-    backgroundColor: '#7765D8',
-    borderRadius: 18,
-    minHeight: 58,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  buttonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
-  secondaryButton: { backgroundColor: '#E8E4FA' },
-  secondaryButtonText: { color: '#51449A' },
-  placeholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
-    marginTop: 32,
-    minHeight: 250,
-    padding: 24,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-  },
-  placeholderTitle: { color: '#25213B', fontSize: 20, fontWeight: '800' },
-  placeholderText: { color: '#77738B', fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  safeArea: { flex: 1, backgroundColor: '#f5f6ef' },
+  web: { flex: 1, backgroundColor: '#f5f6ef' },
+  loader: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#f5f6ef' },
+  message: { flex: 1, justifyContent: 'center', gap: 16, padding: 28 },
+  brand: { fontSize: 14, fontWeight: '900', letterSpacing: 2, color: '#596e25' },
+  title: { fontSize: 29, fontWeight: '800', color: '#212938' },
+  text: { fontSize: 17, lineHeight: 25, color: '#394439' },
+  button: { minHeight: 50, backgroundColor: '#ccf57d', borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 17, fontWeight: '800', color: '#212938' },
 });
