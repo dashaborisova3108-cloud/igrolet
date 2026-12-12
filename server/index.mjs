@@ -1,10 +1,18 @@
 import http from "node:http";
+import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { generateGame } from "./gemini.mjs";
 import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
 import { validateSpaceGame } from "../shared/space/validate-space-game.ts";
 
-const PORT = 3001;
+const PORT = Number(process.env.PORT ?? 3001);
+const yodaQueue = process.env.IGROLET_YODA_ROUTES === "1"
+  ? (await import("./codex/queue.mjs")).createQueue({
+      file: process.env.IGROLET_DB ?? fileURLToPath(new URL("./.local/yoda.sqlite", import.meta.url)),
+      createKey: process.env.IGROLET_CREATE_KEY,
+      workerKey: process.env.IGROLET_WORKER_KEY,
+    })
+  : null;
 
 const templates = {
   "walk-v1": {
@@ -55,7 +63,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Igrolet-Create");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -65,14 +73,20 @@ const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
 
   if (req.method === "GET" && pathname === "/api/health") {
-    return send(res, 200, { ok: true, mode: "gemini" });
+    return send(res, 200, { ok: true, mode: "gemini", yodaRoutes: !!yodaQueue });
   }
 
-  if (req.method !== "POST" || pathname !== "/api/games/generate") {
+  const isYodaRequest = pathname === "/api/yoda-routes" ||
+    pathname.startsWith("/api/jobs/") || pathname.startsWith("/api/worker/");
+  if (isYodaRequest && !yodaQueue) {
+    return error(res, 503, "YODA_DISABLED", "Мастерская маршрутов Йоды ещё не запущена.");
+  }
+
+  if (!isYodaRequest && (req.method !== "POST" || pathname !== "/api/games/generate")) {
     return error(res, 404, "NOT_FOUND", "Адрес не найден.");
   }
 
-  if (!req.headers["content-type"]?.includes("application/json")) {
+  if (req.method !== "GET" && !req.headers["content-type"]?.includes("application/json")) {
     return error(
       res,
       415,
@@ -82,13 +96,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (isYodaRequest && req.method === "GET") {
+      return send(res, ...yodaQueue.handle(req.method, pathname, req.headers));
+    }
     const chunks = [];
     let size = 0;
 
     for await (const chunk of req) {
       size += chunk.length;
 
-      if (size > 16_384) {
+      if (size > (isYodaRequest && pathname.startsWith("/api/worker/") ? 262_144 : 16_384)) {
         return error(res, 413, "REQUEST_TOO_LARGE", "Запрос слишком большой.");
       }
 
@@ -102,6 +119,8 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return error(res, 400, "INVALID_JSON", "Некорректный JSON.");
     }
+
+    if (isYodaRequest) return send(res, ...yodaQueue.handle(req.method, pathname, req.headers, body));
 
     if (
       !body ||
@@ -191,6 +210,9 @@ const server = http.createServer(async (req, res) => {
       game: validation.game,
     });
   } catch (err) {
+    if (isYodaRequest && Number.isInteger(err?.status)) {
+      return error(res, err.status, err.code, err.message);
+    }
     console.error(
       "Ошибка тестового сервера:",
       err instanceof Error ? err.message : "Неизвестная ошибка",

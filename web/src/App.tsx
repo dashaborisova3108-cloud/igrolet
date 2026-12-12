@@ -1,7 +1,9 @@
-import { SpaceIntro, SpaceThumb, spaceCard } from '../../quest-player/src/space/SpaceArt';
+import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
 import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
-import type { SpaceGame } from '../../shared/space/space-game';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { spaceGame } from '../../shared/space/space-game';
+import type { SpaceRoute } from '../../shared/space/route';
+import { YodaRoutePanel, yodaLink } from './components/YodaRoutePanel';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BearWalk } from '../../quest-player/src/BearWalk';
 import { demoWalk } from '../../shared/walk/walk-game';
 import type { WalkGame } from '../../shared/contracts/game';
@@ -68,6 +70,7 @@ type PlaySession = {
   identity?: string;
   idea?: string;
   started?: boolean;
+  trip?: SpaceRoute;
 };
 
 const fireflyDemo: PlaySession = {
@@ -108,7 +111,34 @@ export function App() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  const [playSession, setPlaySession] = useState<PlaySession | null>(null);
+  const [yodaId] = useState(yodaLink);
+  const [showYodaForm, setShowYodaForm] = useState(() =>
+    !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
+    if (showYodaForm) return null;
+    switch (new URLSearchParams(location.search).get('demo')) {
+      case 'yo': return { ...yoCard, identity: yoCard.id };
+      case 'mira': return { ...spaceCard, identity: spaceCard.id };
+      case 'firefly': return fireflyDemo;
+      default: return null;
+    }
+  });
+
+  const acceptYodaRoute = useCallback((trip: SpaceRoute, id: string) => {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('yoda', id);
+    history.replaceState(null, '', url.href);
+    setShowYodaForm(false);
+    setPlaySession({ game: spaceGame, title: trip.title, identity: id, themeId: 'space', idea: trip.goal, trip });
+  }, []);
+
+  function closeYodaEntry() {
+    const url = new URL(location.href);
+    for (const key of ['game', 'yoda', 'create', 'demo']) url.searchParams.delete(key);
+    history.replaceState(null, '', url.href);
+    setShowYodaForm(false);
+    setPlaySession(null);
+  }
   const playerRoot = useRef<HTMLDivElement>(null);
 
   function startPlaying(session: PlaySession) {
@@ -308,34 +338,19 @@ export function App() {
   if (playSession) {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
-    const intro = { onBack: () => setPlaySession(null), onPlay: () => startPlaying(playSession) };
+    const yodaTrip: SpaceRoute | undefined = playSession.trip
+      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined);
+    const yo = Boolean(yodaTrip) || playSession.identity === yoCard.id;
+    const onPlan = yo ? () => {
+      closeYodaEntry();
+      setShowYodaForm(true);
+    } : undefined;
+    const intro = { onBack: closeYodaEntry, onPlay: () => startPlaying(playSession) };
 
-    if ('kind' in game && game.kind === 'yoda-route') {
-      return (
-        <div ref={playerRoot} className="game-player-shell">
-          <main className="yoda-placeholder">
-            <button type="button" className="back" onClick={intro.onBack}>← Назад</button>
-            <h1>{game.title}</h1>
-            <p>{game.goal}</p>
-            <div className="yoda-photos">
-              <figure>
-                <img src={game.orbit.image} alt={game.orbit.title} />
-                <figcaption>Полёт: {game.orbit.author} · {game.orbit.title}</figcaption>
-              </figure>
-              <figure>
-                <img src={game.landing.image} alt={game.landing.title} />
-                <figcaption>Посадка: {game.landing.author} · {game.landing.title}</figcaption>
-              </figure>
-            </div>
-            <p className="yoda-notice" role="status">
-              Отдельный проигрыватель маршрута Йоды (<code>yoda-route</code>) переносится отдельным PR участника 3 и не подменяется Мирой или лесом.
-            </p>
-          </main>
-        </div>
-      );
-    }
-
-    const isSpace = playSession.templateId === 'space-v1' || ('kind' in game && game.kind === 'space');
+    const isSpace = yo || playSession.templateId === 'space-v1' || ('kind' in game && game.kind === 'space');
+    const spaceDraft: SpaceDraftGame | undefined = !yo && isSpace && 'kind' in game && game.kind === 'space'
+      ? (game as SpaceDraftGame)
+      : undefined;
     const storyStageTitle = 'stages' in game && Array.isArray(game.stages)
       ? game.stages[0]?.title ?? ''
       : '';
@@ -346,14 +361,17 @@ export function App() {
           story={`${playSession.idea ?? ''} ${playSession.title} ${storyStageTitle}`} />}
         {isSpace
           ? playSession.started
-            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} />
-            : <SpaceIntro {...intro} />
+            ? <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={yodaTrip} game={spaceDraft} />
+            : <SpaceIntro {...intro} yo={yo} trip={yodaTrip} onPlan={onPlan}
+                game={spaceDraft} title={playSession.title} description={playSession.description} />
           : playSession.started
             ? <BearWalk game={game as WalkGame} landscape fullscreenRoot={playerRoot} onBack={onBack} />
             : <GameIntro game={game as WalkGame} title={playSession.title} description={playSession.description} {...intro} />}
       </div>
     );
   }
+
+  if (showYodaForm) return <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />;
 
   return (
     <>
@@ -410,6 +428,15 @@ export function App() {
               </button>
             </div>
 
+            <article className="quest-card featured-card">
+              <SpaceThumb yo />
+              <div className="quest-details">
+                <h2>{yoCard.title}</h2>
+                <p>{yoCard.idea}</p>
+              </div>
+              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
+                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
+            </article>
             <article className="quest-card featured-card">
               <SpaceThumb />
               <div className="quest-details">
@@ -595,8 +622,13 @@ export function App() {
                         type="button"
                         className="try-button"
                         onClick={() => setPlaySession({
-                          game: draft.game, templateId: draft.templateId, title: draft.title || 'Черновик',
-                          identity: draft.id, idea: draft.idea, themeId: draft.themeId,
+                          game: draft.game,
+                          templateId: draft.templateId,
+                          title: draft.title || 'Черновик',
+                          description: 'goal' in draft.game ? draft.game.goal : undefined,
+                          identity: draft.id,
+                          idea: draft.idea,
+                          themeId: draft.themeId,
                         })}
                       >
                         <span>Попробовать игру</span>
@@ -772,6 +804,7 @@ export function App() {
                               game: item.game,
                               templateId: 'templateId' in item ? item.templateId : undefined,
                               title: item.title,
+                              description: 'goal' in item.game ? item.game.goal : undefined,
                               identity: item.id,
                               idea: item.idea,
                               themeId: item.themeId,

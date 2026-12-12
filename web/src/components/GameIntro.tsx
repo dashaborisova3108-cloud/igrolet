@@ -25,6 +25,11 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
   );
 
   useEffect(() => {
+    setUseScene(false);
+    setFailed(false);
+  }, [cover?.image, cover?.desktopImage, scene.background]);
+
+  useEffect(() => {
     const mq = window.matchMedia('(pointer: fine)');
     const sync = () => setIsDesktop(mq.matches);
     mq.addEventListener('change', sync);
@@ -69,6 +74,8 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
             Не удалось загрузить картинки. Проверь подключение к игре.
             <button type="button" onClick={() => { setUseScene(false); setFailed(false); }}>Загрузить ещё раз</button>
           </div>
+        ) : hasCustomCover ? (
+          <div aria-hidden="true" />
         ) : (
           <div className={`game-intro-art${greeting ? ' game-intro-art-greeting' : ''}`}>
             {/* WalkCharacter uses CSS backgrounds, which do not emit image errors. */}
