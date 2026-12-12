@@ -15,6 +15,55 @@ export const THEMES: ThemeItem[] = themesData;
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
 const GENERATE_ENDPOINT = USE_PROXY ? '/api/games/generate' : API_BASE ? `${API_BASE}/api/games/generate` : '';
+const PUBLISH_ENDPOINT = USE_PROXY ? '/api/games/publish' : API_BASE ? `${API_BASE}/api/games/publish` : '';
+
+export type PublishFieldError = { path: string; message: string };
+export class PublishError extends Error {
+  constructor(message: string, public readonly retryable: boolean, public readonly fields: PublishFieldError[] = []) {
+    super(message);
+  }
+}
+
+export async function publishGame(draft: DraftGame, authorNickname: string): Promise<PublishedGame> {
+  const body = {
+    title: draft.title || draft.game.stages[0]?.title || 'Новая игра',
+    idea: draft.idea.trim(),
+    themeId: draft.themeId,
+    authorNickname,
+    game: structuredClone(draft.game),
+  };
+  if (!PUBLISH_ENDPOINT) {
+    if (/модерация недоступна/i.test(body.idea)) {
+      throw new PublishError('Проверка текста пока недоступна. Попробуй ещё раз.', true);
+    }
+    if (/отклонить публикацию/i.test(body.idea)) {
+      throw new PublishError('Переформулируй отмеченные поля и попробуй снова.', false, [
+        { path: 'idea', message: 'Переформулируй идею.' },
+        { path: 'game.stages[0].title', message: 'Переформулируй название первой сцены.' },
+      ]);
+    }
+    return {
+      ...body,
+      id: `demo-${Date.now()}`,
+      heroName: body.game.hero.name,
+      publishedAt: new Date().toISOString(),
+    };
+  }
+  const response = await fetch(PUBLISH_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as {
+      error?: { message?: string; retryable?: boolean; fields?: PublishFieldError[] };
+    };
+    throw new PublishError(result.error?.message || 'Не получилось опубликовать игру.', response.status === 503 || result.error?.retryable === true, result.error?.fields ?? []);
+  }
+  const result = await response.json() as { publishedGame: PublishedGame };
+  if (!result.publishedGame?.id) throw new PublishError('Сервер не подтвердил публикацию.', true);
+  return result.publishedGame;
+}
 const STORAGE_KEYS = {
   nickname: 'igrolet.nickname.v1',
   draft: 'igrolet.draft.v2',

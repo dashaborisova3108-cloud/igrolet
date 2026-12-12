@@ -13,6 +13,8 @@ import {
   loadCatalog,
   loadDraft,
   loadNickname,
+  publishGame,
+  PublishError,
   previewHeroChange,
   saveCatalog,
   saveDraft,
@@ -98,6 +100,9 @@ export function App() {
 
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishFields, setPublishFields] = useState<{ path: string; message: string }[]>([]);
+  const [publishRetryable, setPublishRetryable] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [confettiKey, setConfettiKey] = useState(0);
 
   const [catalog, setCatalog] = useState<PublishedGame[]>(() => loadCatalog());
@@ -247,9 +252,11 @@ export function App() {
     setHeroPreview(null);
   }
 
-  function handlePublish() {
+  async function handlePublish() {
     setPublishNotice(null);
     setPublishError(null);
+    setPublishFields([]);
+    setPublishRetryable(false);
 
     if (!nickname) {
       openNickModal();
@@ -263,20 +270,21 @@ export function App() {
       return;
     }
 
-    const snapshot: PublishedGame = {
-      id: `game-${Date.now()}`,
-      title: draft.title || draft.game.stages[0]?.title || 'Новая игра',
-      idea: draft.idea.trim() || 'Авторский квест',
-      themeId: draft.themeId,
-      authorNickname: nickname,
-      heroName: draft.game.hero.name,
-      publishedAt: new Date().toISOString(),
-      game: structuredClone(draft.game),
-    };
-
-    setCatalog((prev) => [snapshot, ...prev]);
-    setPublishNotice('Ура! Игра опубликована и уже ждёт друзей в каталоге.');
-    setConfettiKey((k) => k + 1);
+    setPublishing(true);
+    try {
+      const snapshot = await publishGame(draft, nickname);
+      setCatalog((prev) => [snapshot, ...prev.filter((item) => item.id !== snapshot.id)]);
+      setPublishNotice('Ура! Игра опубликована и уже ждёт друзей в каталоге.');
+      setConfettiKey((k) => k + 1);
+    } catch (error) {
+      setPublishError(error instanceof Error ? error.message : 'Не получилось опубликовать игру.');
+      if (error instanceof PublishError) {
+        setPublishFields(error.fields);
+        setPublishRetryable(error.retryable);
+      }
+    } finally {
+      setPublishing(false);
+    }
   }
 
   const mascotMood: FoxMood = generating
@@ -468,6 +476,7 @@ export function App() {
                     <label htmlFor="idea">Опиши игру</label>
                     <textarea
                       id="idea"
+                      aria-describedby={publishFields.some((field) => field.path === 'idea') ? 'publish-idea-error' : undefined}
                       rows={4}
                       value={draft.idea}
                       placeholder="Например, кот ищет пропуск в волшебный сад…"
@@ -475,6 +484,8 @@ export function App() {
                       onBlur={() => setIdeaFocused(false)}
                       onChange={(e) => updateIdea(e.target.value, null)}
                     />
+                    {publishFields.filter((field) => field.path === 'idea').map((field) =>
+                      <p id="publish-idea-error" className="error-text" role="alert" key={field.path}>{field.message}</p>)}
 
                     <button
                       type="button"
@@ -540,10 +551,10 @@ export function App() {
                         <span className="category"><i />Черновик готов</span>
                         <h1>{draft.title}</h1>
                         <div className="hero-current">
-                          {(draft.game.hero.neutralFace || draft.game.hero.portrait) && (
+                          {(draft.game.hero.customSprite || draft.game.hero.neutralFace || draft.game.hero.portrait) && (
                             <img
                               className="hero-avatar"
-                              src={draft.game.hero.neutralFace || draft.game.hero.portrait}
+                              src={draft.game.hero.customSprite || draft.game.hero.neutralFace || draft.game.hero.portrait}
                               alt=""
                             />
                           )}
@@ -597,10 +608,10 @@ export function App() {
 
                       {heroPreview && (
                         <div className="hero-preview-box">
-                          {(heroPreview.hero.happyPose || heroPreview.hero.neutralFace) && (
+                          {(heroPreview.hero.customSprite || heroPreview.hero.happyPose || heroPreview.hero.neutralFace) && (
                             <img
                               className="hero-avatar hero-avatar-preview"
-                              src={heroPreview.hero.happyPose || heroPreview.hero.neutralFace}
+                              src={heroPreview.hero.customSprite || heroPreview.hero.happyPose || heroPreview.hero.neutralFace}
                               alt=""
                             />
                           )}
@@ -622,6 +633,16 @@ export function App() {
 
                     <section className="publish-card">
                       {publishError && <p className="error-text" role="alert">{publishError}</p>}
+                      {publishFields.map((field) => <p className="error-text" role="alert" key={field.path}>
+                        {field.path === 'idea' ? 'Идея' : field.path === 'title' ? 'Название игры' :
+                          field.path === 'authorNickname' ? 'Ник' : field.path === 'game.hero.name' ? 'Имя героя' :
+                          /^game\.stages\[(\d+)\]\.title$/.test(field.path) ?
+                            `Сцена ${Number(/^game\.stages\[(\d+)\]/.exec(field.path)?.[1]) + 1}` :
+                            'Текст игры'}: {field.message}
+                      </p>)}
+                      {publishFields.some((field) => field.path === 'idea') &&
+                        <button type="button" className="secondary-btn" onClick={() => setCreateStep('idea')}>Исправить идею</button>}
+                      {publishRetryable && <button type="button" className="secondary-btn" disabled={publishing} onClick={handlePublish}>Повторить</button>}
                       {publishNotice && (
                         <div className="success-box" role="status">
                           <p>{publishNotice}</p>
@@ -630,8 +651,8 @@ export function App() {
                           </button>
                         </div>
                       )}
-                      <button type="button" className="publish-btn" onClick={handlePublish}>
-                        Опубликовать игру в каталог
+                      <button type="button" className="publish-btn" disabled={publishing} onClick={handlePublish}>
+                        {publishing ? 'Проверяем игру…' : 'Опубликовать игру в каталог'}
                       </button>
                     </section>
                   </section>

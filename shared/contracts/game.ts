@@ -53,6 +53,7 @@ export type WalkGame = {
   hero: {
     name: string;
     walkSheet: string;
+    customSprite?: string;
     neutralFace?: string;
     blinkSheet?: string;
     crouchPose?: string;

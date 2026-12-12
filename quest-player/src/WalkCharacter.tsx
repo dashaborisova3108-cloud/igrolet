@@ -4,9 +4,10 @@ import bearCrouch from './white-bear-crouch.webp';
 
 const walkingFrames = ['100% 0%', '0% 0%', '0% 100%', '0% 0%'];
 
-export function WalkCharacter({ sheet, neutralFace, blinkSheet, crouchPose, joy, name, state, crouching = false, lookAt, left, bottom, children }: {
+export function WalkCharacter({ sheet, customSprite, neutralFace, blinkSheet, crouchPose, joy, name, state, crouching = false, lookAt, left, bottom, children }: {
   children?: ReactNode;
   sheet: string;
+  customSprite?: string;
   neutralFace?: string;
   blinkSheet?: string;
   crouchPose?: string;
@@ -30,6 +31,10 @@ export function WalkCharacter({ sheet, neutralFace, blinkSheet, crouchPose, joy,
     <div className="bear-avatar" role="img" aria-label={state.joyRemaining > 0 ? `${name} радуется` : name}
       style={{ left, bottom }}><div style={{ scale: `${facing} 1` }}>{children}</div></div>
   );
+  if (customSprite) return <div className="bear-avatar" role="img" aria-label={name} style={{ left, bottom }}>
+    <img className="bear-avatar-custom" src={customSprite} alt="" draggable={false}
+      style={{ scale: `${state.facing} 1` }} />
+  </div>;
   const headTilt = attention ? Math.max(-7, Math.min(13, 3 - attention.y / 8)) : 3;
   const position = !state.grounded ? '100% 100%' : state.moving
     ? walkingFrames[Math.floor(state.stride / 32) % walkingFrames.length]
