@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { generateGame } from "./gemini.mjs";
 import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
 import { validateSpaceGame } from "../shared/space/validate-space-game.ts";
-import { createDraft, getDraft, DraftError } from "./drafts.mjs";
+import { createDraft, getDraft, updateDraft, DraftError, } from "./drafts.mjs";
 import { StorageError } from "./supabase.mjs";
 
 const PORT = 3001;
@@ -56,7 +56,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Vary", "Origin");
   }
 
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
     "Content-Type, X-Edit-Token",
@@ -76,10 +76,12 @@ const server = http.createServer(async (req, res) => {
   const draftMatch = /^\/api\/drafts\/([^/]+)$/.exec(pathname);
   const isDraftCreate =
     req.method === "POST" && pathname === "/api/drafts";
-  const isDraftRead =
+    const isDraftRead =
     req.method === "GET" && draftMatch !== null;
+  const isDraftUpdate =
+    req.method === "PUT" && draftMatch !== null;
 
-  if (isDraftCreate || isDraftRead) {
+  if (isDraftCreate || isDraftRead || isDraftUpdate) {
     // Черновики и токены не должны кэшироваться.
     res.setHeader("Cache-Control", "no-store");
 
@@ -135,9 +137,20 @@ const server = http.createServer(async (req, res) => {
         return error(res, 400, "INVALID_JSON", "Некорректный JSON.");
       }
 
+      if (isDraftUpdate) {
+        const result = await updateDraft(
+          draftMatch[1],
+          req.headers["x-edit-token"],
+          body,
+        );
+
+        return send(res, 200, result);
+      }
+
       const result = await createDraft(body);
 
       return send(res, 201, result);
+
     } catch (err) {
       if (err instanceof DraftError) {
         return error(res, err.status, err.code, err.message);

@@ -317,3 +317,68 @@ export async function getDraft(id, editToken) {
 
   return { draft: publicDraft(rows[0]) };
 }
+export async function updateDraft(id, editToken, body) {
+  requireId(id);
+  requireToken(editToken);
+
+  if (!isRecord(body)) {
+    invalid("Нужен объект черновика.");
+  }
+
+  const { revision, ...draftInput } = body;
+
+  if (
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    revision >= 2_147_483_647
+  ) {
+    invalid("Нужна актуальная revision черновика.");
+  }
+
+  // Сначала проверяем доступ, затем содержимое новой версии.
+  const current = await getDraft(id, editToken);
+
+  if (current.draft.revision !== revision) {
+    throw new DraftError(
+      409,
+      "DRAFT_REVISION_CONFLICT",
+      "Черновик уже изменён. Загрузи актуальную версию.",
+    );
+  }
+
+  const input = validateDraftInput(draftInput);
+
+  const rows = await databaseRequest("drafts", {
+    method: "PATCH",
+    query: {
+      select: draftColumns,
+      id: `eq.${id}`,
+      edit_token_hash: `eq.${tokenHash(editToken)}`,
+      revision: `eq.${revision}`,
+    },
+    body: {
+      template_id: input.templateId,
+      idea: input.idea,
+      theme_id: input.themeId,
+      title: input.title,
+      game: input.game,
+      revision: revision + 1,
+      updated_at: new Date().toISOString(),
+    },
+  });
+
+  // Условие revision в PATCH защищает и от одновременных запросов.
+  if (rows.length === 0) {
+    throw new DraftError(
+      409,
+      "DRAFT_REVISION_CONFLICT",
+      "Черновик уже изменён. Загрузи актуальную версию.",
+    );
+  }
+
+  if (rows.length !== 1) {
+    throw new Error("Неожиданный результат изменения черновика");
+  }
+
+  return { draft: publicDraft(rows[0]) };
+}
