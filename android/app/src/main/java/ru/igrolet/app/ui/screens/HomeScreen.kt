@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ fun HomeScreen(
     onCreateClick: () -> Unit,
     onCatalogClick: () -> Unit,
     onPlayDemoClick: () -> Unit,
+    onOpenIslandProbe: () -> Unit,
 ) {
     var quipIndex by remember { mutableIntStateOf(0) }
 
@@ -132,6 +134,10 @@ fun HomeScreen(
             ) {
                 Text("▦ Каталог", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = IgroletColors.BlueInk)
             }
+        }
+
+        OutlinedButton(onClick = onOpenIslandProbe, modifier = Modifier.fillMaxWidth()) {
+            Text("Проба 3D · Остров в облаках")
         }
 
         // Featured Quest Card

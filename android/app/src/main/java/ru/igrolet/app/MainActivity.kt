@@ -42,12 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ru.igrolet.app.data.ContentSafety
 import ru.igrolet.app.data.IgroletRepository
+import ru.igrolet.app.game.IslandProbeActivity
 import ru.igrolet.app.game.WalkPlayerScreen
 import ru.igrolet.app.model.WalkGame
 import ru.igrolet.app.ui.screens.CatalogScreen
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun IgroletApp(repo: IgroletRepository) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
 
@@ -232,6 +235,9 @@ private fun IgroletApp(repo: IgroletRepository) {
                         },
                         onPlayDemoClick = {
                             playSession = ActivePlaySession(game = repo.demoWalk, title = "Тропа светлячка")
+                        },
+                        onOpenIslandProbe = {
+                            context.startActivity(Intent(context, IslandProbeActivity::class.java))
                         },
                     )
 
