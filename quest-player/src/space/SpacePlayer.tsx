@@ -4,10 +4,9 @@ import { readStick } from '../../../shared/walk/walk-game';
 import { DragGuide } from '../DragGuide';
 import { HintText } from '../HintText';
 import { GameBackpack, GameHud } from '../GameHud';
-import { KeyboardLesson } from '../KeyboardLesson';
-import { FlyingKeyboardLesson } from './FlyingKeyboardLesson';
+import { FlyingKeyboardLesson } from '../FlyingKeyboardLesson';
 import { routeGaps, routeTerrain, type SpaceRoute, type Terrain } from '../../../shared/space/route';
-import { DragDiamond, Mira, MiraBackpack, PowerCell, Prop, Yo, YoPilot, YoShip, spaceCard, yoCard, type SpaceDraftGame } from './SpaceArt';
+import { DragDiamond, Mira, PowerCell, Prop, Yo, YoPilot, YoShip, spaceCard, yoCard, type SpaceDraftGame } from './SpaceArt';
 import miraMoon from './mira-moon-field.webp';
 import yoMoon from './yo-moon.webp';
 import yoMoonField from './yo-moon-field.webp';
@@ -269,13 +268,13 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip, game}: {
     aria-label={trip?.title ?? game?.title ?? (yo ? yoCard : spaceCard).title}>
     <div className="bear-frame">
       <div className={`bear-world space-world phase-${s.phase}${yo ? ` terrain-${terrain}` : ''}`} ref={world}
-        style={{'--space-floor': py(floorY)} as CSSProperties}>
+        style={{'--space-floor': py(floorY), '--game-floor': py(floorY)} as CSSProperties}>
         <div className={`space-sky${landed ? (yo && terrain !== 'rock' ? ' painted-landing library-landing' : ' painted-landing') : orbitPhoto ? ' trip-photo' : yo && flight ? ' painted-orbit' : ''}`}
           style={sky ? { backgroundImage: `url("${sky}")` } : undefined}/>
         <GameHud title={title} stage={ground || launch ? 1 : flight ? 2 : 3} stageCount={spaceGame.stages.length}
           fullscreen={full} onBack={onBack} onRestart={restart} onFullscreen={expand ? undefined : toggleFull}
-          hint={!yo && ground && !drag && groundHelp}
-          status={ground ? <GameBackpack icon={yo ? undefined : <MiraBackpack />} slots={[bag && <button type="button" className="bear-slot"
+          hint={ground && !drag && groundHelp}
+          status={ground ? <GameBackpack slots={[bag && <button type="button" className="bear-slot"
             aria-label={yo ? 'Батарея в рюкзаке' : 'Алмаз в рюкзаке'} aria-pressed={chosen}
             onPointerDown={crystalPointer} onPointerMove={crystalPointer} onPointerCancel={crystalPointer}
             onLostPointerCapture={crystalPointer} onPointerUp={crystalPointer}
@@ -318,16 +317,12 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip, game}: {
             <span className={flight?'flight-knob':'bear-stick-arrow'}/>
           </span>
         </button>}
-        {ground && (yo
-          ? <div className="keyboard-lessons" key={lessonRun}><KeyboardLesson action="walk" /></div>
-          : <FlyingKeyboardLesson key={lessonRun} crouching={s.duck}
-              crouchAt={nearLowPassage ? miraLowPassage.start / 9.6 : undefined} />)}
+        {ground && <FlyingKeyboardLesson key={lessonRun} crouching={s.duck} crouchAt={nearLowPassage ? miraLowPassage.start / 9.6 : undefined} />}
         {nearLowPassage && !s.duck && <p className="mira-crouch-touch" role="status">
           <HintText text="Потяни шарик вниз и вправо" />
         </p>}
-        {yo && ground && !drag && <p className="space-help" role="status">{groundHelp}</p>}
-        {bag && !chosen && !drag && <DragGuide landscape target={rocket} bare={!yo}>
-          {yo ? <rect x="-7" y="-13" width="14" height="26" rx="4" fill="#7ffaff" stroke="white" strokeWidth="2"/>
+        {bag && !chosen && !drag && <DragGuide landscape target={rocket} bare>
+          {yo ? <foreignObject x="-17" y="-20" width="34" height="40"><div className="guide-power-cell"><PowerCell /></div></foreignObject>
             : <DragDiamond />}
         </DragGuide>}
         {drag && <div className="gem-drag" style={{left:drag.x,top:drag.y}}>{item}</div>}

@@ -1,3 +1,4 @@
+import { GamePlayIcon } from '../../../quest-player/src/GameHud';
 import { useEffect, useState } from 'react';
 import { preload } from 'react-dom';
 import { WalkCharacter } from '../../../quest-player/src/WalkCharacter';
@@ -102,7 +103,7 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
             </p>
           )}
           <button type="button" className="game-intro-play" onClick={onPlay} disabled={failed}>
-            <span aria-hidden="true">▶</span> Играть
+            <GamePlayIcon /> Играть
           </button>
         </footer>
       </main>

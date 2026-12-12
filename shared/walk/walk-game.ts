@@ -1,5 +1,6 @@
 import example from './walk-example.json' with { type: 'json' };
 import type { WalkGame } from '../contracts/game.ts';
+import { steerJump } from '../platform-jump.ts';
 
 export const demoWalk = example as WalkGame;
 export const world = { width: 960, height: 480 };
@@ -13,6 +14,7 @@ export type WalkState = {
   x: number;
   y: number;
   velocityY: number;
+  takeoff: number;
   grounded: boolean;
   facing: -1 | 1;
   moving: boolean;
@@ -25,15 +27,15 @@ export type WalkState = {
 
 const bearRadius = 23;
 const speed = 332;
-const gravity = 1450;
-const jumpSpeed = 640;
+const gravity = 2080;
+const jumpSpeed = 760;
 
 export function stageFor(level: Level, game: WalkGame = demoWalk) {
   return game.stages[level === 'greenhouse' ? 0 : 1];
 }
 
 export function startWalk(level: Level = 'greenhouse', game: WalkGame = demoWalk): WalkState {
-  return { level, x: stageFor(level, game).spawnX, y: 0, velocityY: 0, grounded: true, facing: 1, moving: false, stride: 0,
+  return { level, x: stageFor(level, game).spawnX, y: 0, velocityY: 0, takeoff: 0, grounded: true, facing: 1, moving: false, stride: 0,
     inventory: [], planterInspected: false, joyRemaining: 0, won: false };
 }
 
@@ -98,7 +100,9 @@ export function stepWalk(state: WalkState, direction: number, jump: boolean, dt:
 
   const velocity = (launching ? jumpSpeed : state.velocityY) - gravity * dt;
   const nextY = state.y + velocity * dt;
-  let x = Math.max(bearRadius, Math.min(world.width - bearRadius, state.x + direction * speed * dt));
+  const takeoff = launching ? direction : state.takeoff;
+  const travel = state.grounded ? direction : steerJump(takeoff, direction);
+  let x = Math.max(bearRadius, Math.min(world.width - bearRadius, state.x + travel * speed * dt));
   if (state.level === 'greenhouse' && !state.won) x = Math.min(x, target.x - bearRadius - 16);
 
   // The sides stop the bear until its feet clear the rim.
@@ -125,7 +129,8 @@ export function stepWalk(state: WalkState, direction: number, jump: boolean, dt:
     ...state, x, y, grounded, inventory,
     joyRemaining: inventory.length > state.inventory.length ? 1.15 : Math.max(0, state.joyRemaining - dt),
     velocityY: grounded ? 0 : velocity,
-    facing: moving ? (direction < 0 ? -1 : 1) : state.facing,
+    takeoff: grounded ? 0 : takeoff,
+    facing: state.grounded && moving ? (direction < 0 ? -1 : 1) : state.facing,
     moving: x !== state.x,
     stride: grounded ? state.stride + Math.abs(x - state.x) : state.stride,
   };

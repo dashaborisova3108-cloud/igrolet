@@ -34,6 +34,7 @@ export type WalkMessages = {
 export type WalkStage = {
   title: string;
   background: string;
+  artMirror?: boolean;
   floorY: number;
   spawnX: number;
   platform?: {
@@ -50,6 +51,8 @@ export type WalkStage = {
 
 export type WalkGame = {
   version: 1;
+  title?: string;
+  goal?: string;
   hero: {
     name: string;
     walkSheet: string;
@@ -73,7 +76,10 @@ export type WalkGame = {
       };
     },
     WalkStage,
-    { kind: "lake"; title: string }?,
+    { kind: "lake"; title: string; background?: string; win?: string;
+      bridge?: "ice" | "leaves" | "stones" | "stars" | "clouds"; bridgeArt?: string;
+      alternateBridgeArt?: string; goalArt?: string; cutaway?: boolean;
+      glowItem?: Pick<WalkItem, 'name' | 'image'> }?,
   ];
 };
 

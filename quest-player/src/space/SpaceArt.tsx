@@ -1,3 +1,4 @@
+import { GamePlayIcon } from '../GameHud';
 import { useEffect, useId, useState } from 'react';
 import { preload } from 'react-dom';
 import { WalkCharacter } from '../WalkCharacter';
@@ -56,17 +57,6 @@ export function DragDiamond() {
     </defs>
     <rect {...bounds} fill={`url(#${patternId})`}/>
   </>;
-}
-
-export function MiraBackpack() {
-  return <svg viewBox="0 0 48 48" aria-hidden="true">
-    <path d="M17 11V8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3" fill="none" stroke="#ffda91" strokeWidth="3" strokeLinecap="round"/>
-    <rect x="7" y="12" width="34" height="31" rx="8" fill="#72588a" stroke="#f4c989" strokeWidth="2"/>
-    <rect x="11" y="10" width="26" height="31" rx="8" fill="#ffe5ab" stroke="#bc8d66" strokeWidth="1.5"/>
-    <path d="M13 18a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v3a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3Z" fill="#f3b77f"/>
-    <rect x="16" y="24" width="16" height="12" rx="4" fill="#8972a6"/>
-    <path d="m24 25 1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z" fill="#fff1b7"/>
-  </svg>;
 }
 
 // Bottom of the painted soles within each sprite cell, excluding the transparent margins.
@@ -218,9 +208,7 @@ export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip, game, titl
         Иллюстрация: <a href={activeSource.url} target="_blank" rel="noreferrer">{activeSource.author}</a> ({activeSource.license})
       </p>}
       <button type="button" className="space-play" onClick={onPlay}>
-        {yo ? <span aria-hidden="true">▶</span> : <svg className="mira-play-icon" aria-hidden="true" viewBox="0 0 24 24">
-          <path fill="currentColor" d="M5 5.2c0-1.6 1.7-2.6 3.1-1.8l12 6.8a2.1 2.1 0 0 1 0 3.6l-12 6.8C6.7 21.4 5 20.4 5 18.8Z"/>
-        </svg>} Играть
+        <GamePlayIcon /> Играть
       </button>
       {onPlan && <button className="yo-plan" onClick={onPlan}>Задать маршрут Йоды</button>}
       {trip?.orbit && trip.landing && <details className="yo-credits">
