@@ -137,7 +137,7 @@ fun HomeScreen(
         }
 
         OutlinedButton(onClick = onOpenIslandProbe, modifier = Modifier.fillMaxWidth()) {
-            Text("Проба 3D · Остров в облаках")
+            Text("Остров в облаках")
         }
 
         // Featured Quest Card
