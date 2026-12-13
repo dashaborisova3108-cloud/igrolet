@@ -648,9 +648,12 @@ export function App() {
             Каталог
           </button>
         </nav>
-        <button type="button" className="nick-chip" onClick={openNickModal}>
-          {nickname ? `@${nickname}` : "Войти"}
-        </button>
+        <div className="topbar-tools">
+          <SoundSettings />
+          <button type="button" className="nick-chip" onClick={openNickModal}>
+            {nickname ? `@${nickname}` : "Войти"}
+          </button>
+        </div>
       </header>
 
       <main id="app" tabIndex={-1}>
@@ -709,8 +712,6 @@ export function App() {
                 </span>
               </button>
             </div>
-
-            <SoundSettings />
 
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="storybook-games">
