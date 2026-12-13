@@ -8,14 +8,16 @@ import './game-intro.css';
 const idlePose = { grounded: true, moving: false, stride: 0, facing: 1, joyRemaining: 0 } as const;
 const greenhouseBackground = '/quest-art/greenhouse-side-view.jpg';
 
-export function GameIntro({ game, title, description, onBack, onPlay }: {
+export function GameIntro({ game, title, description, heroSpriteUrl, onBack, onPlay }: {
   game: WalkGame & { cover?: GameCover };
   title: string;
   description?: string;
+  heroSpriteUrl?: string;
   onBack: () => void;
   onPlay: () => void;
 }) {
   const { hero, stages: [scene], cover } = game;
+  const customHero = heroSpriteUrl || hero.customSprite;
   const greenhouse = scene.background === greenhouseBackground;
   const [greeting, setGreeting] = useState(false);
   const [useScene, setUseScene] = useState(false);
@@ -79,13 +81,13 @@ export function GameIntro({ game, title, description, onBack, onPlay }: {
         ) : (
           <div className={`game-intro-art${greeting ? ' game-intro-art-greeting' : ''}`}>
             {/* WalkCharacter uses CSS backgrounds, which do not emit image errors. */}
-            <img hidden alt="" src={hero.walkSheet} onError={() => setFailed(true)} />
+            {!customHero && <img hidden alt="" src={hero.walkSheet} onError={() => setFailed(true)} />}
             <div className="game-intro-hero-motion"
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget) setGreeting(false);
               }}>
-              {hero.portrait
-                ? <img className="game-intro-portrait" src={hero.portrait} alt={hero.name} draggable={false}
+              {customHero || hero.portrait
+                ? <img className="game-intro-portrait" src={customHero || hero.portrait} alt={hero.name} draggable={false}
                     onError={() => setFailed(true)} />
                 : <WalkCharacter sheet={hero.walkSheet} neutralFace={hero.neutralFace} blinkSheet={hero.blinkSheet} name={hero.name}
                     state={{ ...idlePose, grounded: !greeting }} left="50%" bottom="0" />}
