@@ -35,6 +35,7 @@ import {
   FoxMascot,
   type FoxMood,
 } from "./components/FoxMascot";
+import { SoundSettings } from "./components/SoundSettings";
 import { GameIntro } from "./components/GameIntro";
 import { GameOrnaments } from "./components/GameOrnaments";
 import { HeroImageEditor } from "./components/HeroImageEditor";
@@ -689,9 +690,12 @@ export function App() {
             Каталог
           </button>
         </nav>
-        <button type="button" className="nick-chip" onClick={openNickModal}>
-          {nickname ? `@${nickname}` : "🐾 Твой ник"}
-        </button>
+        <div className="topbar-tools">
+          <SoundSettings />
+          <button type="button" className="nick-chip" onClick={openNickModal}>
+            {nickname ? `@${nickname}` : "🐾 Твой ник"}
+          </button>
+        </div>
       </header>
 
       <main id="app" tabIndex={-1}>
