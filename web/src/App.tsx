@@ -2,8 +2,10 @@ import {
   SpaceIntro,
   SpaceThumb,
   spaceCard,
+  yoCard,
 } from "../../quest-player/src/space/SpaceArt";
 import { SpacePlayer } from "../../quest-player/src/space/SpacePlayer";
+import type { SpaceRoute } from "../../shared/space/route";
 import type { SpaceGame } from "../../shared/space/space-game";
 import {
   useEffect,
@@ -133,6 +135,8 @@ type PendingPublication = { payload: PublishPayload; access: DraftAccess; attemp
 type PlaySession = {
   game: WalkGame | SpaceGame;
   heroPng?: Blob;
+  cover?: string;
+  trip?: SpaceRoute;
   title: string;
   description?: string;
   themeId?: string | null;
@@ -146,7 +150,19 @@ const fireflyDemo: PlaySession = {
   title: "Тропа светлячка",
   themeId: "garden",
   description: "Найди ключ, зажги костёр и перейди озеро!",
+  cover: "/quest-art/firefly-cover.webp",
 };
+
+const demoLinks: Readonly<Record<string, PlaySession | undefined>> = {
+  firefly: fireflyDemo,
+  mira: { ...spaceCard, identity: spaceCard.id },
+  yo: { ...yoCard, identity: yoCard.id },
+};
+
+function linkedDemo() {
+  const key = new URLSearchParams(location.search).get("demo");
+  return key && Object.hasOwn(demoLinks, key) ? demoLinks[key] ?? null : null;
+}
 
 type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape") => Promise<void>;
@@ -191,7 +207,7 @@ export function App() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  const [playSession, setPlaySession] = useState<PlaySession | null>(null);
+  const [playSession, setPlaySession] = useState<PlaySession | null>(linkedDemo);
   const [workshop, setWorkshop] = useState<{ id: string; artwork: WorkshopArt; pending: boolean; label: string; error: string } | null>(null);
   const runArt = useRef(0);
   const codexArtwork = useRef<{ id:string; paths:CodexArtwork } | null>(null);
@@ -266,7 +282,7 @@ export function App() {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [spaceCard, ...catalog].filter((item) => {
+    return [spaceCard, yoCard, ...catalog].filter((item) => {
       if (catalogMode === "heroes" && (!/^[a-f0-9-]{36}$/.test(item.id) || "kind" in item.game || !item.game.hero.customSprite)) return false;
       if (selectedTheme && item.themeId !== selectedTheme) return false;
       if (!q) return true;
@@ -444,6 +460,10 @@ export function App() {
 
 
   async function openCatalogGame(item: Pick<PublishedGame, "id" | "title" | "idea" | "themeId"> & { game: PlaySession["game"] }) {
+    if (item.id === yoCard.id) {
+      setPlaySession(demoLinks.yo ?? null);
+      return;
+    }
     try {
       const current = hasPublicationApi && /^[a-f0-9-]{36}$/.test(item.id)
         ? await fetchPublishedGame(item.id) : item;
@@ -478,9 +498,17 @@ export function App() {
 
   if (playSession) {
     const game = playSession.game;
+    const yo = Boolean(playSession.trip) || playSession.identity === yoCard.id;
     const onBack = () => returnToIntro(playSession);
     const intro = {
-      onBack: () => setPlaySession(null),
+      onBack: () => {
+        const url = new URL(location.href);
+        if (url.searchParams.has("demo")) {
+          url.searchParams.delete("demo");
+          history.replaceState(history.state, "", url);
+        }
+        setPlaySession(null);
+      },
       onPlay: () => startPlaying(playSession),
     };
     return (
@@ -494,9 +522,9 @@ export function App() {
         )}
         {"kind" in game ? (
           playSession.started ? (
-            <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} />
+            <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={playSession.trip} />
           ) : (
-            <SpaceIntro {...intro} />
+            <SpaceIntro {...intro} yo={yo} trip={playSession.trip} />
           )
         ) : playSession.started ? (
           <BearWalk
@@ -510,6 +538,7 @@ export function App() {
           <GameIntro
             game={game}
             heroSpriteUrl={playHeroUrl || undefined}
+            cover={playSession.cover}
             title={playSession.title}
             description={playSession.description}
             {...intro}
@@ -616,25 +645,27 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card featured-card">
-              <SpaceThumb />
+            {[spaceCard, yoCard].map((card) => (
+            <article className="quest-card featured-card" key={card.id}>
+              <SpaceThumb yo={card.id === yoCard.id} />
               <div className="quest-details">
                 <span className="category">
                   <i />
                   Космическое приключение
                 </span>
-                <h2>{spaceCard.title}</h2>
-                <p>{spaceCard.idea}</p>
+                <h2>{card.title}</h2>
+                <p>{card.idea}</p>
               </div>
               <button
                 type="button"
                 className="round-play"
-                aria-label={`Запустить «${spaceCard.title}»`}
-                onClick={() => setPlaySession(spaceCard)}
+                aria-label={`Запустить «${card.title}»`}
+                onClick={() => setPlaySession({ ...card, identity: card.id })}
               >
                 ▶
               </button>
             </article>
+            ))}
             <article className="quest-card featured-card">
               <ForestThumb />
               <div className="quest-details">
@@ -1032,7 +1063,7 @@ export function App() {
                           <img className="catalog-cover" src={heroSprite} alt={item.heroName}
                             loading="lazy" style={{ objectFit: "contain", background: "#eef4e2" }} />
                         ) : "kind" in item.game ? (
-                          <SpaceThumb />
+                          <SpaceThumb yo={item.id === yoCard.id} />
                         ) : cover ? (
                           <img
                             className="catalog-cover"

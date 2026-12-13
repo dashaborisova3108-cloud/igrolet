@@ -1,3 +1,4 @@
+import { GamePlayIcon } from '../../../quest-player/src/GameHud';
 import { useState } from 'react';
 import { preload } from 'react-dom';
 import { WalkCharacter } from '../../../quest-player/src/WalkCharacter';
@@ -6,12 +7,15 @@ import './game-intro.css';
 
 const idlePose = { grounded: true, moving: false, stride: 0, facing: 1, joyRemaining: 0 } as const;
 const greenhouseBackground = '/quest-art/greenhouse-side-view.jpg';
+const fireflyPoster = '/quest-art/firefly-cover.webp';
+const fireflyScene = '/quest-art/firefly-cover-scene.webp';
 
-export function GameIntro({ game, title, description, heroSpriteUrl, onBack, onPlay }: {
+export function GameIntro({ game, title, description, heroSpriteUrl, cover, onBack, onPlay }: {
   game: WalkGame;
   title: string;
   description?: string;
   heroSpriteUrl?: string;
+  cover?: string;
   onBack: () => void;
   onPlay: () => void;
 }) {
@@ -21,7 +25,10 @@ export function GameIntro({ game, title, description, heroSpriteUrl, onBack, onP
   const [greeting, setGreeting] = useState(false);
   const [useScene, setUseScene] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
   const showCover = greenhouse && !useScene;
+  const layeredCover = cover === fireflyPoster && !coverFailed;
+  const poster = cover && !layeredCover && !coverFailed ? cover : undefined;
 
   // Warm up the first scene while the player reads the welcome screen.
   preload(scene.background, { as: 'image' });
@@ -30,21 +37,24 @@ export function GameIntro({ game, title, description, heroSpriteUrl, onBack, onP
 
   return (
     <div className="game-intro-shell">
-      <main className={`game-intro${greenhouse ? ' game-intro-greenhouse' : ''}`} aria-labelledby="game-intro-title">
+      <main className={`game-intro${greenhouse ? ' game-intro-greenhouse' : ''}${poster ? ' game-intro-has-poster' : ''}`} aria-labelledby="game-intro-title">
         {!failed && (
           <picture>
-            {showCover && <source media="(pointer: fine)"
+            {showCover && !layeredCover && <source media="(pointer: fine)"
               srcSet="/quest-art/greenhouse-background.jpg" />}
-            <img className="game-intro-background" src={showCover ? '/quest-art/greenhouse-title.webp' : scene.background}
+            <img className="game-intro-background" src={layeredCover ? fireflyScene : showCover ? '/quest-art/greenhouse-title.webp' : scene.background}
               alt="" draggable={false} fetchPriority="high"
-              onError={() => showCover ? setUseScene(true) : setFailed(true)} />
+              onError={() => layeredCover ? setCoverFailed(true) : showCover ? setUseScene(true) : setFailed(true)} />
           </picture>
         )}
         <header className="game-intro-header">
           <button type="button" className="game-intro-back" onClick={onBack}>← Назад</button>
           <h1 id="game-intro-title">{title}</h1>
         </header>
-        {failed ? (
+        {poster ? (
+          <img className="game-intro-custom-poster" src={poster} alt={hero.name} fetchPriority="high"
+            draggable={false} onError={() => setCoverFailed(true)}/>
+        ) : failed ? (
           <div className="game-intro-retry" role="alert">
             Не удалось загрузить картинки. Проверь подключение к игре.
             <button type="button" onClick={() => { setUseScene(false); setFailed(false); }}>Загрузить ещё раз</button>
@@ -68,9 +78,9 @@ export function GameIntro({ game, title, description, heroSpriteUrl, onBack, onP
           </div>
         )}
         <footer className="game-intro-footer">
-          <p>{description ?? scene.messages.start}</p>
-          <button type="button" className="game-intro-play" onClick={onPlay} disabled={failed}>
-            <span aria-hidden="true">▶</span> Играть
+          <p>{(description ?? scene.messages.start).replace(/\.$/u, '')}</p>
+          <button type="button" className="game-intro-play" onClick={onPlay} disabled={!poster && failed}>
+            <GamePlayIcon /> Играть
           </button>
         </footer>
       </main>

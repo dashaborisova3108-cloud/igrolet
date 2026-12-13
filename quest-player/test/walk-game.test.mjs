@@ -101,12 +101,28 @@ test('a different game uses its own spawn, item ID and exit position', () => {
   const start = startWalk('greenhouse', game);
   assert.equal(start.x, 175);
   const atPlatform = inspectPlanter(walk(start, 1, 120, game), game);
-  const jump = stepWalk(atPlatform, 0, true, dt, game);
+  const jump = stepWalk(atPlatform, 1, true, dt, game);
   const hasItem = walk(jump, 1, 35, game);
   assert.deepEqual(hasItem.inventory, ['bronze-locket']);
   assert.equal(applyItem(hasItem, 'key', 'door', game), hasItem);
   const unlocked = applyItem(hasItem, 'bronze-locket', 'door', game);
   assert.equal(walk(unlocked, 1, 120, game).level, 'forest');
+});
+
+test('a running jump lands quickly and cannot reverse in midair', () => {
+  const start = startWalk();
+  let state = stepWalk(start, 1, true, dt);
+  let frames = 1;
+  while (!state.grounded && frames < 60) {
+    const next = stepWalk(state, -1, false, dt);
+    assert.ok(next.x >= state.x);
+    assert.equal(next.facing, 1);
+    state = next;
+    frames++;
+  }
+  assert.equal(state.grounded, true);
+  assert.ok(frames * dt >= .6 && frames * dt <= .75);
+  assert.equal(stepWalk(state, -1, false, dt).facing, -1);
 });
 
 test('the key cannot be picked up until the player inspects the planter', () => {
