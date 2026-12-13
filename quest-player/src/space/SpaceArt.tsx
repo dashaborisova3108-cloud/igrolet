@@ -25,8 +25,8 @@ export const spaceCard = {
 export const demoYodaTrip = isSpaceRoute(routeExample.game) ? routeExample.game : undefined;
 
 export const yoCard = {
-  id: 'yo-space', title: 'Йода и потерянная звёздочка', themeId: 'space',
-  idea: 'Открой шлюз, выйди на орбиту и найди звёздочку на Луне.',
+  id: 'yo-space', title: 'Йода и тайна Энцелада', themeId: 'space',
+  idea: 'Открой шлюз и найди звёздочку среди ледяных гейзеров Энцелада',
   authorNickname: 'Игролёт', heroName: 'Йода', game: spaceGame, trip: demoYodaTrip,
 };
 
@@ -126,9 +126,8 @@ export function PowerCell() {
 }
 
 export function SpaceThumb({ yo = false }: { yo?: boolean }) {
-  if (yo) return <div className="forest-art space-thumb yo-thumb" aria-hidden="true"><YoPose/></div>;
-  return <div className="forest-art space-thumb" aria-hidden="true">
-    <Pose index={1}/><Prop id="diamond"/><Prop id="rocket"/>
+  return <div className={`space-thumb ${yo ? 'yo-thumb' : 'mira-thumb'}`} aria-hidden="true">
+    {yo ? <YoPose/> : <img src={miraPosterIdle} alt="" draggable={false}/>}
   </div>;
 }
 
@@ -149,7 +148,7 @@ export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip}: {
       <Prop id="star" className="mira-cover-star"/>
     </div>}
     <div className="space-intro-copy">
-      <h1 id="space-title">{trip ? <>Йода <em>{trip.destination}</em></> : <>{yo ? 'Йода' : 'Мира'} и потерянная <em>звёздочка</em></>}</h1>
+      <h1 id="space-title">{yo ? (trip && trip !== demoYodaTrip ? trip.title : yoCard.title) : <>Мира и потерянная <em>звёздочка</em></>}</h1>
       <div className="space-intro-actions">
       <p>{yo ? trip?.goal ?? yoCard.idea : spaceCard.idea.replace(/\.$/u, '')}</p>
       <button type="button" className="space-play" onClick={onPlay}>

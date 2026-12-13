@@ -168,6 +168,20 @@ type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape") => Promise<void>;
 };
 
+function PublishedCover({ item }: { item: PublishedGame }) {
+  const scene = item.game.stages[0].background;
+  const hero = item.game.hero.customSprite;
+  return (
+    <span className="published-cover" aria-hidden="true">
+      <img className="catalog-cover" src={item.coverBackground || scene} alt="" loading="lazy"
+        onError={event => {
+          if (event.currentTarget.getAttribute("src") !== scene) event.currentTarget.src = scene;
+        }} />
+      {hero && <img className="published-cover-hero" src={hero} alt="" loading="lazy" />}
+    </span>
+  );
+}
+
 export function App() {
   const [route, setRoute] = useState<Route>("home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
@@ -267,7 +281,7 @@ export function App() {
   }, [catalog]);
 
   useEffect(() => {
-    if (route !== "catalog" || !hasPublicationApi) return;
+    if (route === "create" || !hasPublicationApi) return;
     let active = true;
     setCatalogError("");
     void fetchPublicCatalog()
@@ -646,43 +660,32 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card featured-card storybook-feature">
-              <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
-              <div className="quest-details">
-                <h2>Тропа светлячка</h2>
-                <p>Помоги мишке добраться до домика за озером.</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession(fireflyDemo)}
-              >
-                ▶
-              </button>
-            </article>
-            <div className="storybook-extra-games">
-            {[spaceCard, yoCard].map((card) => (
-            <article className="quest-card featured-card" key={card.id}>
-              <SpaceThumb yo={card.id === yoCard.id} />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Космическое приключение
-                </span>
-                <h2>{card.title}</h2>
-                <p>{card.idea}</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label={`Запустить «${card.title}»`}
-                onClick={() => setPlaySession({ ...card, identity: card.id })}
-              >
-                ▶
-              </button>
-            </article>
-            ))}
+            <div className="storybook-games">
+              {catalog.filter(item => !item.id.startsWith("demo-")).slice(0, 3).map(item => (
+                <button type="button" className="storybook-feature" key={item.id}
+                  aria-label={`Запустить «${item.title}»`} onClick={() => void openCatalogGame(item)}>
+                  <PublishedCover item={item} />
+                  <span className="storybook-game-name">{item.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+              {[{ ...fireflyDemo, id: "firefly" }, spaceCard, yoCard].map((card) => (
+                <button
+                  type="button"
+                  className="storybook-feature"
+                  key={card.id}
+                  aria-label={`Запустить «${card.title}»`}
+                  onClick={() => setPlaySession({ ...card, identity: card.id })}
+                >
+                  {card.id === "firefly" ? (
+                    <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
+                  ) : (
+                    <SpaceThumb yo={card.id === yoCard.id} />
+                  )}
+                  <span className="storybook-game-name">{card.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -957,7 +960,7 @@ export function App() {
                       {!publishFields.length && !publishRetry && !publishNotice && <button
                         type="button" className="publish-btn" disabled={publishing} onClick={handlePublish}
                       >
-                        {publishing ? "Проверяем игру…" : "Опубликовать игру в каталог"}
+                        {publishing ? "Проверяем игру и готовим обложку…" : "Опубликовать игру в каталог"}
                       </button>}
                     </section>
                     </>}
@@ -1064,12 +1067,7 @@ export function App() {
                         ) : "kind" in item.game ? (
                           <SpaceThumb yo={item.id === yoCard.id} />
                         ) : cover ? (
-                          <img
-                            className="catalog-cover"
-                            src={cover}
-                            alt=""
-                            loading="lazy"
-                          />
+                          <PublishedCover item={item as PublishedGame} />
                         ) : (
                           <div className="catalog-cover-fallback">
                             <ForestThumb />

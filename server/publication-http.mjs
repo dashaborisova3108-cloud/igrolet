@@ -1,4 +1,5 @@
 import { publishGame, listPublishedGames, getPublishedGame, isPublishedArtwork } from "./publications.mjs";
+import { makeCoverBackground } from "./codex/workshop-art.mjs";
 import { readHeroPng } from "./hero-storage.mjs";
 import { DraftError } from "./drafts.mjs";
 import { StorageError } from "./supabase.mjs";
@@ -44,6 +45,7 @@ export async function publicationHttp(req, res, pathname) {
   try {
     if (publish) {
       const result = await publishGame(await bodyOf(req), {
+        makeCover: process.env.GENERATION_MODE === "codex" ? makeCoverBackground : undefined,
         draftId: req.headers["x-draft-id"],
         token: req.headers["x-edit-token"],
       });

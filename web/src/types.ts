@@ -17,6 +17,7 @@ export type DraftGame = {
 };
 
 export type PublishedGame = {
+  coverBackground?: string;
   id: string;
   title: string;
   idea: string;

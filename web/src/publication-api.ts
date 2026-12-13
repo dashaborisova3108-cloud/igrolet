@@ -18,7 +18,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   }
   let response: Response;
   try {
-    response = await fetch(base + path, { ...init, signal: AbortSignal.timeout(90_000) });
+    response = await fetch(base + path, { ...init, signal: AbortSignal.timeout(path === "/api/games/publish" ? 160_000 : 90_000) });
   } catch {
     throw new PublicationError("Сервер публикаций не ответил. Попробуй ещё раз.", true);
   }

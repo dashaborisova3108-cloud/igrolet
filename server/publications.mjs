@@ -46,7 +46,7 @@ async function verifyPrivateArtwork(hashes, draftId, token) {
   }
 }
 
-export async function publishGame(body, { draftId, token } = {}) {
+export async function publishGame(body, { draftId, token, makeCover } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       Object.keys(body).some((key) => !["title", "idea", "themeId", "authorNickname", "game"].includes(key))) {
     throw invalid("Проверь данные игры.");
@@ -91,6 +91,17 @@ export async function publishGame(body, { draftId, token } = {}) {
   };
   await moderatePublication(visibleFields(snapshot));
 
+  if (makeCover && privateArt.test(game.stages[0].background) && privateArt.test(game.hero.customSprite)) {
+    try {
+      const path = await makeCover(snapshot);
+      const hash = privateArt.exec(path)?.[1];
+      if (!hash) throw new Error("Missing cover image");
+      if (!hashes.includes(hash)) hashes.push(hash);
+      snapshot.coverBackground = "/api/public-art/" + id + "/" + hash + ".png";
+    } catch (error) {
+      console.warn("Using scene art for the cover:", error.code || error.name);
+    }
+  }
   for (const { owner, name, hash } of bindings) {
     owner[name] = "/api/public-art/" + id + "/" + hash + ".png";
   }

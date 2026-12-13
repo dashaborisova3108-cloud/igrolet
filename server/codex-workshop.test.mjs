@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import sharp from 'sharp';
 import { createCodexWorkshop } from './codex/workshop.mjs';
+import { makeCoverBackground } from './codex/workshop-art.mjs';
 import { buildGame } from './codex/plan.mjs';
 import { getPublishedGame, isPublishedArtwork, publishGame } from './publications.mjs';
 import { requireDraftHeroImage } from './hero-access.mjs';
@@ -159,8 +160,18 @@ test('Codex workshop repairs only a rejected asset, keeps art through correction
   const corrected = structuredClone(input);
   corrected.game.stages[1].title = 'Светлая бухта';
   block = false;
-  const publication = await publishGame(corrected,{draftId,token:editToken});
+  const publication = await publishGame(corrected, {
+    draftId, token: editToken,
+    makeCover: snapshot => makeCoverBackground(snapshot, async (_, options) => {
+      assert.equal(options.draw, true);
+      assert.deepEqual(await readFile(options.images[0]), await readHeroPng(result.artwork.background0));
+      return sharp(bg0).flop().tint('#bb6611').png().toBuffer();
+    }),
+  });
   const snapshot = await getPublishedGame(publication.publishedGame.id);
+  const coverHash = snapshot.coverBackground.split('/').pop().replace('.png','');
+  assert.ok(await isPublishedArtwork(snapshot.id, coverHash));
+  assert.ok(blobs.has(coverHash));
   assert.equal(snapshot.game.stages[1].title,'Светлая бухта');
   assert.deepEqual(snapshot.game.stages.map(stage => stage.challenge),['sequence','pairs']);
   const revisedHash = result.artwork.background1.split('/').pop().replace('.png','');
