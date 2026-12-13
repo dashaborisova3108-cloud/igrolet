@@ -11,6 +11,9 @@ export default defineConfig({
       allow: ['..']
     },
     proxy: {
+      ...(process.env.VITE_LOCAL_DICTATION === 'true' ? {
+        '^/api/local-dictation(?:/|$)': { target: 'http://127.0.0.1:8790', changeOrigin: true },
+      } : {}),
       '/api': {
         target: `http://127.0.0.1:${apiPort}`,
         changeOrigin: true,
