@@ -441,3 +441,107 @@
   color: var(--ink);
   line-height: 1.2;
 }
+
+/* Idea Cube Builder & Storybook Corrections */
+.idea-builder {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff6dc;
+  border: 1.5px solid #e7cf93;
+  display: grid;
+  gap: 10px;
+}
+.idea-builder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--ink);
+}
+.random-idea-btn {
+  min-height: 36px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffdf65, #ffc222);
+  border: 1.5px solid #d59a16;
+  box-shadow: 0 2px 0 #c98d10;
+  color: #2c2108;
+  font-size: 13px;
+  font-weight: 850;
+}
+.random-idea-btn:active { transform: translateY(1px); }
+.idea-builder-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.idea-builder-label {
+  padding-top: 7px;
+  font-size: 13px;
+  font-weight: 850;
+  color: #6b5835;
+}
+.idea-builder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.idea-builder-chips button {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #fffdf5;
+  border: 1.5px solid #e3cf99;
+  box-shadow: 0 2px 0 #dfd0a2;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.idea-builder-chips button:hover { background: #fff4cc; }
+.idea-builder-chips button.active {
+  background: var(--moss);
+  border-color: #38521f;
+  box-shadow: 0 2px 0 #38521f;
+  color: #fffbea;
+}
+@media (max-width: 480px) {
+  .idea-builder-row { grid-template-columns: 1fr; gap: 4px; }
+  .idea-builder-label { padding-top: 0; }
+}
+
+.storybook-corrections {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff5dc;
+  border: 1.5px solid #e7b863;
+}
+.storybook-corrections p { margin: 0; font-size: 14px; color: var(--muted); }
+.storybook-correction-field { display: grid; gap: 5px; }
+.storybook-correction-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1.5px solid #cbb37c;
+  border-radius: 14px;
+  background: #fffdf5;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.storybook-correction-input:focus {
+  outline: 2px solid #e8b840;
+  border-color: #d59a16;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-btn.is-listening { animation: none; }
+}

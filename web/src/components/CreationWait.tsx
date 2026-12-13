@@ -16,6 +16,25 @@ export function CreationWait({ drawing, caught, onCatch, onReset, phase, mood }:
 }) {
   const title = useId();
   const score = glows.reduce((count, _, index) => count + Number(Boolean(caught & (1 << index))), 0);
+  const pct = drawing
+    ? Math.max(8, Math.min(100, Math.round((drawing.done / Math.max(1, drawing.total)) * 100)))
+    : 32;
+
+  const stages = [
+    {
+      label: "🎨 Герой",
+      state: !drawing ? "active" : drawing.done >= 1 ? "done" : "active",
+    },
+    {
+      label: "🏞️ Сцены",
+      state: !drawing ? "todo" : drawing.done >= 3 ? "done" : drawing.done >= 1 ? "active" : "todo",
+    },
+    {
+      label: "🎒 Предметы",
+      state: !drawing ? "todo" : drawing.done >= drawing.total ? "done" : drawing.done >= 3 ? "active" : "todo",
+    },
+  ] as const;
+
   return (
     <section className="creation-wait" aria-labelledby={title}>
       <div className="creation-status" role="status" aria-live="polite">
@@ -24,8 +43,29 @@ export function CreationWait({ drawing, caught, onCatch, onReset, phase, mood }:
         <p>{drawing ? `Сейчас: ${drawing.subject.toLowerCase()}. Готово ${drawing.done} из ${drawing.total} рисунков.`
           : phase || "Подбираем задания и стиль по твоей идее."}</p>
       </div>
-      {drawing && <progress className="creation-progress" max={drawing.total} value={drawing.done}
-        aria-label="Готовые рисунки" />}
+
+      <div
+        className="creation-progress-track"
+        role="progressbar"
+        aria-label={drawing ? "Готовые рисунки" : "Подготовка игры"}
+        aria-valuemin={0}
+        aria-valuemax={drawing ? drawing.total : 100}
+        aria-valuenow={drawing ? drawing.done : pct}
+      >
+        <div
+          className={`creation-progress-fill${drawing ? "" : " creation-progress-pulse"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      <div className="creation-milestones" aria-hidden="true">
+        {stages.map((st) => (
+          <span key={st.label} className={`creation-milestone is-${st.state}`}>
+            {st.state === "done" ? "✓ " : ""}{st.label}
+          </span>
+        ))}
+      </div>
+
       <div className="creation-garden" aria-label="Собери светлячков, пока игра готовится">
         {drawing?.landscape && <img className="creation-scenery" src={drawing.landscape} alt="" />}
         <div className="creation-mascot" aria-hidden="true">

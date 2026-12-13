@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { PublicationFieldError } from "../publication-api";
 import {
   applyPublicationCorrections, correctionError, normalizeCorrection, publicationCorrections,
@@ -6,12 +6,6 @@ import {
 } from "../publication-corrections";
 
 export type { CorrectablePublication } from "../publication-corrections";
-
-const layout: CSSProperties = { display: "grid", gap: 12, margin: 0 };
-const fieldStyle: CSSProperties = {
-  width: "100%", boxSizing: "border-box", minHeight: 44, padding: "8px 12px",
-  border: "1.5px solid var(--line)", borderRadius: 12, font: "inherit", fontSize: 16,
-};
 
 export function PublicationCorrections<T extends CorrectablePublication>({ fields, original, busy, onSubmit }: {
   fields: readonly PublicationFieldError[];
@@ -41,21 +35,25 @@ export function PublicationCorrections<T extends CorrectablePublication>({ field
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby={prefix + "-title"} style={layout}>
+    <form className="storybook-corrections" onSubmit={submit} noValidate aria-labelledby={prefix + "-title"}>
       <strong id={prefix + "-title"}>Поправь текст перед публикацией</strong>
-      <p style={{ margin: 0 }}>Измени отмеченные фразы. Картинки и сама игра останутся прежними.</p>
+      <p>Измени отмеченные фразы. Картинки и сама игра останутся прежними.</p>
       {known.fields.map((field, index) => {
         const id = prefix + "-" + index;
         const problem = showErrors && correctionError(current(field), field.spec);
         const props = {
-          id, style: fieldStyle, value: current(field), maxLength: field.spec.limit, disabled: busy,
+          id,
+          className: "storybook-correction-input",
+          value: current(field),
+          maxLength: field.spec.limit,
+          disabled: busy,
           "aria-invalid": problem ? true : undefined,
           "aria-describedby": id + "-hint",
           onChange: (event: { target: { value: string } }) =>
             setEdits((old) => ({ ...old, [field.path]: event.target.value })),
         };
         return (
-          <label key={field.path} htmlFor={id} style={{ display: "grid", gap: 4 }}>
+          <label className="storybook-correction-field" key={field.path} htmlFor={id}>
             <strong>{field.spec.label}</strong>
             {field.spec.multiline ? <textarea {...props} rows={2} /> : <input {...props} type="text" />}
             <small id={id + "-hint"} className="error-text">{problem || field.message}</small>

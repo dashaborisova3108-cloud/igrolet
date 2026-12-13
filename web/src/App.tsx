@@ -47,6 +47,7 @@ import { artSlots, completeWorkshopArt, type WorkshopArt } from "./workshop-art"
 import type { CodexArtwork } from "./codex-workshop";
 import { PublicationCorrections } from "./components/PublicationCorrections";
 import { CreationWait } from "./components/CreationWait";
+import { IdeaBuilder } from "./components/IdeaBuilder";
 import { fetchPublicCatalog, fetchPublishedGame, hasPublicationApi, PublicationError, publishToCatalog, type PublicationFieldError } from "./publication-api";
 
 const THEME_ICONS: Record<string, string> = {
@@ -894,22 +895,25 @@ export function App() {
                     </button>
 
                     {openHints && (
-                      <div className="prompts">
-                        {THEMES.map((theme, idx) => (
-                          <button
-                            key={theme.id}
-                            type="button"
-                            style={{ "--stagger": idx } as CSSProperties}
-                            className={`stagger-item${ideaInput.themeId === theme.id ? " active-prompt" : ""}`}
-                            onClick={() => toggleTheme(theme)}
-                          >
-                            <span aria-hidden="true">
-                              {THEME_ICONS[theme.id] ?? "✦"}
-                            </span>{" "}
-                            {theme.label}
-                          </button>
-                        ))}
-                      </div>
+                      <>
+                        <div className="prompts">
+                          {THEMES.map((theme, idx) => (
+                            <button
+                              key={theme.id}
+                              type="button"
+                              style={{ "--stagger": idx } as CSSProperties}
+                              className={`stagger-item${ideaInput.themeId === theme.id ? " active-prompt" : ""}`}
+                              onClick={() => toggleTheme(theme)}
+                            >
+                              <span aria-hidden="true">
+                                {THEME_ICONS[theme.id] ?? "✦"}
+                              </span>{" "}
+                              {theme.label}
+                            </button>
+                          ))}
+                        </div>
+                        <IdeaBuilder onBuild={(idea, themeId) => updateIdea(idea, themeId)} />
+                      </>
                     )}
 
                     {genError && (
