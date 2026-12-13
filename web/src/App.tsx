@@ -919,7 +919,9 @@ export function App() {
                         disabled={generating || activeWorkshop?.pending}
                         onClick={handleGenerate}
                       >
-                        ✦ Создать игру
+                        {import.meta.env.DEV && new URLSearchParams(location.search).has("resumeWorkshop")
+                          ? "✦ Открыть заявку"
+                          : "✦ Создать игру"}
                       </button>
                       {(artworkReady || activeWorkshop?.pending || "kind" in draft.game) && (
                         <button
