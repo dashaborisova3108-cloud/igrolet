@@ -1,0 +1,20 @@
+# Optional overlay. No host port is published for dictation.
+services:
+  igrolet:
+    build:
+      args:
+        IGROLET_TEAM_DICTATION: "true"
+    environment:
+      IGROLET_MICROPHONE_POLICY: "(self)"
+      IGROLET_DICTATION_CONFIG: /opt/igrolet/deploy/dictation-on.caddy
+  dictation:
+    build:
+      context: ..
+      dockerfile: deploy/dictation.Dockerfile
+    env_file: ./.dictation.env
+    environment:
+      IGROLET_VOICE_MODE: team
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

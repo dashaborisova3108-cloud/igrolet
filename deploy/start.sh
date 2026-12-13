@@ -52,7 +52,10 @@ pids+=("$!")
 ready 3001 "${pids[1]}" 20 || { echo "Node API did not start." >&2; exit 1; }
 
 env -i PATH="$PATH" HOME=/tmp XDG_DATA_HOME=/data XDG_CONFIG_HOME=/tmp \
-  IGROLET_DOMAIN="$domain" caddy run --config /opt/igrolet/deploy/Caddyfile --adapter caddyfile &
+  IGROLET_DOMAIN="$domain" \
+  IGROLET_MICROPHONE_POLICY="${IGROLET_MICROPHONE_POLICY:-()}" \
+  IGROLET_DICTATION_CONFIG="${IGROLET_DICTATION_CONFIG:-/opt/igrolet/deploy/dictation-off.caddy}" \
+  caddy run --config /opt/igrolet/deploy/Caddyfile --adapter caddyfile &
 pids+=("$!")
 # An unexpected child exit shuts down the remaining processes. Compose can restart us.
 wait -n "${pids[@]}" || true

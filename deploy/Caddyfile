@@ -15,8 +15,10 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(), microphone={$IGROLET_MICROPHONE_POLICY:()}, geolocation=()"
 	}
+
+	import {$IGROLET_DICTATION_CONFIG:/opt/igrolet/deploy/dictation-off.caddy}
 
 	@api path /api /api/*
 	handle @api {
