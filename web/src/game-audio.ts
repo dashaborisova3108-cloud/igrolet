@@ -15,11 +15,10 @@ function loadPreferences(): Preferences {
 export const preferences = loadPreferences();
 let track: HTMLAudioElement | null = null;
 let audioContext: AudioContext | undefined;
-let unlocked = false;
 let lastClick = -Infinity;
 
 function startMusic() {
-  if (!unlocked || !preferences.music || document.hidden) return;
+  if (!preferences.music || document.hidden) return;
   if (!track) {
     track = new Audio();
     track.preload = "none";
@@ -44,10 +43,7 @@ export function setSoundPreference(name: Preference, enabled: boolean) {
   } catch {
     // Still keep the setting for this session when storage is disabled.
   }
-  if (name === "music") {
-    if (enabled) unlocked = true;
-    syncMusic();
-  }
+  if (name === "music") syncMusic();
 }
 
 function buttonClick() {
@@ -98,7 +94,6 @@ function handleClick(event: MouseEvent) {
   if (event.target.closest("[data-no-app-sound]")) return;
   const button = event.target.closest('button, [role="button"], input[type="button"], input[type="submit"], summary');
   if (button?.closest(':disabled, [aria-disabled="true"]')) return;
-  unlocked = true;
   startMusic();
   if (button) buttonClick();
 }
@@ -108,6 +103,7 @@ export function installGameAudio() {
   document.addEventListener("visibilitychange", syncMusic);
   window.addEventListener("pagehide", pause);
   window.addEventListener("pageshow", syncMusic);
+  startMusic();
 
   function pause() { track?.pause(); }
 
@@ -118,7 +114,6 @@ export function installGameAudio() {
     window.removeEventListener("pageshow", syncMusic);
     pause();
     track = null;
-    unlocked = false;
     void audioContext?.close().catch(() => {});
     audioContext = undefined;
     lastClick = -Infinity;

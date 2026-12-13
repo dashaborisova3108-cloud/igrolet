@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import test from "node:test";
+
+const source = readFileSync(new URL("./src/game-audio.ts", import.meta.url), "utf8");
+const plain = stripTypeScriptTypes(source.replace("import.meta.env.BASE_URL", '"/"'));
+const url = "data:text/javascript;base64," + Buffer.from(plain).toString("base64");
+
+async function scenario(id, { blocked = false, savedMusic = true, hidden = false } = {}) {
+  const handlers = new Map();
+  let attempts = 0;
+  let track;
+  let block = blocked;
+  class MockElement { closest() { return null; } }
+  globalThis.Element = MockElement;
+  globalThis.document = {
+    hidden,
+    addEventListener(name, fn) { handlers.set(name, fn); },
+    removeEventListener(name) { handlers.delete(name); },
+  };
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  globalThis.localStorage = { getItem() { return JSON.stringify({ music: savedMusic }); }, setItem() {} };
+  globalThis.Audio = class {
+    constructor() { track = this; }
+    paused = true;
+    play() {
+      attempts += 1;
+      if (block) return Promise.reject(new Error("NotAllowedError"));
+      this.paused = false;
+      return Promise.resolve();
+    }
+    pause() { this.paused = true; }
+  };
+  const mod = await import(url + "#" + id);
+  const close = mod.installGameAudio();
+  return {
+    close, mod,
+    attempts: () => attempts,
+    track: () => track,
+    show: () => { document.hidden = false; handlers.get("visibilitychange")(); },
+    click: () => { block = false; handlers.get("click")({ isTrusted: true, button: 0, target: new MockElement() }); },
+  };
+}
+
+test("attempts looped playback during startup without a click", async () => {
+  const s = await scenario("allow");
+  assert.equal(s.attempts(), 1);
+  assert.equal(s.track().paused, false);
+  assert.equal(s.track().loop, true);
+  s.close();
+});
+test("recovers if autoplay is blocked and the user clicks", async () => {
+  const s = await scenario("deny", { blocked: true });
+  assert.equal(s.attempts(), 1);
+  assert.equal(s.track().paused, true);
+  s.click();
+  assert.equal(s.attempts(), 2);
+  assert.equal(s.track().paused, false);
+  s.close();
+});
+test("does not override a saved music mute or start in a hidden tab", async () => {
+  const muted = await scenario("muted", { savedMusic: false });
+  muted.click();
+  assert.equal(muted.attempts(), 0);
+  muted.close();
+  const background = await scenario("hidden", { hidden: true });
+  assert.equal(background.attempts(), 0);
+  background.show();
+  assert.equal(background.attempts(), 1);
+  background.close();
+});

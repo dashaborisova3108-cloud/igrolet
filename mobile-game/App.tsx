@@ -33,6 +33,7 @@ export default function App() {
             ref={view}
             style={styles.web}
             source={{ uri: url }}
+            mediaPlaybackRequiresUserAction={false}
             originWhitelist={['*']}
             onShouldStartLoadWithRequest={(request) => shouldLoad(request.url, url)}
             onNavigationStateChange={(state) => { canGoBack.current = state.canGoBack; }}
