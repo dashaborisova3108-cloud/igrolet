@@ -10,11 +10,12 @@ import type {
 } from '../../shared/contracts/game';
 import type { AnyGame, DraftGame, PublishedGame, SpaceV1Game, ThemeItem } from './types';
 import { demoWalk } from '../../shared/walk/walk-game';
+import { apiBase as API_BASE, useProxy as USE_PROXY } from './api-connection';
+
+import { awaitWorkshop, workshopInvite, type GeneratedWorkshop } from './codex-workshop';
 
 export const THEMES: ThemeItem[] = themesData;
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
-const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
 const GENERATE_ENDPOINT = USE_PROXY ? '/api/games/generate' : API_BASE ? `${API_BASE}/api/games/generate` : '';
 const STORAGE_KEYS = {
   nickname: 'igrolet.nickname.v1',
@@ -137,6 +138,11 @@ const SEED_CATALOG: PublishedGame[] = [
   },
 ];
 
+export function loadDemoCatalog(): PublishedGame[] {
+  return [...SEED_CATALOG];
+}
+
+
 export function loadCatalog(): PublishedGame[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.catalog);
@@ -180,15 +186,16 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): { template
   return { templateId: 'walk-v1', game: base };
 }
 
-export async function generateGame(req: GenerateGameRequest): Promise<{ templateId?: string; game: AnyGame }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
+    const invite = workshopInvite();
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
         body: JSON.stringify(req),
-        signal: AbortSignal.timeout(16_000),
+        signal: AbortSignal.timeout(75_000),
       });
     } catch {
       throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
@@ -196,6 +203,10 @@ export async function generateGame(req: GenerateGameRequest): Promise<{ template
     if (!res.ok) {
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
       throw new Error(errBody.error?.message || mockError.error.message);
+    }
+    if (res.status === 202) {
+      const {jobId} = await res.json();
+      return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
     const data = (await res.json()) as { templateId?: string; game: AnyGame };
     return { templateId: data.templateId, game: data.game };
@@ -206,7 +217,9 @@ export async function generateGame(req: GenerateGameRequest): Promise<{ template
   if (/ошибка|сбой|error/i.test(req.idea)) {
     throw new Error(mockError.error.message);
   }
-  return buildMockGameFromIdea(req.idea, req.themeId ?? null);
+  const result = buildMockGameFromIdea(req.idea, req.themeId ?? null);
+  if (!("kind" in result.game)) result.game.artStyleId = req.artStyleId;
+  return result;
 }
 
 export function previewHeroChange(game: AnyGame, heroPrompt: string): AnyGame {

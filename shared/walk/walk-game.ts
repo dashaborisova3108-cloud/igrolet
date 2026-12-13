@@ -1,5 +1,6 @@
 import example from './walk-example.json' with { type: 'json' };
 import type { WalkGame } from '../contracts/game.ts';
+import { createChallenge, type ChallengeState } from './challenges.ts';
 
 export const demoWalk = example as WalkGame;
 export const world = { width: 960, height: 480 };
@@ -46,6 +47,7 @@ export function readStick(offsetX: number, offsetY: number, wasUp: boolean) {
 }
 
 export function canInspectPlanter(state: WalkState, game: WalkGame = demoWalk): boolean {
+  if (stageFor(state.level, game).challenge) return false;
   const platform = stageFor(state.level, game).platform;
   return Boolean(platform && state.level === 'greenhouse' && !state.planterInspected && !state.won && state.y <= platform.height
     && state.x > platform.left - 83 && state.x < platform.right + 83);
@@ -62,19 +64,44 @@ export function targetFor(level: Level, game: WalkGame = demoWalk) {
 }
 
 export function levelItems(state: WalkState, game: WalkGame = demoWalk) {
-  const { item } = stageFor(state.level, game);
+  const { item, platform, challenge } = stageFor(state.level, game);
+  if (challenge) {
+    // Match the visible collectible to the actual collision position. The
+    // old stamped item remains on the platform only in legacy games.
+    const onPlatform = platform && item.x >= platform.left - 36 && item.x <= platform.right + 36;
+    return [{ ...item, y: 0, x: onPlatform ? Math.max(35, platform.left - 63) : item.x }];
+  }
   return state.level === 'forest' || state.planterInspected ? [item] : [];
 }
 
 export function applyItem(state: WalkState, item: CollectibleId, target: ItemTarget, game: WalkGame = demoWalk): WalkState {
   const expected = targetFor(state.level, game);
+  if (stageFor(state.level, game).challenge) return state;
   if (state.won || target !== expected.id || item !== expected.item || !state.inventory.includes(item)) {
     return state;
   }
   return { ...state, inventory: state.inventory.filter((id) => id !== item), moving: false, won: true };
 }
 
+
+export function canOpenChallenge(state: WalkState, game: WalkGame) {
+  const stage = stageFor(state.level, game);
+  return Boolean(stage.challenge && !state.won && state.grounded && state.y <= 38 &&
+    state.inventory.includes(stage.item.id) && Math.abs(state.x - stage.target.x) <= 132);
+}
+
+export function challengeFor(level: Level, game: WalkGame) {
+  const stage = stageFor(level, game);
+  return stage.challenge ? createChallenge(stage.challenge, stage.title + '|' + stage.item.name) : null;
+}
+
+export function finishChallenge(state: WalkState, result: ChallengeState, game: WalkGame): WalkState {
+  const stage = stageFor(state.level, game);
+  if (result.kind !== stage.challenge || !result.solved || !canOpenChallenge(state, game)) return state;
+  return { ...state, inventory: state.inventory.filter((id) => id !== stage.item.id), moving: false, won: true };
+}
 export function tutorialStep(state: WalkState, game: WalkGame = demoWalk) {
+  if (stageFor(state.level, game).challenge) return null;
   const item = stageFor(state.level, game).item.id;
   if (state.level === 'forest') {
     if (state.won) return null;
