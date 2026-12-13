@@ -4,8 +4,8 @@
   "description": "Мобильный генератор игр для детей 6–13 лет",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f6ef",
-  "theme_color": "#f5f6ef",
+  "background_color": "#fff4d8",
+  "theme_color": "#fff4d8",
   "lang": "ru",
   "icons": [
     {

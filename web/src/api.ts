@@ -120,7 +120,7 @@ const SEED_CATALOG: PublishedGame[] = [
     title: 'Тропа светлячка',
     idea: 'Помоги мишке добраться до домика за озером.',
     themeId: 'forest',
-    authorNickname: 'Робот Лёт',
+    authorNickname: 'Лисёнок Лёт',
     heroName: demoWalk.hero.name,
     publishedAt: '2026-12-10T10:00:00.000Z',
     game: structuredClone(demoWalk),

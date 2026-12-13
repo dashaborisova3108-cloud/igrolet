@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../../quest-player/src/game-hud.css';
 import { App } from './App';
 import './styles.css';
 import './storybook-shell.css';
