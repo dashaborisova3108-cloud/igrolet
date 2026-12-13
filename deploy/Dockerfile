@@ -8,7 +8,8 @@ RUN npm --prefix quest-player ci --include=dev --no-audit --no-fund \
 COPY quest-player ./quest-player
 COPY web ./web
 COPY shared ./shared
-ENV VITE_USE_PROXY=true
+ARG IGROLET_TEAM_DICTATION=false
+ENV VITE_USE_PROXY=true VITE_TEAM_DICTATION=$IGROLET_TEAM_DICTATION
 RUN npm --prefix web run build
 
 FROM node:24-bookworm-slim AS node-runtime
@@ -36,7 +37,7 @@ COPY server ./server
 COPY shared ./shared
 COPY moderation/demo.py moderation/demo.html moderation/model.py moderation/resources.py moderation/head.json ./moderation/
 RUN python -u moderation/resources.py
-COPY deploy/Caddyfile deploy/start.sh deploy/health.py ./deploy/
+COPY deploy/Caddyfile deploy/start.sh deploy/health.py deploy/dictation-off.caddy deploy/dictation-on.caddy ./deploy/
 ENV PYTHONDONTWRITEBYTECODE=1
 USER 10001:10001
 EXPOSE 8080 8443

@@ -1,0 +1,6 @@
+handle /api/dictation/* {
+	request_body {
+		max_size 400KB
+	}
+	reverse_proxy dictation:8790
+}

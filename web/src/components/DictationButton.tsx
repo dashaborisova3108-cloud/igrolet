@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { dictationLang, keyboardHint, localRecognizer, prepareLocalSpeech, type LocalRecognition } from "../dictation";
-import { localSpeechReady, startLocalRecording, type LocalRecording } from "../local-voice";
+import { authorizeTeamVoice, localSpeechReady, startLocalRecording, teamVoiceAuthorized, type LocalRecording } from "../local-voice";
 import "./dictation.css";
 
-type Phase = "checking" | "ready" | "pack" | "installing" | "keyboard" | "listening" | "sidecar" | "transcribing";
+type Phase = "checking" | "ready" | "pack" | "installing" | "keyboard" | "listening" | "sidecar" | "team" | "team-locked" | "team-checking" | "transcribing";
 
 export function DictationButton({ field, onText, disabled = false }: {
   field: string;
@@ -12,9 +12,12 @@ export function DictationButton({ field, onText, disabled = false }: {
 }) {
   const [phase, setPhase] = useState<Phase>("checking");
   const [message, setMessage] = useState("");
+  const [showCode, setShowCode] = useState(false);
+  const [code, setCode] = useState("");
   const recognizer = useRef<LocalRecognition | null>(null);
   const mounted = useRef(false);
   const localRun = useRef<AbortController | null>(null);
+  const activeMode = useRef<"local" | "team">("local");
   const localRecording = useRef<LocalRecording | null>(null);
   const timer = useRef<number | null>(null);
   const callback = useRef(onText);
@@ -32,12 +35,16 @@ export function DictationButton({ field, onText, disabled = false }: {
     const set = (next: Phase) => { if (active) setPhase(next); };
     void (async () => {
       if (await localSpeechReady()) return set("sidecar");
-      if (!Recognition) return set("keyboard");
-      try {
-        const status = await Recognition.available({ langs: [dictationLang], processLocally: true });
-        set(status === "available" ? "ready" :
-          status === "downloadable" && Recognition.install ? "pack" : "keyboard");
-      } catch { set("keyboard"); }
+      let canInstall = false;
+      if (Recognition) {
+        try {
+          const status = await Recognition.available({ langs: [dictationLang], processLocally: true });
+          if (status === "available") return set("ready");
+          canInstall = status === "downloadable" && !!Recognition.install;
+        } catch { /* use the available fallback */ }
+      }
+      if (await localSpeechReady("team")) return set(teamVoiceAuthorized() ? "team" : "team-locked");
+      set(canInstall ? "pack" : "keyboard");
     })();
     return () => {
       active = false;
@@ -61,7 +68,7 @@ export function DictationButton({ field, onText, disabled = false }: {
       localRun.current.abort();
       localRun.current = null;
       localRecording.current = null;
-      setPhase("sidecar");
+      setPhase(activeMode.current === "team" ? "team" : "sidecar");
       setMessage("");
     }
     try { recognizer.current?.abort(); } catch { /* already stopped */ }
@@ -74,11 +81,17 @@ export function DictationButton({ field, onText, disabled = false }: {
       else {
         localRun.current.abort();
         localRun.current = null;
-        setPhase("sidecar");
+        setPhase(activeMode.current === "team" ? "team" : "sidecar");
       }
       return;
     }
-    if (phase === "sidecar") {
+    if (phase === "team-locked" && !teamVoiceAuthorized()) {
+      setShowCode(true);
+      return;
+    }
+    if (phase === "sidecar" || phase === "team" || phase === "team-locked") {
+      const mode = phase === "sidecar" ? "local" : "team";
+      activeMode.current = mode;
       const run = new AbortController();
       localRun.current = run;
       setPhase("listening");
@@ -87,15 +100,16 @@ export function DictationButton({ field, onText, disabled = false }: {
         if (run.signal.aborted || localRun.current !== run) return;
         localRun.current = null;
         localRecording.current = null;
-        setPhase("sidecar");
+        setPhase(mode === "team" ? (teamVoiceAuthorized() ? "team" : "team-locked") : "sidecar");
         setMessage(text);
       };
       try {
         const recording = await startLocalRecording(
-          () => { if (!run.signal.aborted) { setPhase("transcribing"); setMessage("Распознаём текст на ноутбуке…"); } },
+          () => { if (!run.signal.aborted) { setPhase("transcribing"); setMessage(mode === "team" ? "Распознаём на сервере Игролёта…" : "Распознаём текст на ноутбуке…"); } },
           (text) => { if (run.signal.aborted) return; callback.current(text); finish("Текст можно поправить перед отправкой."); },
           finish,
           run.signal,
+          mode,
         );
         if (run.signal.aborted || localRun.current !== run) recording.cancel();
         else { localRecording.current = recording; setMessage("Слушаю… Нажми «Остановить», когда договоришь."); }
@@ -172,15 +186,47 @@ export function DictationButton({ field, onText, disabled = false }: {
     }
   }
 
+  async function submitCode() {
+    if (disabled || phase !== "team-locked") return;
+    setPhase("team-checking");
+    setMessage("");
+    try {
+      await authorizeTeamVoice(code);
+      if (!mounted.current) return;
+      setCode("");
+      setShowCode(false);
+      setPhase("team");
+      setMessage("Диктовка открыта. Нажми «Надиктовать», чтобы включить микрофон.");
+    } catch (problem) {
+      if (!mounted.current) return;
+      setPhase("team-locked");
+      setMessage(problem instanceof Error ? problem.message : "Код проверить не удалось.");
+    }
+  }
+
+  const teamSelected = phase === "team" || phase === "team-locked" || phase === "team-checking";
   const label = phase === "listening" ? "Остановить" : phase === "pack" ? "Настроить диктовку"
     : phase === "installing" ? "Загрузка…" : phase === "transcribing" ? "Распознаём…" : "Надиктовать";
   return (
     <div className="dictation" data-no-app-sound>
       <button type="button" className="dictation-button" onClick={() => void activate()}
-        disabled={disabled || phase === "checking" || phase === "installing" || phase === "transcribing"}
+        disabled={disabled || phase === "checking" || phase === "installing" || phase === "transcribing" || phase === "team-checking"}
         aria-controls={field} aria-pressed={phase === "listening"}>
         <span aria-hidden="true">🎙</span> {label}
       </button>
+      {teamSelected && <small className="dictation-message">Запись до 12 секунд обработает сервер Игролёта. Аудио не сохраняется.</small>}
+      {showCode && (phase === "team-locked" || phase === "team-checking") && (
+        <div className="dictation-code">
+          <label>
+            Код команды
+            <input type="password" autoComplete="off" maxLength={128} value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void submitCode(); } }} />
+          </label>
+          <button type="button" className="dictation-button" onClick={() => void submitCode()}
+            disabled={disabled || phase === "team-checking" || !code.trim()}>Подтвердить</button>
+        </div>
+      )}
       {message && <small className="dictation-message" role="status">{message}</small>}
     </div>
   );
