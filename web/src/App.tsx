@@ -429,15 +429,6 @@ export function App() {
             </div>
 
             <article className="quest-card featured-card">
-              <SpaceThumb yo />
-              <div className="quest-details">
-                <h2>{yoCard.title}</h2>
-                <p>{yoCard.idea}</p>
-              </div>
-              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
-                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
-            </article>
-            <article className="quest-card featured-card">
               <SpaceThumb />
               <div className="quest-details">
                 <span className="category"><i />Космическое приключение</span>
@@ -446,6 +437,16 @@ export function App() {
               </div>
               <button type="button" className="round-play" aria-label={`Запустить «${spaceCard.title}»`}
                 onClick={() => setPlaySession(spaceCard)}>▶</button>
+            </article>
+            <article className="quest-card featured-card">
+              <SpaceThumb yo />
+              <div className="quest-details">
+                <span className="category"><i />Космическое приключение</span>
+                <h2>{yoCard.title}</h2>
+                <p>{yoCard.idea}</p>
+              </div>
+              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
+                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
             </article>
             <article className="quest-card featured-card">
               <ForestThumb />
