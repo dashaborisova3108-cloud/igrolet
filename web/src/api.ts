@@ -189,6 +189,14 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): { template
 export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
     const invite = workshopInvite();
+    const url = new URL(location.href);
+    const resumeId = import.meta.env.DEV ? url.searchParams.get('resumeWorkshop') : null;
+    if (resumeId !== null) {
+      const existing = await awaitWorkshop(API_BASE, resumeId, invite, onProgress);
+      url.searchParams.delete('resumeWorkshop');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+      return {...existing, templateId:'walk-v1'};
+    }
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
