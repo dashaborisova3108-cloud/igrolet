@@ -549,7 +549,7 @@ export function App() {
   }
 
   return (
-    <>
+    <div className="storybook-shell" data-page={route}>
       <header className="topbar">
         <button
           type="button"
@@ -592,7 +592,8 @@ export function App() {
       <main id="app" tabIndex={-1}>
         {route === "home" && (
           <div className="screen-fade" key="screen-home">
-            <section className="hero">
+            <section className="hero storybook-hero">
+              <span className="storybook-rainbow" aria-hidden="true" />
               <div className="hero-copy">
                 <span className="hero-label">
                   <b aria-hidden="true">✦</b> Мастерская игр
@@ -645,6 +646,22 @@ export function App() {
               </button>
             </div>
 
+            <article className="quest-card featured-card storybook-feature">
+              <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
+              <div className="quest-details">
+                <h2>Тропа светлячка</h2>
+                <p>Помоги мишке добраться до домика за озером.</p>
+              </div>
+              <button
+                type="button"
+                className="round-play"
+                aria-label="Попробовать квест «Тропа светлячка»"
+                onClick={() => setPlaySession(fireflyDemo)}
+              >
+                ▶
+              </button>
+            </article>
+            <div className="storybook-extra-games">
             {[spaceCard, yoCard].map((card) => (
             <article className="quest-card featured-card" key={card.id}>
               <SpaceThumb yo={card.id === yoCard.id} />
@@ -666,25 +683,7 @@ export function App() {
               </button>
             </article>
             ))}
-            <article className="quest-card featured-card">
-              <ForestThumb />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Пробный квест
-                </span>
-                <h2>Тропа светлячка</h2>
-                <p>Помоги мишке добраться до домика за озером.</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession(fireflyDemo)}
-              >
-                ▶
-              </button>
-            </article>
+            </div>
           </div>
         )}
 
@@ -1123,7 +1122,7 @@ export function App() {
           aria-current={route === "create" ? "page" : undefined}
           onClick={() => setRoute("create")}
         >
-          <span aria-hidden="true">✦</span>
+          <span aria-hidden="true">＋</span>
           <span>Создать</span>
         </button>
         <button
@@ -1224,6 +1223,6 @@ export function App() {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }
