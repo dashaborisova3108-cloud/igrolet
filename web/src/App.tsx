@@ -1,3 +1,4 @@
+import { ArcadePlayer } from "./ArcadePlayer";
 import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
@@ -216,6 +217,7 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [arcade, setArcade] = useState<import("../../shared/arcade").Arcade | null>(null);
   const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
     if (showYodaForm) return null;
     switch (new URLSearchParams(location.search).get('demo')) {
@@ -431,7 +433,7 @@ export function App() {
       return;
     }
     setGenerating(true);
-    setGenerationPhase("");
+    setGenerationPhase(import.meta.env.MODE === "lab" ? "Подбираем действия и проверяем цель игры" : "");
     resetWaitGame();
     setProblem(null);
     setGenError(null);
@@ -442,7 +444,9 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const { game, templateId, codex } = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      const generated = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if ("arcade" in generated) { setArcade(generated.arcade); return; }
+      const { game, templateId, codex } = generated;
       if (!("kind" in game) && game.rules && !codex) {
         setPlaySession({game, title:game.rules.title, started:true});
         return;
@@ -562,6 +566,7 @@ export function App() {
         ? publishNotice
         : "Игра готова! Сначала проверь её, по желанию смени героя и публикуй.";
 
+  if (arcade) return <ArcadePlayer plan={arcade} back={() => setArcade(null)} />;
   if (playSession) {
     const game = playSession.game;
     if (!("kind" in game) && game.rules) return <RulesPlayer rules={game.rules} background={import.meta.env.MODE==="lab"?undefined:game.stages[0].background} back={()=>setPlaySession(null)} />;
@@ -876,7 +881,7 @@ export function App() {
                       </div>
                     )}
 
-                    {import.meta.env.MODE==="lab" && <p>Тест · Игра откроется сразу, без публикации</p>}
+                    {import.meta.env.MODE==="lab" && <p>Игра откроется сразу, без публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"

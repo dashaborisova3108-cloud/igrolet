@@ -1,0 +1,42 @@
+.arcade{position:fixed;inset:0;z-index:500;overflow:auto;background:linear-gradient(155deg,#d9f6ec,#fff1ce);color:#24294c;padding:clamp(6px,2vw,24px);font:600 16px/1.35 system-ui}
+.arcade section{max-width:780px;margin:auto;background:#fffbee;border:1px solid #e6cb99;border-radius:26px;padding:12px;box-shadow:0 6px #ebd7b4;text-align:center}
+.arcade header,.arc-guide,.arc-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arcade h2{font-size:clamp(18px,3vw,26px);margin:0;overflow-wrap:anywhere}
+.arcade button{background:#ffda64;color:#20274c;border:0;border-radius:16px;box-shadow:0 3px #da911c;padding:8px 14px;min-width:44px;min-height:44px;font:800 21px system-ui;cursor:pointer;touch-action:none}
+.arcade button:active{box-shadow:0 0 12px #fbb226}
+.arc-guide{text-align:left;margin:12px 0;background:#283459;color:white;padding:10px 14px;border-radius:18px}
+.arc-guide b{color:#ffdc63;white-space:nowrap}
+.arc-field{position:relative;overflow:hidden;border-radius:20px;touch-action:none;user-select:none;container-type:size;height:clamp(218px,51dvh,470px);margin-bottom:10px;background:linear-gradient(#89d6ff,#e6fcff 55%,#a7d978 56%,#59883c)}
+.space .arc-field{background:linear-gradient(#19144b,#6557ba,#b0c9ec)}
+.sea .arc-field{background:linear-gradient(#7ceae9,#14799e 85%,#ffce94)}
+.desert .arc-field{background:linear-gradient(#f79685,#ffdc90,#c97549)}
+.snow .arc-field{background:linear-gradient(#7cb2e0,#fff)}
+.kitchen .arc-field{background:repeating-linear-gradient(90deg,#ffffff18 0 3px,transparent 3px 60px),linear-gradient(#a7ded9,#f2ffea 29%,#efbb7f 30%,#bb694e)}
+.arc-field i,.arc-field button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:min(17cqw,20cqh);height:min(17cqw,20cqh);font:normal min(13cqw,15cqh) system-ui;filter:drop-shadow(0 4px 2px #20244644)}
+.arc-field i{pointer-events:none}
+.arc-field img,.arc-win img{width:100%;height:100%;object-fit:contain}
+.arc-field button{padding:1%;background:#fffaf0db}
+.arc-background i{top:18%;width:32%;height:36%;opacity:.73}
+.arc-road{position:absolute;inset:32% 0 0;border-block:6px solid ivory;background:repeating-linear-gradient(90deg,#fff9 0 65px,transparent 65px 160px) 0 center/160px 4px repeat-x,#505573}
+.vehicle img{transform:scaleX(-1)}
+.arc-field .fruit{animation:arc-fruit 3s ease-in-out infinite alternate}
+@keyframes arc-fruit{from{width:9%;height:9%}to{width:16%;height:16%}}
+.arc-field .falling,.arc-field .arc-glow{filter:drop-shadow(0 0 7px #ffdb33);z-index:2}
+.arc-field .arc-bowl{width:38%;height:38%;font-size:min(30cqw,30cqh)}
+.arc-field .placed{width:10%;height:10%}
+.arc-ring{position:absolute;inset:25%;border:5px dashed #fff8cc;border-radius:50%}
+.arc-pass,.arc-bump{position:absolute;top:10%;left:50%;transform:translateX(-50%);background:#fff7d6;padding:6px 12px;border-radius:16px;color:#427238}
+.arc-pass{top:35%;font-size:48px;z-index:3}
+.arc-controls{margin-bottom:12px}
+.arc-controls button{flex:1}
+.arc-controls button:last-child{flex:2}
+.arc-win{padding:40px 10px}
+.arc-win img{display:block;width:130px;margin:0 auto 20px}
+.arcade footer{margin:14px auto 0;font-size:12px;color:#556071}
+.arcade footer a{color:inherit}
+@media(max-height:510px){.arcade section{padding:5px}.arcade header small{display:none}.arc-guide{margin:5px 0;padding:4px 12px}.arc-field{height:calc(100dvh - 185px);min-height:150px}}
+.arc-field .block{width:18%;height:17%}
+.arc-field .block.next{border:3px dashed #fff8ac;background:#ffcd4388;border-radius:12px;filter:drop-shadow(0 0 8px #fc3)}
+.kitchen .arc-background i:not(:nth-child(5)){display:none}
+.arc-field .arc-background i{pointer-events:none}
+.arc-field.drive{background:linear-gradient(#89d6ff,#e6fcff 24%,#77b665 24%)}

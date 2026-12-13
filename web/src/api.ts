@@ -1,3 +1,4 @@
+import { verifyArcade, type Arcade } from "../../shared/arcade";
 import themesData from '../../shared/themes.json';
 import mockSuccess from '../../shared/mocks/generate-success.json';
 import mockError from '../../shared/mocks/generate-error.json';
@@ -196,7 +197,7 @@ export class GenerationProblem extends Error {
   }
 }
 
-export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
     const invite = import.meta.env.MODE === "lab" ? "" : workshopInvite();
     let res: Response;
@@ -220,7 +221,8 @@ export async function generateGame(req: GenerateGameRequest, onProgress:(text:st
       const {jobId} = await res.json();
       return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
-    const data = (await res.json()) as { templateId?: string; game: AnyGame };
+    const data = (await res.json()) as { templateId?: string; game: AnyGame; arcade?: Arcade };
+    if (import.meta.env.MODE === "lab" && data.arcade) return {arcade:verifyArcade(data.arcade)};
     return { templateId: data.templateId, game: data.game };
   }
 

@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { lab } from "../server/lab.mjs";
 
 const fixtures = process.argv.includes("--fixtures");
+const arcade = !fixtures && !process.argv.includes("--qwen");
 const api = lab(
-  fixtures ? (await import("../server/lab-fixtures.mjs")).mock : {},
+  fixtures ? (await import("../server/lab-fixtures.mjs")).mock : arcade ? {design:(await import("../server/arcade.mjs")).design} : {},
 );
 api.listen(3917, "127.0.0.1");
 await once(api, "listening");
@@ -19,7 +20,7 @@ try {
   console.log(
     fixtures
       ? "Только тестовые примеры"
-      : "Qwen • локальная модерация • без Codex",
+      : arcade ? "Codex • локальная модерация • игровые действия" : "Qwen • локальная модерация • без Codex",
   );
   web.printUrls();
 } catch (error) {

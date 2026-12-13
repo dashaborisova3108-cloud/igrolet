@@ -1,11 +1,13 @@
-// Local-only API. No credentials, database, worker or art provider.
+// Loopback only. No publishing or database.
 import http from "node:http";
 import { demoWalk } from "../shared/walk/walk-game.ts";
 import { validateDraftInput } from "./drafts.mjs";
 import { moderatePublication } from "./moderation.mjs";
 import { planRules, checkedIdea } from "./rules.mjs";
 
-export function lab({ request, moderate = moderatePublication } = {}) {
+export function lab({ request, design, moderate = moderatePublication } = {}) {
+  let busy = false;
+  const recent = new Map();
   return http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     const reply = (code, data) => {
@@ -27,6 +29,23 @@ export function lab({ request, moderate = moderatePublication } = {}) {
       }
       const body = JSON.parse(input);
       const idea = await checkedIdea(body.idea, moderate);
+      if (design) {
+        if (req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1):(5917|3917|5173)$/.test(req.headers.origin))
+          return reply(403, {error:{message:"Открой локальную мастерскую."}});
+        if (recent.has(idea)) return reply(200,{arcade:recent.get(idea)});
+        if (busy) return reply(429,{error:{message:"Другая игра ещё создаётся. Попробуй через минуту."}});
+        busy = true;
+        try {
+          const arcade = await design(idea);
+          if (recent.size >= 24) recent.delete(recent.keys().next().value);
+          recent.set(idea,arcade);
+          return reply(200,{arcade});
+        } catch (e) {
+          if (e.status) throw e;
+          console.warn("Codex plan unavailable:",e.message);
+          return reply(503,{error:{message:"Codex не смог подготовить игру. Попробуй ещё раз."}});
+        } finally {busy = false;}
+      }
       const rules = await planRules(idea, { request, moderate });
       const game = { ...demoWalk, rules };
       validateDraftInput({
