@@ -1,14 +1,15 @@
 import { useId, type CSSProperties } from "react";
-import { FoxMascot } from "./FoxMascot";
+import { FoxMascot, type FoxMood } from "./FoxMascot";
 import "./creation-wait.css";
 
 const glows = [
   [15, 29], [77, 22], [83, 72], [24, 76], [51, 20],
 ] as const;
 
-export function CreationWait({ drawing, caught, onCatch, onReset, phase }: {
+export function CreationWait({ drawing, caught, onCatch, onReset, phase, mood }: {
   drawing?: { done: number; total: number; subject: string; foreground: string; landscape: string };
   phase?: string;
+  mood?: FoxMood;
   caught: number;
   onCatch: (index: number) => void;
   onReset: () => void;
@@ -28,7 +29,7 @@ export function CreationWait({ drawing, caught, onCatch, onReset, phase }: {
       <div className="creation-garden" aria-label="Собери светлячков, пока игра готовится">
         {drawing?.landscape && <img className="creation-scenery" src={drawing.landscape} alt="" />}
         <div className="creation-mascot" aria-hidden="true">
-          {drawing?.foreground ? <img src={drawing.foreground} alt="" /> : <FoxMascot mood="thinking" size="hero" />}
+          {drawing?.foreground ? <img src={drawing.foreground} alt="" /> : <FoxMascot mood={mood ?? "ponder"} size="hero" preload={["flight"]} />}
         </div>
         {glows.map(([x, y], i) => {
           const picked = Boolean(caught & (1 << i));

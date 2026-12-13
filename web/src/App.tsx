@@ -1,9 +1,7 @@
-import {
-  SpaceIntro,
-  SpaceThumb,
-  spaceCard, yoCard, type SpaceDraftGame,
-} from "../../quest-player/src/space/SpaceArt";
-import { SpacePlayer } from "../../quest-player/src/space/SpacePlayer";
+import routeExample from '../../shared/space/yoda-route-example.json';
+import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
+import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
+import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
 import { spaceGame } from '../../shared/space/space-game';
 import type { SpaceRoute } from '../../shared/space/route';
 import { YodaRoutePanel, yodaLink } from './components/YodaRoutePanel';
@@ -157,6 +155,18 @@ type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape") => Promise<void>;
 };
 
+function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
+  const cover = 'cover' in game ? game.cover?.image : undefined;
+  if (cover) return <img className="catalog-cover" src={cover} alt="" loading="lazy" />;
+  if ('kind' in game) return <SpaceThumb yo={id === yoCard.id || game.kind === 'yoda-route'} />;
+  const scene = game.stages[0]?.background;
+  if (!scene) return <div className="catalog-cover-fallback"><ForestThumb /></div>;
+  return <span className="published-cover" aria-hidden="true">
+    <img className="catalog-cover" src={scene} alt="" loading="lazy" />
+    {(game.hero.customSprite || game.hero.portrait) && <img className="published-cover-hero" src={game.hero.customSprite || game.hero.portrait} alt="" />}
+  </span>;
+}
+
 export function App() {
   const [route, setRoute] = useState<Route>("home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
@@ -177,7 +187,11 @@ export function App() {
   const [waitFireflies, setWaitFireflies] = useState(0);
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
+  const [genFlight, setGenFlight] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [isNodding, setIsNodding] = useState(false);
+  const wasIdeaEmptyRef = useRef<boolean>(ideaInput.idea.trim().length === 0);
+  const nodTimerRef = useRef<number | null>(null);
 
   const [showHeroEdit, setShowHeroEdit] = useState(false);
 
@@ -284,7 +298,7 @@ export function App() {
   }, [catalog]);
 
   useEffect(() => {
-    if (route !== "catalog" || !hasPublicationApi) return;
+    if ((route !== "catalog" && route !== "home") || !hasPublicationApi) return;
     let active = true;
     setCatalogError("");
     void fetchPublicCatalog()
@@ -297,9 +311,37 @@ export function App() {
     return () => { active = false; };
   }, [route]);
 
+  useEffect(() => {
+    const isEmpty = ideaInput.idea.trim().length === 0;
+    if (isEmpty) {
+      wasIdeaEmptyRef.current = true;
+      return;
+    }
+    if (wasIdeaEmptyRef.current) {
+      wasIdeaEmptyRef.current = false;
+      setIsNodding(true);
+      if (nodTimerRef.current !== null) window.clearTimeout(nodTimerRef.current);
+      nodTimerRef.current = window.setTimeout(() => {
+        setIsNodding(false);
+        nodTimerRef.current = null;
+      }, 600);
+    }
+  }, [ideaInput.idea]);
+
+  useEffect(() => () => {
+    if (nodTimerRef.current !== null) window.clearTimeout(nodTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    setGenFlight(false);
+    if (!generating) return;
+    const flightTimer = window.setTimeout(() => setGenFlight(true), 600);
+    return () => window.clearTimeout(flightTimer);
+  }, [generating]);
+
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [spaceCard, ...catalog].filter((item) => {
+    return [spaceCard, yoCard, ...catalog].filter((item) => {
       if (catalogMode === "heroes" && (!/^[a-f0-9-]{36}$/.test(item.id) || "kind" in item.game || !item.game.hero.customSprite)) return false;
       if (selectedTheme && item.themeId !== selectedTheme) return false;
       if (!q) return true;
@@ -491,14 +533,14 @@ export function App() {
   }
 
   const mascotMood: FoxMood = generating
-    ? "thinking"
+    ? (genFlight ? 'flight' : 'ponder')
     : genError
       ? "retry"
       : publishNotice
-        ? "celebrate"
-        : createStep === "idea" && ideaFocused
-          ? "peek"
-          : "happy";
+        ? 'celebrate'
+        : isNodding
+          ? 'head-nod'
+          : 'head-only';
 
   const mascotSpeech = genError
     ? "Ой, звёздочка ускользнула! Твоя идея на месте — попробуем ещё раз?"
@@ -514,7 +556,8 @@ export function App() {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
     const yodaTrip: SpaceRoute | undefined = playSession.trip
-      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined);
+      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined)
+      ?? (playSession.identity === yoCard.id && validDemoRoute(routeExample.game) ? routeExample.game : undefined);
     const yo = Boolean(yodaTrip) || playSession.identity === yoCard.id;
     const onPlan = yo ? () => {
       closeYodaEntry();
@@ -569,7 +612,7 @@ export function App() {
   if (showYodaForm) return <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />;
 
   return (
-    <>
+    <div className="storybook-shell">
       <header className="topbar">
         <button
           type="button"
@@ -612,7 +655,8 @@ export function App() {
       <main id="app" tabIndex={-1}>
         {route === "home" && (
           <div className="screen-fade" key="screen-home">
-            <section className="hero">
+            <section className="hero storybook-hero">
+              <span className="storybook-rainbow" aria-hidden="true" />
               <div className="hero-copy">
                 <span className="hero-label">
                   <b aria-hidden="true">✦</b> Мастерская игр
@@ -665,53 +709,26 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card featured-card">
-              <SpaceThumb yo />
-              <div className="quest-details">
-                <h2>{yoCard.title}</h2>
-                <p>{yoCard.idea}</p>
-              </div>
-              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
-                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
-            </article>
-            <article className="quest-card featured-card">
-              <SpaceThumb />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Космическое приключение
-                </span>
-                <h2>{spaceCard.title}</h2>
-                <p>{spaceCard.idea}</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label={`Запустить «${spaceCard.title}»`}
-                onClick={() => setPlaySession(spaceCard)}
-              >
-                ▶
-              </button>
-            </article>
-            <article className="quest-card featured-card">
-              <ForestThumb />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Пробный квест
-                </span>
-                <h2>Тропа светлячка</h2>
-                <p>Помоги мишке добраться до домика за озером.</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession(fireflyDemo)}
-              >
-                ▶
-              </button>
-            </article>
+            {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
+            <div className="storybook-games">
+              {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
+                { ...fireflyDemo, id: 'firefly' }, spaceCard, yoCard].map(card => (
+                <button type="button" className="storybook-feature" key={card.id}
+                  aria-label={`Запустить «${card.title}»`}
+                  onClick={() => {
+                    if (/^[a-f0-9-]{36}$/.test(card.id)) {
+                      void openCatalogGame({id:card.id,title:card.title,game:card.game,
+                        idea:card.idea ?? "",themeId:card.themeId ?? null});
+                    } else setPlaySession({ ...card, identity: card.id });
+                  }}>
+                  {card.id === 'firefly' ? (
+                    <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
+                  ) : <CardArt game={card.game} id={card.id} />}
+                  <span className="storybook-game-name">{card.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -744,12 +761,12 @@ export function App() {
             </div>
 
             {generating ? (
-              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} phase={generationPhase} />
+              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} phase={generationPhase} mood={genFlight ? "flight" : "ponder"} />
             ) : (
               <>
                 <div className="mascot-banner" role="status">
                   <div className="mascot-badge">
-                    <FoxMascot mood={mascotMood} size="mini" />
+                    <FoxMascot mood={mascotMood} size="mini" mirror preload={['head-nod']} />
                     {confettiKey > 0 && publishNotice && (
                       <div
                         className="confetti-burst"
@@ -1073,16 +1090,8 @@ export function App() {
                 <p className="empty-catalog">{catalogMode === "heroes" ? "Пока нет опубликованных героев по этому запросу." : "Пока нет игр по этому запросу."}</p>
               ) : (
                 filteredCatalog.map((item, idx) => {
-                  const themeLabel =
-                    THEMES.find((t) => t.id === item.themeId)?.badge ??
-                    "Своя тема";
-                  const themeIcon = item.themeId
-                    ? (THEME_ICONS[item.themeId] ?? "✦")
-                    : "✦";
-                  const cover = ("cover" in item.game && item.game.cover?.image) || (
-                    "kind" in item.game
-                      ? null
-                      : item.game.stages[0]?.background);
+                  const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
+                  const themeIcon = item.themeId ? THEME_ICONS[item.themeId] ?? '✦' : '✦';
                   const heroSprite = "kind" in item.game ? undefined : item.game.hero.customSprite;
                   return (
                     <article
@@ -1094,23 +1103,8 @@ export function App() {
                         {catalogMode === "heroes" && heroSprite ? (
                           <img className="catalog-cover" src={heroSprite} alt={item.heroName}
                             loading="lazy" style={{ objectFit: "contain", background: "#eef4e2" }} />
-                        ) : !cover && "kind" in item.game ? (
-                          <SpaceThumb />
-                        ) : cover ? (
-                          <img
-                            className="catalog-cover"
-                            src={cover}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="catalog-cover-fallback">
-                            <ForestThumb />
-                          </div>
-                        )}
-                        <span className="theme-badge">
-                          {themeIcon} {themeLabel}
-                        </span>
+                        ) : <CardArt game={item.game} id={item.id} />}
+                        <span className="theme-badge">{themeIcon} {themeLabel}</span>
                       </div>
                       <div className="catalog-card-body">
                         <h2>{catalogMode === "heroes" ? item.heroName : item.title}</h2>
@@ -1256,6 +1250,6 @@ export function App() {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }
