@@ -1,0 +1,28 @@
+import { createServer } from "vite";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import { lab } from "../server/lab.mjs";
+
+const fixtures = process.argv.includes("--fixtures");
+const api = lab(
+  fixtures ? (await import("../server/lab-fixtures.mjs")).mock : {},
+);
+api.listen(3917, "127.0.0.1");
+await once(api, "listening");
+try {
+  const web = await createServer({
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    mode: "lab",
+    server: { host: "127.0.0.1", port: 5917, strictPort: true },
+  });
+  await web.listen();
+  console.log(
+    fixtures
+      ? "Только тестовые примеры"
+      : "Qwen • локальная модерация • без Codex",
+  );
+  web.printUrls();
+} catch (error) {
+  api.close();
+  throw error;
+}

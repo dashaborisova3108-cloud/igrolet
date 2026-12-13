@@ -1,3 +1,4 @@
+import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
 import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
@@ -21,6 +22,7 @@ import {
   THEMES,
   checkContentSafety,
   generateGame,
+  GenerationProblem,
   loadCatalog,
   loadDemoCatalog,
   loadDraft,
@@ -188,6 +190,7 @@ export function App() {
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
   const [genFlight, setGenFlight] = useState(false);
+  const [problem, setProblem] = useState<GenerationProblem | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [isNodding, setIsNodding] = useState(false);
   const wasIdeaEmptyRef = useRef<boolean>(ideaInput.idea.trim().length === 0);
@@ -381,6 +384,7 @@ export function App() {
   }
 
   function updateIdea(idea: string, themeId: string | null) {
+    setProblem(null);
     setGenError(null);
     setIdeaInput({ idea, themeId });
   }
@@ -429,6 +433,7 @@ export function App() {
     setGenerating(true);
     setGenerationPhase("");
     resetWaitGame();
+    setProblem(null);
     setGenError(null);
     setPublishNotice(null);
     setPublishError(null);
@@ -438,6 +443,10 @@ export function App() {
     setShowHeroEdit(false);
     try {
       const { game, templateId, codex } = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if (!("kind" in game) && game.rules && !codex) {
+        setPlaySession({game, title:game.rules.title, started:true});
+        return;
+      }
       if ("kind" in game || (!codex && !game.artBrief)) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
       const next = {
         ...draft, templateId, id: "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
@@ -450,6 +459,7 @@ export function App() {
       setCreateStep("workshop");
       void drawWorkshop(next);
     } catch (err) {
+      setProblem(err instanceof GenerationProblem ? err : null);
       setGenError(err instanceof Error ? err.message : "Не получилось создать игру. Попробуй ещё раз.");
     } finally {
       setGenerating(false);
@@ -554,6 +564,7 @@ export function App() {
 
   if (playSession) {
     const game = playSession.game;
+    if (!("kind" in game) && game.rules) return <RulesPlayer rules={game.rules} background={import.meta.env.MODE==="lab"?undefined:game.stages[0].background} back={()=>setPlaySession(null)} />;
     const onBack = () => returnToIntro(playSession);
     const yodaTrip: SpaceRoute | undefined = playSession.trip
       ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined)
@@ -804,6 +815,8 @@ export function App() {
                     <label htmlFor="idea">Опиши игру</label>
                     <textarea
                       id="idea"
+                      aria-invalid={problem?.paths.includes("idea") || undefined}
+                      aria-describedby={genError ? "generation-error" : undefined}
                       rows={4}
                       value={ideaInput.idea}
                       placeholder="Например, кот ищет пропуск в волшебный сад…"
@@ -845,7 +858,13 @@ export function App() {
 
                     {genError && (
                       <div className="error-box" role="alert">
-                        <p>{genError}</p>
+                        <p id="generation-error">{genError}</p>
+                        {problem?.stage === "model" && problem.paths.length > 0 && (
+                          <details>
+                            <summary>Какие поля ответа модели не прошли проверку</summary>
+                            {problem.paths.map(path => <div key={path}>{path}</div>)}
+                          </details>
+                        )}
                         <button
                           type="button"
                           className="secondary-btn"
@@ -856,6 +875,7 @@ export function App() {
                       </div>
                     )}
 
+                    {import.meta.env.MODE==="lab" && <p>Тест · Пошаговая игра без рисунков и публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"

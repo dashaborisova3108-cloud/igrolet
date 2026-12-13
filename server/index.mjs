@@ -23,7 +23,7 @@ import { moderatePublication } from "./moderation.mjs";
 
 const hybrid = process.env.GENERATION_MODE === "qwen-codex";
 const workshop = hybrid ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY, {
-  planStory:qwenWorkshopPlan, publicCreation:false, manualArtReview:true, economicalArt:true,
+  planStory:qwenWorkshopPlan, rulesEnabled:process.env.IGROLET_RULES === "1", publicCreation:false, manualArtReview:true, economicalArt:true,
 }) : null;
 const creationPaths = new Set(["/api/games/generate","/api/heroes/generate","/api/backgrounds/generate","/api/items/generate"]);
 const drawHero = codexHero();

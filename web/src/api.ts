@@ -186,23 +186,35 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): { template
   return { templateId: 'walk-v1', game: base };
 }
 
+export class GenerationProblem extends Error {
+  stage?: string;
+  paths: string[];
+  constructor(message: string, detail: { stage?: string; fields?: {path:string}[] }) {
+    super(message);
+    this.stage = detail.stage;
+    this.paths = (detail.fields ?? []).map(field => field.path);
+  }
+}
+
 export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
-    const invite = workshopInvite();
+    const invite = import.meta.env.MODE === "lab" ? "" : workshopInvite();
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
         body: JSON.stringify(req),
-        signal: AbortSignal.timeout(75_000),
+        signal: AbortSignal.timeout(import.meta.env.MODE === "lab" ? 220_000 : 75_000),
       });
     } catch {
       throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
     }
     if (!res.ok) {
-      const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
-      throw new Error(errBody.error?.message || mockError.error.message);
+      const errBody = (await res.json().catch(() => mockError)) as GenerateGameError & {
+        error?: {stage?:string; fields?:{path:string}[]}
+      };
+      throw new GenerationProblem(errBody.error?.message || mockError.error.message,errBody.error ?? {});
     }
     if (res.status === 202) {
       const {jobId} = await res.json();

@@ -1,3 +1,5 @@
+import { related } from "../shared/intent.ts";
+import { isIntent } from "../shared/rules.ts";
 import { randomBytes, createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { databaseRequest } from "./supabase.mjs";
@@ -112,6 +114,7 @@ function walkMechanics(game) {
   const copy = structuredClone(game);
 
   delete copy.cover;
+  delete copy.rules; // validated by validateWalkGame
   delete copy.artStyleId;
   delete copy.artBrief;
 
@@ -239,6 +242,8 @@ export function validateDraftInput(body) {
     }
 
     validation = validateWalkGame(game);
+    if (validation.ok && game.rules && isIntent(game.rules) && !related(idea,game.rules))
+      invalid("Целевое действие не совпадает с идеей.");
   } else {
     validation = validateSpaceGame(game);
   }
