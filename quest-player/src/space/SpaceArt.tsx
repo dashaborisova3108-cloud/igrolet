@@ -33,6 +33,7 @@ export type SpaceDraftGame = {
   }>;
   cover?: SpaceCover;
 };
+import miraPosterIdle from './mira-poster-idle.webp';
 import mira from './mira.png';
 import props from './props.png';
 import launch from './launch.png';
@@ -51,8 +52,8 @@ export const spaceCard = {
 };
 
 export const yoCard = {
-  id: 'yo-space', title: 'Йода и потерянная звёздочка', themeId: 'space',
-  idea: 'Открой шлюз, выйди на орбиту и найди звёздочку на Луне.',
+  id: 'yo-space', title: 'Йода и тайна Энцелада', themeId: 'space',
+  idea: 'Открой шлюз и найди звёздочку среди ледяных гейзеров Энцелада',
   authorNickname: 'Игролёт', heroName: 'Йода', game: spaceGame,
 };
 
@@ -132,9 +133,8 @@ export function PowerCell() {
 }
 
 export function SpaceThumb({ yo = false }: { yo?: boolean }) {
-  if (yo) return <div className="forest-art space-thumb yo-thumb" aria-hidden="true"><YoPose/></div>;
-  return <div className="forest-art space-thumb" aria-hidden="true">
-    <Pose index={1}/><Prop id="diamond"/><Prop id="rocket"/>
+  return <div className={`space-thumb ${yo ? 'yo-thumb' : 'mira-thumb'}`} aria-hidden="true">
+    {yo ? <YoPose/> : <img src={miraPosterIdle} alt="" draggable={false}/>}
   </div>;
 }
 
@@ -186,7 +186,7 @@ export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip, game, titl
     {!yo && !hasCustomCover && <div className="space-poster"><Mira s={startSpace()} bottom="0%" name={game?.hero?.name}/><Prop id="star"/></div>}
     <div className="space-intro-copy">
       <h1 id="space-title">
-        {trip ? <>Йода <em>{trip.destination}</em></>
+        {yo && (!trip || title === yoCard.title) ? yoCard.title : trip ? <>Йода <em>{trip.destination}</em></>
           : showBuiltInTitle ? <>{yo ? 'Йода' : 'Мира'} и потерянная <em>звёздочка</em></>
           : customTitle}
       </h1>
