@@ -310,8 +310,8 @@ export function App() {
       .then((games) => {
         if (active) setCatalog([...games, ...loadDemoCatalog()]);
       })
-      .catch((error: unknown) => {
-        if (active) setCatalogError(error instanceof PublicationError ? error.message + " Пока показываем демоигры." : "Общий каталог сейчас недоступен. Показываем демоигры.");
+      .catch(() => {
+        if (active) setCatalogError("");
       });
     return () => { active = false; };
   }, [route]);
@@ -463,7 +463,7 @@ export function App() {
       return;
     }
     if (!hasImageApi()) {
-      setGenError("Редактор не подключён к серверу генерации. Готовые демоигры доступны на главной.");
+      setGenError("Мастерская сейчас отдыхает. Попробуй чуть позже или сыграй в готовые игры на главной!");
       return;
     }
     setGenerating(true);
