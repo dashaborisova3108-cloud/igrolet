@@ -7,29 +7,29 @@
   --line: #e5e7eb;
   --line-depth: #d1d5db;
 
-  /* Duolingo signature accents */
-  --duo-green: #58cc02;
-  --duo-green-hover: #61e002;
-  --duo-green-lip: #46a302;
-  --duo-green-soft: #e9f9d8;
-  --duo-blue: #1cb0f6;
-  --duo-blue-lip: #1899d6;
-  --duo-blue-soft: #ddf4ff;
-  --duo-blue-ink: #0e76a8;
-  --duo-gold: #ffc800;
-  --duo-gold-lip: #e5a400;
-  --duo-orange: #ff9600;
-  --duo-orange-lip: #d97706;
-  --duo-red: #ff4b4b;
+  /* Igrolet original accents (Starry Indigo + Sun Gold — zero Duolingo green) */
+  --duo-green: #ffc928;
+  --duo-green-hover: #ffd34d;
+  --duo-green-lip: #d99300;
+  --duo-green-soft: #fff7d6;
+  --duo-blue: #525ce5;
+  --duo-blue-lip: #3c45c4;
+  --duo-blue-soft: #eef0ff;
+  --duo-blue-ink: #373ea8;
+  --duo-gold: #ffc928;
+  --duo-gold-lip: #d99300;
+  --duo-orange: #ff8a2b;
+  --duo-orange-lip: #d66814;
+  --duo-red: #ef4444;
 
   /* Mapped legacy tokens for seamless compatibility */
-  --lime: var(--duo-green);
-  --lime-edge: var(--duo-green-lip);
+  --lime: var(--duo-gold);
+  --lime-edge: var(--duo-gold-lip);
   --blue: var(--duo-blue-soft);
-  --blue-edge: #9adbfb;
+  --blue-edge: #c7ceff;
   --blue-ink: var(--duo-blue-ink);
-  --moss: var(--duo-green);
-  --moss-edge: var(--duo-green-lip);
+  --moss: var(--duo-blue);
+  --moss-edge: var(--duo-blue-lip);
 
   min-height: 100dvh;
   color: var(--ink);
@@ -62,11 +62,11 @@
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: linear-gradient(180deg, #66db0e, #48b300);
-  color: #ffffff;
+  background: linear-gradient(155deg, #4b52a8, #272d5c);
+  color: #ffd447;
   font-size: 21px;
   transform: none;
-  box-shadow: 0 3px 0 var(--duo-green-lip);
+  box-shadow: 0 3px 0 #1c2146;
 }
 .storybook-shell .desktop-nav {
   gap: 6px;
@@ -138,7 +138,7 @@
 .storybook-shell .step-pill.active {
   background: var(--duo-blue-soft);
   color: var(--duo-blue-ink);
-  border: 1.5px solid #84d8ff;
+  border: 1.5px solid #c7ceff;
 }
 
 /* Mascot Avatar Badge — vibrant emerald squircle with crisp Apple white ring */
@@ -182,7 +182,7 @@
   letter-spacing: -0.04em;
   text-shadow: 0 3px 14px rgba(10, 26, 20, 0.36);
 }
-.storybook-hero h1 em { color: #d8ff72; }
+.storybook-hero h1 em { color: #ffe066; }
 .storybook-hero .orbit { display: none; }
 .storybook-hero .space-art { inset: auto 4% 5% auto; width: 42%; height: 84%; z-index: 1; }
 .storybook-hero .fox-size-hero { width: clamp(130px, 24vw, 232px); height: auto; aspect-ratio: 1; }
@@ -225,20 +225,20 @@
 .storybook-shell .try-button,
 .storybook-shell .publish-btn,
 .storybook-shell .accept-btn {
-  background: var(--duo-green);
-  color: #ffffff;
+  background: linear-gradient(180deg, #ffd447, #ffbe1a);
+  color: #241b05;
   border: none;
   border-radius: 18px;
-  box-shadow: 0 4px 0 var(--duo-green-lip);
+  box-shadow: 0 4px 0 var(--duo-gold-lip);
   font-weight: 900;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.14s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.14s ease;
 }
 .storybook-shell .create-action:hover,
 .storybook-shell .generate-button:hover,
 .storybook-shell .try-button:hover,
 .storybook-shell .publish-btn:hover,
 .storybook-shell .accept-btn:hover {
-  background: var(--duo-green-hover);
+  filter: brightness(1.03);
 }
 .storybook-shell .create-action:active,
 .storybook-shell .generate-button:active,
@@ -246,19 +246,19 @@
 .storybook-shell .publish-btn:active,
 .storybook-shell .accept-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--duo-green-lip);
+  box-shadow: 0 1px 0 var(--duo-gold-lip);
 }
 
 .storybook-shell .catalog-action {
   background: #ffffff;
   color: var(--duo-blue-ink);
-  border: 2px solid #bae6fd;
-  box-shadow: 0 4px 0 #9adbfb;
+  border: 2px solid #c7ceff;
+  box-shadow: 0 4px 0 #b4befc;
 }
-.storybook-shell .catalog-action:hover { background: #f2fbff; }
+.storybook-shell .catalog-action:hover { background: #f6f7ff; }
 .storybook-shell .catalog-action:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #9adbfb;
+  box-shadow: 0 1px 0 #b4befc;
 }
 .storybook-shell .catalog-action .action-symbol {
   background: var(--duo-blue-soft);
@@ -449,7 +449,7 @@
   background: var(--duo-blue-soft);
   border-color: var(--duo-blue);
   color: var(--duo-blue-ink);
-  box-shadow: 0 3px 0 #7cd4fd;
+  box-shadow: 0 3px 0 #a5b0fb;
 }
 
 .storybook-shell .quick-themes { flex-wrap: wrap; overflow-x: visible; }
@@ -678,16 +678,16 @@
   min-height: 38px;
   padding: 6px 14px;
   border-radius: 14px;
-  background: var(--duo-gold);
+  background: var(--duo-blue);
   border: none;
-  box-shadow: 0 3px 0 var(--duo-gold-lip);
-  color: #3b2800;
+  box-shadow: 0 3px 0 var(--duo-blue-lip);
+  color: #ffffff;
   font-size: 13px;
   font-weight: 900;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.14s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.14s ease;
 }
-.random-idea-btn:hover { background: #ffd426; }
-.random-idea-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--duo-gold-lip); }
+.random-idea-btn:hover { filter: brightness(1.06); }
+.random-idea-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--duo-blue-lip); }
 .idea-builder-row {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
@@ -722,7 +722,7 @@
 .idea-builder-chips button.active {
   background: var(--duo-blue-soft);
   border-color: var(--duo-blue);
-  box-shadow: 0 3px 0 #7cd4fd;
+  box-shadow: 0 3px 0 #a5b0fb;
   color: var(--duo-blue-ink);
 }
 @media (max-width: 480px) {
@@ -748,10 +748,10 @@
   color: #be123c;
 }
 .storybook-shell .success-box {
-  background: var(--duo-green-soft);
-  border: 2px solid #a7e86f;
+  background: #ecfdf5;
+  border: 2px solid #a7f3d0;
   border-radius: 18px;
-  color: #2c6600;
+  color: #065f46;
 }
 
 .storybook-corrections {

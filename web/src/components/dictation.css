@@ -17,16 +17,16 @@
 .dictation-button {
   min-height: 38px;
   padding: 6px 14px;
-  border: 2px solid #9adbfb;
+  border: 2px solid #c7ceff;
   border-radius: 14px;
-  background: #ddf4ff;
-  box-shadow: 0 3px 0 #9adbfb;
-  color: #0e76a8;
+  background: #eef0ff;
+  box-shadow: 0 3px 0 #b4befc;
+  color: #373ea8;
   font-size: .86rem;
   font-weight: 850;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.14s ease;
 }
-.dictation-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #9adbfb; }
+.dictation-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b4befc; }
 .dictation-button[aria-pressed="true"] {
   background: #ffe0d1;
   border-color: #ff9600;

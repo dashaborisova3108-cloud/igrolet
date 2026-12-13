@@ -762,7 +762,7 @@ export function App() {
 
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="storybook-section-head">
-              <h2>✦ Поиграй прямо сейчас</h2>
+              <h2>Мои игры</h2>
               <button
                 type="button"
                 className="storybook-section-link"

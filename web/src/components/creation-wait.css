@@ -10,7 +10,7 @@
 }
 .creation-status h2 { margin: 3px 0 4px; font-size: clamp(1.35rem, 3vw, 1.8rem); letter-spacing: -0.03em; }
 .creation-status p, .creation-game-caption p { margin: 0; }
-.creation-status .creation-kicker { color: #46a302; font-weight: 900; font-size: .85rem; }
+.creation-status .creation-kicker { color: #373ea8; font-weight: 900; font-size: .85rem; }
 
 .creation-progress-track {
   position: relative;
@@ -24,7 +24,7 @@
   position: relative;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #58cc02, #89e219, #58cc02);
+  background: linear-gradient(90deg, #525ce5, #7c85ff, #525ce5);
   background-size: 200% 100%;
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   animation: creation-shimmer 2s linear infinite;
@@ -56,14 +56,14 @@
   border: 1.5px solid #e2e8f0;
 }
 .creation-milestone.is-active {
-  background: #ddf4ff;
-  color: #0e76a8;
-  border-color: #1cb0f6;
+  background: #eef0ff;
+  color: #373ea8;
+  border-color: #a5b0fb;
 }
 .creation-milestone.is-done {
-  background: #e9f9d8;
-  color: #3d8c00;
-  border-color: #89e219;
+  background: #fff7d6;
+  color: #8a5600;
+  border-color: #ffd447;
 }
 
 .creation-garden {

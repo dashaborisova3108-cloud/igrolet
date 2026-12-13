@@ -29,7 +29,7 @@
   line-height: 1;
   font-variant-emoji: text;
 }
-.sound-gear[aria-expanded="true"], .sound-gear:hover { background: #ddf4ff; border-color: #1cb0f6; color: #0e76a8; }
+.sound-gear[aria-expanded="true"], .sound-gear:hover { background: #eef0ff; border-color: #525ce5; color: #373ea8; }
 .sound-gear:active { transform: translateY(2px); box-shadow: 0 1px 0 #e5e7eb; }
 .sound-settings-panel {
   position: absolute;
@@ -63,7 +63,7 @@
   min-height: 32px;
   margin: 0;
   padding: 0;
-  accent-color: #1cb0f6;
+  accent-color: #525ce5;
   cursor: pointer;
 }
 .sound-level { font-variant-numeric: tabular-nums; }
