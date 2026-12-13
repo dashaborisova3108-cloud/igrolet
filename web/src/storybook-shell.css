@@ -206,6 +206,11 @@
 .storybook-games { display: grid; gap: 14px; }
 @media (min-width: 720px) {
   .storybook-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .storybook-games .storybook-game-name {
+    font-size: clamp(16px, 1.85vw, 22px);
+    max-width: 54%;
+    overflow-wrap: break-word;
+  }
 }
 .storybook-feature {
   --hero-center: 66%;
@@ -318,12 +323,13 @@
   filter: drop-shadow(0 3px 4px #14233466);
 }
 .storybook-game-name {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
 }
+.storybook-shell .quick-themes { flex-wrap: wrap; overflow-x: visible; }
 .storybook-feature > .catalog-cover { position: absolute; inset: 0; }
 
 /* Segmented Mode Switch, Clickable Catalog Cards & Sticker-Album Workshop */

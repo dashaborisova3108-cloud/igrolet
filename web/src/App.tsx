@@ -357,6 +357,10 @@ export function App() {
   }, [catalog, searchQuery, selectedTheme, catalogMode]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [route, createStep]);
+
+  useEffect(() => {
     if (!nickModalOpen && !filterDrawerOpen) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
