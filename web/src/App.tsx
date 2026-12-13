@@ -95,8 +95,12 @@ export function App() {
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
   const [openHints, setOpenHints] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [genFlight, setGenFlight] = useState(false);
   const [loaderStepIdx, setLoaderStepIdx] = useState(0);
   const [genError, setGenError] = useState<string | null>(null);
+  const [isNodding, setIsNodding] = useState(false);
+  const wasIdeaEmptyRef = useRef<boolean>(draft.idea.trim().length === 0);
+  const nodTimerRef = useRef<number | null>(null);
 
   const [heroInput, setHeroInput] = useState('');
   const [heroPreview, setHeroPreview] = useState<AnyGame | null>(null);
@@ -168,14 +172,41 @@ export function App() {
   }, [catalog]);
 
   useEffect(() => {
-    if (!generating) {
-      setLoaderStepIdx(0);
+    const isEmpty = draft.idea.trim().length === 0;
+    if (isEmpty) {
+      wasIdeaEmptyRef.current = true;
       return;
     }
+    if (wasIdeaEmptyRef.current) {
+      wasIdeaEmptyRef.current = false;
+      setIsNodding(true);
+      if (nodTimerRef.current !== null) window.clearTimeout(nodTimerRef.current);
+      nodTimerRef.current = window.setTimeout(() => {
+        setIsNodding(false);
+        nodTimerRef.current = null;
+      }, 600);
+    }
+  }, [draft.idea]);
+
+  useEffect(() => () => {
+    if (nodTimerRef.current !== null) window.clearTimeout(nodTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (!generating) {
+      setLoaderStepIdx(0);
+      setGenFlight(false);
+      return;
+    }
+    setGenFlight(false);
+    const flightTimer = window.setTimeout(() => setGenFlight(true), 600);
     const timer = window.setInterval(() => {
       setLoaderStepIdx((prev) => (prev + 1) % LOADER_STEPS.length);
     }, 1500);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(flightTimer);
+      window.clearInterval(timer);
+    };
   }, [generating]);
 
   const filteredCatalog = useMemo(() => {
@@ -316,14 +347,14 @@ export function App() {
   }
 
   const mascotMood: FoxMood = generating
-    ? 'thinking'
+    ? (genFlight ? 'flight' : 'ponder')
     : genError
       ? 'retry'
       : publishNotice
         ? 'celebrate'
-        : createStep === 'idea' && ideaFocused
-          ? 'peek'
-          : 'happy';
+        : isNodding
+          ? 'head-nod'
+          : 'head-only';
 
   const mascotSpeech = genError
     ? 'Ой, звёздочка ускользнула! Твоя идея на месте — попробуем ещё раз?'
@@ -489,7 +520,7 @@ export function App() {
                   <b className="star star-one" aria-hidden="true">✦</b>
                   <b className="star star-two" aria-hidden="true">✦</b>
                   <b className="star star-three" aria-hidden="true">✧</b>
-                  <FoxMascot mood="thinking" size="hero" />
+                  <FoxMascot mood={genFlight ? 'flight' : 'ponder'} size="hero" preload={['flight']} />
                 </div>
                 <h2>Лисёнок Лёт собирает игру…</h2>
                 <p className="flight-step-text" key={loaderStepIdx}>{LOADER_STEPS[loaderStepIdx]}</p>
@@ -501,7 +532,7 @@ export function App() {
               <>
                 <div className="mascot-banner" role="status">
                   <div className="mascot-badge">
-                    <FoxMascot mood={mascotMood} size="mini" />
+                    <FoxMascot mood={mascotMood} size="mini" mirror preload={['head-nod']} />
                     {confettiKey > 0 && publishNotice && (
                       <div className="confetti-burst" key={confettiKey} aria-hidden="true">
                         {CONFETTI_STARS.map((c, idx) => (

@@ -52,11 +52,32 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 
 /* Fox Mascot Sizing & Interaction */
 .fox-mascot { display: grid; place-items: center; user-select: none; }
-.fox-mascot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.fox-size-hero { width: 214px; height: 214px; z-index: 2; }
-.fox-size-mini { width: 70px; height: 70px; }
-.fox-interactive { cursor: pointer; transition: transform 0.22s var(--spring); -webkit-tap-highlight-color: transparent; outline: none; }
+.fox-mascot img, .fox-mascot svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fox-mirror img { transform: scaleX(-1); }
+.fox-spring-retry img { transform-origin: 50% 92%; animation: fox-web-retry 2.4s ease-in-out infinite; }
+.fox-spring-celebrate img { transform-origin: 50% 92%; animation: fox-web-celebrate 0.72s var(--spring) infinite; }
+.fox-mirror.fox-spring-retry img { animation: fox-web-retry-mirror 2.4s ease-in-out infinite; }
+.fox-mirror.fox-spring-celebrate img { animation: fox-web-celebrate-mirror 0.72s var(--spring) infinite; }
+.fox-size-hero { width: 224px; height: 224px; z-index: 2; }
+.fox-size-mini { width: 100%; height: 100%; }
+.fox-interactive { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
 .fox-interactive:focus, .fox-interactive:focus-visible { outline: none; }
+@keyframes fox-web-retry {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-3.5deg) translateY(2px); }
+}
+@keyframes fox-web-retry-mirror {
+  0%, 100% { transform: scaleX(-1) rotate(0deg); }
+  50% { transform: scaleX(-1) rotate(-3.5deg) translateY(2px); }
+}
+@keyframes fox-web-celebrate {
+  0%, 100% { transform: translateY(0) scaleY(0.95); }
+  45% { transform: translateY(-7px) scaleY(1.05); }
+}
+@keyframes fox-web-celebrate-mirror {
+  0%, 100% { transform: scaleX(-1) translateY(0) scaleY(0.95); }
+  45% { transform: scaleX(-1) translateY(-7px) scaleY(1.05); }
+}
 .fox-interactive:active { transform: scale(0.94); }
 .hero-quip { animation: pop-in 0.28s var(--spring) both; }
 
@@ -75,7 +96,7 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 .flight-progress-bar { width: 46%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ba4e5, #d2f577); animation: flight-slide 1.5s ease-in-out infinite; }
 
 /* Confetti Burst & Confirmation Pulse */
-.mascot-badge { position: relative; width: 74px; height: 74px; border-radius: 22px; background: #292f56; display: grid; place-items: center; flex: none; box-shadow: 0 3px 0 #1c203e; overflow: visible; }
+.mascot-badge { position: relative; width: 88px; aspect-ratio: 384 / 304; padding: 4px; border-radius: 20px; background: #292f56; display: grid; place-items: center; flex: none; box-shadow: 0 3px 0 #1c203e; overflow: visible; }
 .confetti-burst { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
 .confetti-burst span { position: absolute; left: 50%; top: 50%; font-size: 16px; font-weight: 900; animation: confetti-pop 0.95s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .pulse-confirmed { animation: confirm-pulse 0.65s var(--spring); }
