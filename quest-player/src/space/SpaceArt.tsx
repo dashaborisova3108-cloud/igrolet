@@ -228,15 +228,6 @@ export function SpaceIntro({onPlay, onBack, onPlan, yo = false, trip, game, titl
       </p>}
       <button className="space-play" onClick={onPlay}><GamePlayIcon /> Играть</button>
       {onPlan && <button className="yo-plan" onClick={onPlan}>Задать маршрут Йоды</button>}
-      {trip?.orbit && trip.landing && <details className="yo-credits">
-        <summary>Источники фонов</summary>
-        {[trip.orbit, trip.landing].map(photo => (
-          <p key={photo.source}>
-            <a href={photo.source} target="_blank" rel="noreferrer">{photo.title}</a> — {photo.author}.{' '}
-            <a href={photo.license} target="_blank" rel="noreferrer">Лицензия</a>. Фото кадрировано.
-          </p>
-        ))}
-      </details>}
       </div>
     </div>
   </main>;
