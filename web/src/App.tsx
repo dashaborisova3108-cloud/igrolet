@@ -207,7 +207,7 @@ export function App() {
   const [catalogError, setCatalogError] = useState("");
   const [confettiKey, setConfettiKey] = useState(0);
 
-  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi ? loadDemoCatalog() : loadCatalog());
+  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi || import.meta.env.MODE === "lab" ? loadDemoCatalog() : loadCatalog());
   const [searchQuery, setSearchQuery] = useState("");
   const [catalogMode, setCatalogMode] = useState<"games" | "heroes">("games");
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
@@ -297,7 +297,7 @@ export function App() {
   }, [draft]);
 
   useEffect(() => {
-    if (!hasPublicationApi) saveCatalog(catalog);
+    if (!hasPublicationApi && import.meta.env.MODE !== "lab") saveCatalog(catalog);
   }, [catalog]);
 
   useEffect(() => {
@@ -720,6 +720,7 @@ export function App() {
               </button>
             </div>
 
+            {import.meta.env.MODE === "lab" && <p>Тест механик · В каталоге только демоигры</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="storybook-games">
               {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
@@ -1104,6 +1105,7 @@ export function App() {
               ))}
             </div>
 
+            {import.meta.env.MODE === "lab" && <p>Тест механик · В каталоге только демоигры</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="catalog-grid">
               {filteredCatalog.length === 0 ? (
