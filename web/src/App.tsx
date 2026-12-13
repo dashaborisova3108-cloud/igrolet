@@ -35,6 +35,7 @@ import {
   FoxMascot,
   type FoxMood,
 } from "./components/FoxMascot";
+import { SoundSettings } from "./components/SoundSettings";
 import { GameIntro } from "./components/GameIntro";
 import { GameOrnaments } from "./components/GameOrnaments";
 import { HeroImageEditor } from "./components/HeroImageEditor";
@@ -708,6 +709,8 @@ export function App() {
                 </span>
               </button>
             </div>
+
+            <SoundSettings />
 
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="storybook-games">

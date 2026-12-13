@@ -1,0 +1,28 @@
+.sound-settings {
+  margin: 0.6rem 0 1rem;
+  color: #291a4a;
+  font-size: 0.92rem;
+}
+.sound-settings > summary {
+  width: fit-content;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #d5c7e9;
+  border-radius: 0.85rem;
+  background: #fffaf0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.sound-settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.3rem;
+}
+.sound-settings-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+.sound-settings-options input { accent-color: #5d428c; }
