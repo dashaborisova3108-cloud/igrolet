@@ -24,7 +24,10 @@ import { createArtQueue } from "./art-queue.mjs";
 import { createCodexWorkshop } from "./codex/workshop.mjs";
 
 const codexWorkshop = process.env.GENERATION_MODE === "codex"
-  ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY) : null;
+  ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY, {
+      publicCreation: process.env.IGROLET_PUBLIC_CREATION === "true",
+    })
+  : null;
 
 const imageProvider = process.env.HERO_IMAGE_PROVIDER ?? "gemini";
 const drawHero = imageProvider === "cloudflare"

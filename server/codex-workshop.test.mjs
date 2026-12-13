@@ -118,17 +118,20 @@ test('Codex workshop repairs only a rejected asset, keeps art through correction
   };
 
   const key = 'a'.repeat(48);
-  const workshop = createCodexWorkshop(key,{turn});
-  assert.throws(() => workshop.start({idea},'wrong'), {code:'WORKSHOP_INVITE_REQUIRED'});
-  const request = workshop.start({idea},key);
-  assert.throws(() => workshop.get(request.jobId,'wrong'), {code:'WORKSHOP_INVITE_REQUIRED'});
+  const privateWorkshop = createCodexWorkshop(key,{turn});
+  assert.throws(() => privateWorkshop.start({idea},'wrong'), {code:'WORKSHOP_INVITE_REQUIRED'});
+  const workshop = createCodexWorkshop(undefined,{turn,publicCreation:true});
+  const request = workshop.start({idea});
+  assert.match(request.jobToken,/^[a-f0-9]{48}$/);
+  assert.throws(() => workshop.get(request.jobId,'wrong'), {code:'JOB_NOT_FOUND'});
   let result;
   for (let i=0;i<200;i++) {
-    result = workshop.get(request.jobId,key);
+    result = workshop.get(request.jobId,request.jobToken);
     if (result.status === 'ready' || result.status === 'failed') break;
     await delay(15);
   }
   assert.equal(result.status,'ready',result.message);
+  assert.equal(result.jobToken,undefined);
   assert.equal(reviews,2);
   assert.equal(drawCalls.length,4);
   assert.match(drawCalls[3],/Подними линию пола/);

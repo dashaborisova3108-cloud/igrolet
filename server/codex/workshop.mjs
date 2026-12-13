@@ -1,5 +1,5 @@
 
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../hero-errors.mjs';
 import { createArtQueue } from '../art-queue.mjs';
 import { createDraft } from '../drafts.mjs';
@@ -15,12 +15,13 @@ import { codexTurn } from './run.mjs';
 const hour = 60 * 60_000;
 const budget = 12 * 60_000;
 
-export function createCodexWorkshop(key, { turn = codexTurn } = {}) {
-  if (!/^[a-f0-9]{48}$/.test(key ?? '')) {
+export function createCodexWorkshop(key, { turn = codexTurn, publicCreation = false } = {}) {
+  if (!publicCreation && !/^[a-f0-9]{48}$/.test(key ?? '')) {
     throw new Error('В режиме Codex нужен IGROLET_CREATE_KEY из 48 шестнадцатеричных символов.');
   }
-  const expected = Buffer.from(key);
+  const expected = Buffer.from(key ?? '');
   const jobs = new Map();
+  const pollTokens = new Map();
   const schedule = createArtQueue({ maxPending:2, maxStarts:8, windowMs:hour, waitMs:budget });
 
   function authorize(value) {
@@ -32,11 +33,16 @@ export function createCodexWorkshop(key, { turn = codexTurn } = {}) {
 
   function expire() {
     const oldest = Date.now() - hour;
-    for (const [id, job] of jobs) if (job.finished && job.finished < oldest) jobs.delete(id);
+    for (const [id, job] of jobs) {
+      if (job.finished && job.finished < oldest) {
+        jobs.delete(id);
+        pollTokens.delete(id);
+      }
+    }
   }
 
   function start({ idea, themeId }, invitation) {
-    authorize(invitation);
+    if (!publicCreation) authorize(invitation);
     if (themeId != null && !themes.some(theme => theme.id === themeId)) {
       throw new ApiError(400,'INVALID_THEME','Выбери доступную тему или оставь только свою идею.');
     }
@@ -47,6 +53,8 @@ export function createCodexWorkshop(key, { turn = codexTurn } = {}) {
       throw new ApiError(429,'ART_BUSY','Мастерская занята. Попробуй чуть позже.');
     }
     jobs.set(id,job);
+    const jobToken = publicCreation ? randomBytes(24).toString('hex') : undefined;
+    if (jobToken) pollTokens.set(id, Buffer.from(jobToken));
     void schedule(async () => {
       job.status = 'running';
       job.progress = 'Придумываем мир игры';
@@ -91,14 +99,21 @@ export function createCodexWorkshop(key, { turn = codexTurn } = {}) {
       delete job.progress;
       console.warn('Codex workshop job failed:', error.code || error.name);
     });
-    return { jobId:id, status:'queued' };
+    return { jobId:id, status:'queued', ...(jobToken && { jobToken }) };
   }
 
   function get(id, invitation) {
-    authorize(invitation);
+    if (!publicCreation) authorize(invitation);
     expire();
     const job = jobs.get(id);
     if (!job) throw new ApiError(404,'JOB_NOT_FOUND','Заявка не найдена.');
+    if (publicCreation) {
+      const token = pollTokens.get(id);
+      const given = Buffer.from(typeof invitation === 'string' ? invitation : '');
+      if (!token || given.length !== token.length || !timingSafeEqual(token,given)) {
+        throw new ApiError(404,'JOB_NOT_FOUND','Заявка не найдена.');
+      }
+    }
     const {finished,...data} = job;
     return data;
   }

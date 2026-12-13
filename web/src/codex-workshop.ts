@@ -25,13 +25,13 @@ export function workshopInvite() {
   return sessionStorage.getItem(inviteKey);
 }
 
-export async function awaitWorkshop(base:string, id:unknown, invite:string | null, onProgress:(text:string)=>void):Promise<GeneratedWorkshop> {
-  if (typeof id !== 'string' || !uuid.test(id) || !invite) throw new Error('Сервер не подтвердил заявку.');
+export async function awaitWorkshop(base:string, id:unknown, access:string | null, onProgress:(text:string)=>void):Promise<GeneratedWorkshop> {
+  if (typeof id !== 'string' || !uuid.test(id) || !access) throw new Error('Сервер не подтвердил заявку.');
   const deadline = Date.now() + 25 * 60_000;
   let missed = 0;
   while (Date.now() < deadline) {
     const response = await fetch(base + '/api/jobs/' + id, {
-      headers:{'X-Igrolet-Create':invite}, cache:'no-store', signal:AbortSignal.timeout(10_000),
+      headers:{'X-Igrolet-Create':access}, cache:'no-store', signal:AbortSignal.timeout(10_000),
     }).catch(() => null);
     if (!response || response.status >= 500) {
       if (++missed >= 6) throw new Error('Связь с мастерской прервалась.');

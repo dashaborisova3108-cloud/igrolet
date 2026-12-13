@@ -181,8 +181,9 @@ export async function generateGame(req: GenerateGameRequest, onProgress:(text:st
       throw new Error(errBody.error?.message || mockError.error.message);
     }
     if (res.status === 202) {
-      const {jobId} = await res.json();
-      return awaitWorkshop(API_BASE,jobId,invite,onProgress);
+      const {jobId,jobToken} = await res.json();
+      const access = typeof jobToken === 'string' && /^[a-f0-9]{48}$/.test(jobToken) ? jobToken : invite;
+      return awaitWorkshop(API_BASE,jobId,access,onProgress);
     }
     const data = (await res.json()) as GenerateGameSuccess;
     return {game:data.game};
