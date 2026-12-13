@@ -1,10 +1,25 @@
 /* The same transparent sprite sheets are used by the cover, card and player. */
-.space-thumb { background: url('./launch.png') center / cover; }
-.space-thumb svg { position:absolute; bottom:20%; width:45%; left:4%; }
-.space-thumb svg:nth-child(2) { width:10%; left:48%; bottom:39%; filter:drop-shadow(0 0 5px white); }
-.space-thumb svg:last-child { width:30%; left:65%; }
-.catalog-card-media .space-thumb { width:100%; height:100%; border-radius:0; }
-.catalog-card-media .space-thumb svg { max-height:72%; }
+.space-thumb {
+  position: absolute;
+  inset: 0;
+  background: #202342 center / cover no-repeat;
+  pointer-events: none;
+}
+.mira-thumb { background-image: url('./mira-cabin-wide.webp'); }
+.space-thumb > :is(img, svg) {
+  position: absolute;
+  bottom: 3%;
+  left: var(--hero-center, 55%);
+  transform: translateX(-50%);
+  height: 94%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #0f102966);
+}
+.space-thumb > svg { aspect-ratio: 1; }
+.draft-space-cover { position: relative; height: 150px; }
+
 .quest-card + .quest-card { margin-top:16px; }
 body:has(.space-intro) { padding:0; }
 .space-intro {
@@ -190,7 +205,7 @@ body:has(.space-intro) { padding:0; }
   .yo-intro .yo-credits:not([open]) { margin-top:.4rem; }
 }
 .yo-thumb { background-image:url('./yo-deck.webp'); }
-.yo-thumb svg:last-child { left:12%; bottom:13%; width:52%; }
+
 .yo-game .phase-meadow .space-sky,.yo-game .phase-launch .space-sky {
   background:url('./yo-deck.webp') center / 100% 100%;
 }

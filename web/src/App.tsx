@@ -1,3 +1,5 @@
+import routeExample from '../../shared/space/yoda-route-example.json';
+import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
 import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
 import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
 import { spaceGame } from '../../shared/space/space-game';
@@ -79,6 +81,18 @@ const fireflyDemo: PlaySession = {
 };
 
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
+
+function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
+  const cover = 'cover' in game ? game.cover?.image : undefined;
+  if (cover) return <img className="catalog-cover" src={cover} alt="" loading="lazy" />;
+  if ('kind' in game) return <SpaceThumb yo={id === yoCard.id || game.kind === 'yoda-route'} />;
+  const scene = game.stages[0]?.background;
+  if (!scene) return <div className="catalog-cover-fallback"><ForestThumb /></div>;
+  return <span className="published-cover" aria-hidden="true">
+    <img className="catalog-cover" src={scene} alt="" loading="lazy" />
+    {game.hero.portrait && <img className="published-cover-hero" src={game.hero.portrait} alt="" />}
+  </span>;
+}
 
 export function App() {
   const [route, setRoute] = useState<Route>('home');
@@ -211,7 +225,7 @@ export function App() {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [spaceCard, ...catalog].filter((item) => {
+    return [spaceCard, yoCard, ...catalog].filter((item) => {
       if (selectedTheme && item.themeId !== selectedTheme) return false;
       if (!q) return true;
       return (
@@ -370,7 +384,8 @@ export function App() {
     const game = playSession.game;
     const onBack = () => returnToIntro(playSession);
     const yodaTrip: SpaceRoute | undefined = playSession.trip
-      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined);
+      ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined)
+      ?? (playSession.identity === yoCard.id && validDemoRoute(routeExample.game) ? routeExample.game : undefined);
     const yo = Boolean(yodaTrip) || playSession.identity === yoCard.id;
     const onPlan = yo ? () => {
       closeYodaEntry();
@@ -405,7 +420,7 @@ export function App() {
   if (showYodaForm) return <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />;
 
   return (
-    <>
+    <div className="storybook-shell">
       <header className="topbar">
         <button type="button" className="brand" onClick={() => setRoute('home')}>
           <span className="brand-icon" aria-hidden="true">✦</span>
@@ -430,7 +445,8 @@ export function App() {
       <main id="app" tabIndex={-1}>
         {route === 'home' && (
           <div className="screen-fade" key="screen-home">
-            <section className="hero">
+            <section className="hero storybook-hero">
+              <span className="storybook-rainbow" aria-hidden="true" />
               <div className="hero-copy">
                 <span className="hero-label"><b aria-hidden="true">✦</b> Мастерская игр</span>
                 <h1>Какую игру<br /><em>придумаем?</em></h1>
@@ -459,42 +475,20 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card featured-card">
-              <SpaceThumb />
-              <div className="quest-details">
-                <span className="category"><i />Космическое приключение</span>
-                <h2>{spaceCard.title}</h2>
-                <p>{spaceCard.idea}</p>
-              </div>
-              <button type="button" className="round-play" aria-label={`Запустить «${spaceCard.title}»`}
-                onClick={() => setPlaySession(spaceCard)}>▶</button>
-            </article>
-            <article className="quest-card featured-card">
-              <SpaceThumb yo />
-              <div className="quest-details">
-                <span className="category"><i />Космическое приключение</span>
-                <h2>{yoCard.title}</h2>
-                <p>{yoCard.idea}</p>
-              </div>
-              <button type="button" className="round-play" aria-label="Открыть игру Йоды"
-                onClick={() => setPlaySession({ ...yoCard, identity: yoCard.id })}>▶</button>
-            </article>
-            <article className="quest-card featured-card">
-              <ForestThumb />
-              <div className="quest-details">
-                <span className="category"><i />Пробный квест</span>
-                <h2>Тропа светлячка</h2>
-                <p>Помоги мишке добраться до домика за озером.</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession(fireflyDemo)}
-              >
-                ▶
-              </button>
-            </article>
+            <div className="storybook-games">
+              {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
+                { ...fireflyDemo, id: 'firefly' }, spaceCard, yoCard].map(card => (
+                <button type="button" className="storybook-feature" key={card.id}
+                  aria-label={`Запустить «${card.title}»`}
+                  onClick={() => setPlaySession({ ...card, identity: card.id })}>
+                  {card.id === 'firefly' ? (
+                    <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
+                  ) : <CardArt game={card.game} id={card.id} />}
+                  <span className="storybook-game-name">{card.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -802,8 +796,6 @@ export function App() {
                 filteredCatalog.map((item, idx) => {
                   const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
                   const themeIcon = item.themeId ? THEME_ICONS[item.themeId] ?? '✦' : '✦';
-                  const cover = ('cover' in item.game ? item.game.cover?.image : undefined)
-                    ?? ('kind' in item.game ? null : item.game.stages[0]?.background);
                   return (
                     <article
                       className="catalog-card stagger-item"
@@ -811,13 +803,7 @@ export function App() {
                       key={item.id}
                     >
                       <div className="catalog-card-media">
-                        {cover ? (
-                          <img className="catalog-cover" src={cover} alt="" loading="lazy" />
-                        ) : 'kind' in item.game ? (
-                          <SpaceThumb />
-                        ) : (
-                          <div className="catalog-cover-fallback"><ForestThumb /></div>
-                        )}
+                        <CardArt game={item.game} id={item.id} />
                         <span className="theme-badge">{themeIcon} {themeLabel}</span>
                       </div>
                       <div className="catalog-card-body">
@@ -926,6 +912,6 @@ export function App() {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }
