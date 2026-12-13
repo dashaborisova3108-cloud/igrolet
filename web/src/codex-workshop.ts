@@ -29,10 +29,21 @@ export async function awaitWorkshop(base:string, id:unknown, access:string | nul
   if (typeof id !== 'string' || !uuid.test(id) || !access) throw new Error('Сервер не подтвердил заявку.');
   const deadline = Date.now() + 25 * 60_000;
   let missed = 0;
+  let jobPath = '/api/workshop/jobs/';
+  const readJob = (path: string) => fetch(base + path + id, {
+    headers:{'X-Igrolet-Create':access}, cache:'no-store', signal:AbortSignal.timeout(10_000),
+  }).catch(() => null);
   while (Date.now() < deadline) {
-    const response = await fetch(base + '/api/workshop/jobs/' + id, {
-      headers:{'X-Igrolet-Create':access}, cache:'no-store', signal:AbortSignal.timeout(10_000),
-    }).catch(() => null);
+    let response = await readJob(jobPath);
+    // Only the local development UI supports older workshop servers.
+    // Retry just the status GET, never the generation POST.
+    if (import.meta.env.DEV && jobPath === '/api/workshop/jobs/' && response?.status === 404) {
+      const problem = await response.clone().json().catch(() => null);
+      if (problem?.error?.code === 'NOT_FOUND') {
+        jobPath = '/api/jobs/';
+        response = await readJob(jobPath);
+      }
+    }
     if (!response || response.status >= 500) {
       if (++missed >= 6) throw new Error('Связь с мастерской прервалась.');
       onProgress('Восстанавливаем связь с мастерской');
