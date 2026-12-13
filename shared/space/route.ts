@@ -31,9 +31,10 @@ export function routeTerrain(route?: SpaceRoute): Terrain {
 }
 
 export function routeGaps(terrain: Terrain, destination = 'Лунная долина'): readonly (readonly [number, number])[] {
+  // The lunar panorama already contains two painted recesses at these exact spans.
+  if (terrain === 'rock') return [[280, 367], [561, 665]];
   const shift = [...destination].reduce((sum, char) => sum + char.codePointAt(0)!, 0) % 25 - 12;
-  const spans: Record<Terrain, readonly (readonly [number, number])[]> = {
-    rock: [[280, 367], [561, 665]],
+  const spans: Record<Exclude<Terrain, 'rock'>, readonly (readonly [number, number])[]> = {
     ice: [[320, 392], [601, 690]],
     sand: [[281, 386], [505, 587]],
     metal: [[268, 361], [572, 650]],
