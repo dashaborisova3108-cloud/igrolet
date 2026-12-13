@@ -84,30 +84,29 @@ export function prove(
   if (
     !keys(r, ["mode", "title", "ending", "actions"]) ||
     !["transform", "collect", "reach"].includes(r.mode) ||
-    !phrase(r.title) ||
-    !sentence(r.ending) ||
     !Array.isArray(r.actions) ||
     r.actions.length < 1 ||
-    r.actions.length > 5 ||
-    r.actions.some(
-      (a) =>
-        !keys(a, ["label", "result", "count"]) ||
-        !phrase(a.label) ||
-        !sentence(a.result) ||
-        !Number.isInteger(a.count) ||
-        a.count < 1 ||
-        a.count > 10 ||
-        stems(a.label).length < 2,
-    ) ||
-    r.actions
-      .slice(0, -1)
-      .some((a) =>
-        /^(заверш|побед|законч|готово|финиш|проверить победу)/iu.test(a.label),
-      ) ||
-    new Set(r.actions.map((a) => stems(a.label).join(" "))).size !==
-      r.actions.length
+    r.actions.length > 5
   )
     return reject("intent_shape");
+  if (!phrase(r.title)) return reject("intent_shape:title");
+  if (!sentence(r.ending)) return reject("intent_shape:ending");
+  const labels = new Set<string>();
+  for (const [i, a] of r.actions.entries()) {
+    const path = "intent_shape:actions[" + i + "]";
+    if (!keys(a, ["label", "result", "count"])) return reject(path);
+    if (!phrase(a.label) || stems(a.label).length < 2)
+      return reject(path + ".label");
+    if (!sentence(a.result)) return reject(path + ".result");
+    if (!Number.isInteger(a.count) || a.count < 1 || a.count > 10)
+      return reject(path + ".count");
+    if (i < r.actions.length - 1 &&
+        /^(заверш|побед|законч|готово|финиш|проверить победу)/iu.test(a.label))
+      return reject(path + ".premature_finish");
+    const label = stems(a.label).join(" ");
+    if (labels.has(label)) return reject(path + ".duplicate");
+    labels.add(label);
+  }
   const last = r.actions.at(-1)!;
   const verb = stems(last.label)[0]!;
   if (

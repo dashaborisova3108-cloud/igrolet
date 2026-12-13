@@ -132,3 +132,31 @@ test("a material quantity must not turn assembly into collection", async () => {
   const wrong={...build,mode:"collect",actions:[{...build.actions[0],label:"Собрать кирпичи"}]};
   await assert.rejects(planRules(text,{...mock,request:async()=>respond(wrong)}),{code:"RULES_INVALID"});
 });
+
+test("separate finish becomes a mandatory command before validation", async () => {
+  const [take, finish] = build.actions;
+  const r = await planRules(idea, {
+    ...mock,
+    request: async () => respond({ ...build, actions: [take], finish }),
+  });
+  assert.deepEqual(r, build);
+  const ready = play(r, Array(take.count).fill(0));
+  assert.equal(won(r, ready), false);
+  assert.ok(won(r, step(r, ready, 1)));
+});
+
+test("shape diagnostics identify the field without logging generated text", () => {
+  const [take, finish] = build.actions;
+  for (const [actions, expected] of [
+    [[{ ...take, result: "Оборванный тек" }, finish], "actions[0].result"],
+    [[take, take, finish], "actions[1].duplicate"],
+    [[take, { ...finish, count: 0 }], "actions[1].count"],
+  ]) {
+    let code;
+    assert.equal(solution({ ...build, actions }, reason => {
+      code = reason;
+      return null;
+    }), null);
+    assert.equal(code, "intent_shape:" + expected);
+  }
+});
