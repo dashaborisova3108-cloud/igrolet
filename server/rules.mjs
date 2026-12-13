@@ -144,6 +144,59 @@ async function review(rules, idea, moderate, ask) {
   return next;
 }
 
+// For clear requests the player owns the win condition. Ask for the
+// variable parts only, so the model cannot replace cooking with collection.
+function taskPlan(idea) {
+  const match = idea.match(/(?:^|\s)(готовит|приготовить|готовлю|печ[её]т|испечь|варит|сварить|жарит|пожарить)\s+([а-яё][а-яё -]{1,34})[.!?]?$/iu);
+  if (!match || idea.length > 65) return null;
+  const verb = match[1].toLowerCase();
+  const target = match[2].trim();
+  const action = /печ/.test(verb) ? "Испечь" : /вар/.test(verb) ? "Сварить" :
+    /жар/.test(verb) ? "Пожарить" : "Приготовить";
+  const products = [
+    ["муку","воду","молоко","хлеб","картофель","рис","овсянку","творог","яблоки","банан","капусту","тесто","макароны","огурцы","ягоды","шоколад","сливки"],
+    ["яйца","масло","молоко","морковь","помидоры","сыр","яблоко","ягоды","сахар","грибы","курицу","рыбу","клубнику","лук","орехи","банан","огурец"],
+    ["мёд","сахар","корицу","ваниль","шоколад","соль","зелень","перец","сыр","джем","масло","лимон","изюм","сливки","укроп","имбирь"],
+  ];
+  const baking = /печ|пирог|торт|пирож|пряник|булоч|кекс|блин|вафл|пончик|плюшк|оладь/iu.test(verb + " " + target);
+  const soup = /суп|борщ|бульон|щи$|уху$/iu.test(target);
+  if (baking) {
+    products[0] = ["муку","тесто"];
+    products[1] = ["яйца","масло","молоко","сахар","творог"];
+    products[2] = ["мёд","имбирь","корицу","ваниль","шоколад","джем","изюм"];
+  } else if (/бургер|бутерброд|сэндвич|сандвич/iu.test(target)) {
+    products[0] = ["булочку","хлеб"];
+    products[1] = ["котлету","курицу","рыбу","сыр"];
+    products[2] = ["помидор","салат","огурец"];
+  } else if (soup) {
+    products[0] = ["воду","бульон"];
+    products[1] = ["картофель","морковь","грибы","курицу","рыбу","капусту","свёклу"];
+    products[2] = ["укроп","соль","лук","зелень"];
+  }
+  const choices = products.map(group => group.filter(p => p !== target.toLowerCase()));
+  const pick = i => ({ type: "string", enum: choices[i] });
+  return {
+    instructions: "Ты повар. Назови основу блюда, второй ингредиент и добавку для вкуса. Для выпечки основа — мука. Для супа — вода. Назови три разных продукта в винительном падеже. Только названия, без глаголов.",
+    schema: object({ first: pick(0), second: pick(1), third: pick(2) }),
+    compile(data) {
+      const items = [data.first, data.second, data.third];
+      if (Object.keys(data).length !== 3 || !items.every((item,i) => choices[i].includes(item))) return null;
+      const title = idea[0].toUpperCase() + idea.slice(1).replace(/[.!?]$/, "");
+      const ending = "Получилось " + action.toLowerCase() + " " + target + "!";
+      return {
+        mode: "transform", title, ending,
+        actions: [
+          ...items.map(item => ({
+            label: "Добавить " + item,
+            result: "Добавили " + item + ".", count: 1,
+          })),
+          { label: action + " " + target, result: ending, count: 1 },
+        ],
+      };
+    },
+  };
+}
+
 // Constrain clear requests only. Keep the public Intent format unchanged.
 function generationPlan(idea) {
   const travel = /(?:^|\s)(?:плыв[её]т|летит|ид[её]т|едет|бежит|добирается|дойти|долететь|доплыть|добраться)\s+(?:к|до|в|на)\s/iu.test(idea);
@@ -220,7 +273,8 @@ export async function planRules(
       );
     return res.json().catch(() => null);
   }
-  const { schema, instructions, assemble } = generationPlan(idea);
+  const task = taskPlan(idea);
+  const { schema, instructions, assemble } = task ?? generationPlan(idea);
   let reason = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     const messages = [
@@ -246,6 +300,10 @@ export async function planRules(
           typeof value === "string" ? value.replace(/ {2,}/g, " ") : value,
         );
       } catch {}
+    }
+    if (task && candidate && !candidate.mode) {
+      candidate = task.compile(candidate);
+      if (!candidate) reason = "invalid_ingredients";
     }
     if (assemble && candidate?.mode === "transform" && Array.isArray(candidate.actions) && Object.hasOwn(candidate, "finish")) {
       const { finish, ...rest } = candidate;

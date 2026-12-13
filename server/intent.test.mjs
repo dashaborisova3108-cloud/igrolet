@@ -160,3 +160,16 @@ test("shape diagnostics identify the field without logging generated text", () =
     assert.equal(code, "intent_shape:" + expected);
   }
 });
+
+test("cooking uses the requested dish and only wins after the final action", async () => {
+  const idea = "мишка готовит пряники";
+  const request = async () => respond({ first: "муку", second: "сахар", third: "мёд" });
+  const r = await planRules(idea, { ...mock, request });
+  assert.equal(r.actions.at(-1).label, "Приготовить пряники");
+  const ready = play(r, [2,0,1]);
+  assert.equal(won(r,ready),false);
+  assert.equal(step(r,play(r,[0,1]),3),null);
+  assert.ok(won(r,step(r,ready,3)));
+  await assert.rejects(planRules(idea, { ...mock, request: async () =>
+    respond({first:"пряники",second:"сахар",third:"мёд"}) }), {code:"RULES_INVALID"});
+});

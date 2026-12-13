@@ -826,7 +826,7 @@ export function App() {
                       onChange={(e) => updateIdea(e.target.value, null)}
                     />
 
-                    <p>Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя.</p>
+                    <p>{import.meta.env.MODE === "lab" ? "Напиши, кто герой и что он хочет сделать. Лёт подберёт действия и цель игры." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
 
                     <button
                       type="button"
@@ -876,7 +876,7 @@ export function App() {
                       </div>
                     )}
 
-                    {import.meta.env.MODE==="lab" && <p>Тест · Пошаговая игра без рисунков и публикации</p>}
+                    {import.meta.env.MODE==="lab" && <p>Тест · Игра откроется сразу, без публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"
