@@ -276,6 +276,14 @@
   font-weight: 800;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.14s ease;
 }
+.storybook-shell .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.storybook-shell .subpage-bar .back { margin-bottom: 0; }
 .storybook-shell .secondary-btn:hover,
 .storybook-shell .back:hover,
 .storybook-shell .filter-toggle:hover { background: #f8fafc; }
