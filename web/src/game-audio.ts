@@ -32,7 +32,8 @@ function startMusic() {
 }
 
 function syncMusic() {
-  if (document.hidden || !preferences.music) track?.pause();
+  // Keep an already playing track when another tab takes focus.
+  if (!preferences.music) track?.pause();
   else startMusic();
 }
 
