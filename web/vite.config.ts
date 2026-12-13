@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 const apiPort = process.env.IGROLET_API_PORT || '3001';
 if (!/^\d{1,5}$/.test(apiPort) || Number(apiPort) < 1 || Number(apiPort) > 65535) throw new Error('Invalid IGROLET_API_PORT');
 
-export default defineConfig({
+export default defineConfig(({mode}) => ({
   // The player is imported from a sibling project with its own node_modules.
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {
@@ -12,7 +12,8 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: `http://127.0.0.1:${apiPort}`,
+        target: `http://127.0.0.1:${mode === 'lab' ? '3917' : apiPort}`,
+        timeout: mode === "lab" ? 230000 : undefined,
         changeOrigin: true,
         headers: {
           Origin: 'http://localhost:5173'
@@ -20,4 +21,4 @@ export default defineConfig({
       }
     }
   }
-});
+}));

@@ -1,3 +1,5 @@
+import { samples, recovery, mock } from './lab-fixtures.mjs';
+import { planRules } from "./rules.mjs";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -6,9 +8,11 @@ import http from "node:http";
 import { test } from "node:test";
 import { encode } from "./hero-png.mjs";
 
-test("publication fails closed, then a different client opens a saved snapshot and its art", async () => {
+for (const rules of [undefined,Object.values(samples)[0],await planRules(Object.keys(recovery)[0],mock)])
+test("publication fails closed and reopens with art, rules=" + (rules?.mode ?? Boolean(rules)), async () => {
   const raw = JSON.parse((await readFile(new URL("../shared/walk/walk-example.json", import.meta.url), "utf8")).replace(/^\uFEFF/, ""));
   const game = raw.game ?? raw;
+  if (rules) game.rules = rules;
   game.stages = game.stages.slice(0, 2);
   game.stages[0].challenge = "pairs";
   game.stages[1].challenge = "lights";
@@ -20,7 +24,7 @@ test("publication fails closed, then a different client opens a saved snapshot a
   const token = "a".repeat(43);
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const payload = {
-    title: "Тропинка к морю", idea: "Лисёнок ищет друзей", themeId: null,
+    title: "Тропинка к морю", idea: rules?.mode==="transform" ? Object.keys(recovery)[0] : "Лисёнок ищет друзей", themeId: null,
     authorNickname: "РыжийЛис", game,
   };
 
@@ -84,7 +88,7 @@ test("publication fails closed, then a different client opens a saved snapshot a
       throw new Error("Unplanned dependency request");
     };
 
-    await import("./index.mjs");
+    await import("./index.mjs?rules=" + (rules?.mode ?? Boolean(rules)));
     if (!server.listening) await once(server, "listening");
     const api = "http://127.0.0.1:" + server.address().port;
     const publish = (auth = token, body = payload) => realFetch(api + "/api/games/publish", {
@@ -127,6 +131,8 @@ test("publication fails closed, then a different client opens a saved snapshot a
     assert.equal(success.status, 201, JSON.stringify(result));
     assert.equal(acceptedRows.length, 1);
     const saved = result.publishedGame;
+    assert.deepEqual(saved.game.rules,rules);
+    if (rules) assert.ok(checked.has("game.rules.actions.0.result"));
     const picture = "/api/public-art/" + saved.id + "/" + digest + ".png";
     assert.equal(saved.game.hero.customSprite, picture);
     assert.equal(saved.game.stages[0].background, picture);

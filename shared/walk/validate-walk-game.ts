@@ -1,3 +1,4 @@
+import { solution } from "../rules.ts";
 import { isArtBrief } from "../art-brief.ts";
 import { verifyLake } from './lake.ts';
 import { usesLevelWalkway } from './storybook-art.ts';
@@ -168,5 +169,7 @@ function checkRoute(game: WalkGame): WalkValidation {
 export function validateWalkGame(value: unknown): WalkValidation {
   const path = structureError(value);
   if (path) return { ok: false, code: 'INVALID_WALK_GAME', path, message: `Проверь поле ${path}.` };
+  const rules = (value as WalkGame).rules;
+  if (rules !== undefined && !solution(rules)) return {ok:false, code:"NO_VERIFIED_ROUTE",path:"rules",message:"Нет короткого пути к победе."};
   return checkRoute(value as WalkGame);
 }

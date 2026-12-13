@@ -58,6 +58,7 @@ export type WalkStage = {
 };
 
 export type WalkGame = {
+  rules?: import("../rules").Rules;
   version: 1;
   artStyleId?: ArtStyleId;
   artBrief?: ArtBrief;
