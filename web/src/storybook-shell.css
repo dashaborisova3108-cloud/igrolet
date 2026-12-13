@@ -27,11 +27,106 @@
 .storybook-shell .nick-chip,
 .storybook-shell .editor,
 .storybook-shell .quest-card,
+.storybook-shell .draft-hero-card,
 .storybook-shell .catalog-card,
+.storybook-shell .empty-catalog,
 .storybook-shell .publish-card,
 .storybook-shell .mascot-bubble,
 .storybook-shell .nick-modal,
-.storybook-shell .filter-drawer { background-color: var(--paper); }
+.storybook-shell .filter-drawer,
+.storybook-shell .quick-themes button,
+.storybook-shell .drawer-themes button,
+.storybook-shell .secondary-btn { background-color: var(--paper); }
+
+.storybook-shell .mascot-badge {
+  background: linear-gradient(155deg, #276447, #163f2d);
+  border: 2px solid #e7c96f;
+  box-shadow: 0 3px 0 #113022;
+}
+.storybook-shell .prompts button {
+  background: var(--blue);
+  border-color: var(--blue-edge);
+  color: var(--blue-ink);
+  box-shadow: 0 3px 0 var(--blue-edge);
+}
+.storybook-shell .prompts button.active-prompt {
+  background: var(--moss);
+  border-color: #38521f;
+  color: #fffbea;
+  box-shadow: 0 3px 0 #38521f;
+}
+.storybook-shell .quick-themes button.active,
+.storybook-shell .drawer-themes button.active {
+  background: var(--moss);
+  border-color: #38521f;
+  color: #fffbea;
+  box-shadow: 0 3px 0 #38521f;
+}
+.storybook-shell .catalog-card-media { background: #1b4e38; }
+.storybook-shell .catalog-meta { color: var(--muted); }
+.storybook-shell .star-two { color: #ffe699; }
+.storybook-shell .star-three { color: #d8f5c4; }
+
+.storybook-shell .coral-card,
+.storybook-shell .hero-image-editor {
+  background: linear-gradient(180deg, #fff5dc, #ffebc1);
+  border: 2px solid #e8a748;
+  box-shadow: 0 4px 0 #d49335;
+}
+.storybook-shell .hero-image-editor h2,
+.storybook-shell .hero-image-editor label { color: #5b3012; }
+.storybook-shell .hero-image-editor input {
+  background: #fffdf5;
+  border-color: #d9b06a;
+}
+.storybook-shell .hero-image-editor .coral-btn {
+  background: linear-gradient(180deg, #e56c3d, #cf5428);
+  border-color: #a63d19;
+  color: #fffdf7;
+  box-shadow: 0 3px 0 #a63d19;
+}
+.storybook-shell .hero-presets { margin-bottom: 10px; }
+.storybook-shell .preset-chip {
+  background: #fffdf5;
+  border: 1.5px solid #e4b668;
+  color: #6b3b14;
+  font-weight: 750;
+}
+.storybook-shell .preset-chip:hover { background: #fff3cf; }
+.storybook-shell .hero-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.storybook-shell .hero-compare-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.storybook-shell .hero-tile {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: #fffdf5;
+  border: 1.5px solid #e7c96f;
+  margin: 0;
+}
+.storybook-shell .hero-tile img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  display: block;
+}
+.storybook-shell .hero-tile figcaption {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5b482c;
+}
 .storybook-shell .desktop-nav button[aria-current],
 .storybook-shell .step-pill.active,
 .storybook-shell .mobile-tabbar button[aria-current="page"] {
@@ -65,8 +160,17 @@
   background: url("/quest-art/workshop-rainbow.webp") right bottom / 100% 100% no-repeat;
 }
 
-.storybook-shell .action { justify-content: center; border-radius: 999px; }
-.storybook-shell .action-symbol,
+.storybook-shell .action { justify-content: center; gap: 10px; border-radius: 999px; }
+.storybook-shell .action-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  font-size: 18px;
+  flex: none;
+}
 .storybook-shell .action .arrow { display: none; }
 .storybook-shell .create-action { background: linear-gradient(#ffdf65, #ffc222); }
 .storybook-shell .catalog-action {
@@ -75,7 +179,34 @@
   border: 2px solid #332653;
   box-shadow: 0 3px 0 #dac79f;
 }
+.storybook-shell .catalog-action .action-symbol { background: #f2e4bd; }
+
+.storybook-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 2px 10px;
+}
+.storybook-section-head h2 {
+  margin: 0;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 900;
+  color: var(--ink);
+}
+.storybook-section-link {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--moss);
+}
+.storybook-section-link:hover { background: #efe4be; }
+
 .storybook-games { display: grid; gap: 14px; }
+@media (min-width: 720px) {
+  .storybook-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .storybook-feature {
   --hero-center: 66%;
   position: relative;
@@ -85,12 +216,21 @@
   align-items: center;
   justify-content: space-between;
   height: clamp(116px, 23vw, 174px);
-  padding: 0 clamp(10px, 3vw, 32px);
-  border: 3px double #ddc05b;
+  padding: 0 clamp(10px, 3vw, 26px);
+  border: 2px solid #e7c96f;
   border-radius: 24px;
   background: #163f32 url("/quest-art/firefly-cover-scene.webp") center 63% / cover no-repeat;
-  box-shadow: 0 4px 0 var(--line-depth);
+  box-shadow: inset 0 0 0 2px rgba(255, 248, 220, 0.42), 0 5px 0 var(--line-depth);
   text-align: left;
+  transition: transform 0.18s var(--spring), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.storybook-feature:hover {
+  transform: translateY(-2px);
+  border-color: #f4d672;
+  box-shadow: inset 0 0 0 2px rgba(255, 248, 220, 0.58), 0 7px 0 var(--line-depth);
+}
+.storybook-feature:hover .round-play {
+  box-shadow: 0 3px 0 #d59a16, 0 0 14px rgba(255, 222, 102, 0.75);
 }
 .storybook-game-name {
   position: relative;
@@ -185,3 +325,113 @@
   overflow: hidden;
 }
 .storybook-feature > .catalog-cover { position: absolute; inset: 0; }
+
+/* Segmented Mode Switch, Clickable Catalog Cards & Sticker-Album Workshop */
+.catalog-mode-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+  gap: 4px;
+  padding: 5px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  background: #efe2bd;
+  border: 1.5px solid var(--line);
+}
+.catalog-mode-switch button {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--muted);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.catalog-mode-switch button.active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--line-depth);
+}
+
+.storybook-shell .catalog-card-clickable {
+  cursor: pointer;
+  transition: transform 0.18s var(--spring), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.storybook-shell .catalog-card-clickable:hover {
+  transform: translateY(-3px);
+  border-color: #d9b65c;
+  box-shadow: 0 6px 0 var(--line-depth);
+}
+
+.empty-catalog-card {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 20px;
+  border-radius: 24px;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  text-align: center;
+}
+.empty-catalog-card p { margin: 0; font-weight: 750; color: var(--muted); max-width: 34ch; }
+
+.hero-portrait-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 20px;
+  background: #fff6dc;
+  border: 2px solid #e7c96f;
+  box-shadow: 0 3px 0 #d5b45a;
+  text-align: left;
+  transition: transform 0.14s var(--spring), background 0.14s ease;
+}
+.hero-portrait-btn:hover { background: #ffefc4; transform: translateY(-1px); }
+.hero-portrait-btn:active { transform: translateY(2px); }
+.hero-portrait-btn img {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  background: #fffdf5;
+  border: 1.5px solid #e6d19c;
+  object-fit: contain;
+  flex: none;
+}
+.hero-portrait-copy { display: grid; gap: 3px; }
+.hero-portrait-copy small {
+  font-size: 12px;
+  font-weight: 800;
+  color: #8c531c;
+}
+
+.workshop-art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.workshop-art-slot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: #f5ebd0;
+  border: 1.5px solid var(--line);
+  text-align: center;
+}
+.workshop-art-slot img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  display: block;
+}
+.workshop-art-slot figcaption {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}

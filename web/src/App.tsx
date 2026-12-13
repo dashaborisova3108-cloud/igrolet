@@ -63,7 +63,7 @@ const HOME_QUIPS = [
 const CONFETTI_STARS = [
   {
     sym: "✦",
-    color: "#d2f577",
+    color: "#ffc529",
     tx: "-74px",
     ty: "-58px",
     rot: "-120deg",
@@ -71,7 +71,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "★",
-    color: "#ff8d3b",
+    color: "#f28530",
     tx: "76px",
     ty: "-64px",
     rot: "140deg",
@@ -79,7 +79,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "✧",
-    color: "#dff1ff",
+    color: "#fff5cc",
     tx: "-92px",
     ty: "-12px",
     rot: "-90deg",
@@ -87,7 +87,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "✦",
-    color: "#e63776",
+    color: "#e65b7a",
     tx: "90px",
     ty: "-16px",
     rot: "110deg",
@@ -95,7 +95,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "★",
-    color: "#fff3b0",
+    color: "#ffea70",
     tx: "-42px",
     ty: "-84px",
     rot: "180deg",
@@ -103,7 +103,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "✦",
-    color: "#d2f577",
+    color: "#7bc67e",
     tx: "44px",
     ty: "-82px",
     rot: "-160deg",
@@ -111,7 +111,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "●",
-    color: "#5ba4e5",
+    color: "#e8a748",
     tx: "-62px",
     ty: "34px",
     rot: "70deg",
@@ -119,7 +119,7 @@ const CONFETTI_STARS = [
   },
   {
     sym: "●",
-    color: "#ffe5dc",
+    color: "#ffe5b8",
     tx: "64px",
     ty: "32px",
     rot: "-80deg",
@@ -148,7 +148,7 @@ type PlaySession = {
 const fireflyDemo: PlaySession = {
   game: demoWalk,
   title: "Тропа светлячка",
-  themeId: "garden",
+  themeId: "forest",
   description: "Найди ключ, зажги костёр и перейди озеро!",
 };
 
@@ -176,6 +176,7 @@ export function App() {
   const [nickModalOpen, setNickModalOpen] = useState(false);
   const [nickInput, setNickInput] = useState(() => loadNickname());
   const [nickError, setNickError] = useState("");
+  const pendingPublishAfterNick = useRef(false);
 
   const [homeQuipIndex, setHomeQuipIndex] = useState(0);
   const [ideaFocused, setIdeaFocused] = useState(false);
@@ -355,6 +356,20 @@ export function App() {
     });
   }, [catalog, searchQuery, selectedTheme, catalogMode]);
 
+  useEffect(() => {
+    if (!nickModalOpen && !filterDrawerOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (nickModalOpen) {
+        pendingPublishAfterNick.current = false;
+        setNickModalOpen(false);
+      }
+      if (filterDrawerOpen) setFilterDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [nickModalOpen, filterDrawerOpen]);
+
   function openNickModal() {
     setNickInput(nickname);
     setNickError("");
@@ -379,11 +394,30 @@ export function App() {
     saveNickname(trimmed);
     setNickModalOpen(false);
     setNickError("");
+    if (pendingPublishAfterNick.current) {
+      pendingPublishAfterNick.current = false;
+      void handlePublish(trimmed);
+    }
   }
 
   function updateIdea(idea: string, themeId: string | null) {
     setGenError(null);
     setIdeaInput({ idea, themeId });
+  }
+
+  function toggleTheme(theme: (typeof THEMES)[number]) {
+    setGenError(null);
+    setIdeaInput((prev) => {
+      if (prev.themeId === theme.id) {
+        return { ...prev, themeId: null };
+      }
+      const trimmed = prev.idea.trim();
+      const isDefaultTemplate = !trimmed || THEMES.some((item) => item.idea.trim() === trimmed);
+      return {
+        idea: isDefaultTemplate ? theme.idea : prev.idea,
+        themeId: theme.id,
+      };
+    });
   }
 
   function accessFor(candidate: DraftGame) {
@@ -501,9 +535,11 @@ export function App() {
     }
   }
 
-  async function handlePublish() {
+  async function handlePublish(nickOverride?: string) {
     if (publishing || !artworkReady) return;
-    if (!nickname) {
+    const activeNick = (typeof nickOverride === "string" ? nickOverride : nickname).trim();
+    if (!activeNick) {
+      pendingPublishAfterNick.current = true;
       openNickModal();
       return;
     }
@@ -513,7 +549,7 @@ export function App() {
     }
     try {
       await submitPublication({ title: workshopTitle, idea: draft.idea.trim(), themeId: draft.themeId,
-        authorNickname: nickname, game: workshopGame(true) }, await accessFor(draft));
+        authorNickname: activeNick, game: workshopGame(true) }, await accessFor(draft));
     } catch {
       setPublishError("Не удалось открыть серверный черновик. Игра не опубликована.");
     }
@@ -610,7 +646,13 @@ export function App() {
     );
   }
 
-  if (showYodaForm) return <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />;
+  if (showYodaForm) {
+    return (
+      <div className="storybook-shell">
+        <YodaRoutePanel initialId={yodaLink()} onReady={acceptYodaRoute} onBack={closeYodaEntry} />
+      </div>
+    );
+  }
 
   return (
     <div className="storybook-shell">
@@ -651,7 +693,7 @@ export function App() {
         <div className="topbar-tools">
           <SoundSettings />
           <button type="button" className="nick-chip" onClick={openNickModal}>
-            {nickname ? `@${nickname}` : "Войти"}
+            {nickname ? `@${nickname}` : "🐾 Твой ник"}
           </button>
         </div>
       </header>
@@ -714,6 +756,16 @@ export function App() {
             </div>
 
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
+            <div className="storybook-section-head">
+              <h2>✦ Поиграй прямо сейчас</h2>
+              <button
+                type="button"
+                className="storybook-section-link"
+                onClick={() => setRoute("catalog")}
+              >
+                Весь каталог →
+              </button>
+            </div>
             <div className="storybook-games">
               {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
                 { ...fireflyDemo, id: 'firefly' }, spaceCard, yoCard].map(card => (
@@ -813,7 +865,7 @@ export function App() {
                       placeholder="Например, кот ищет пропуск в волшебный сад…"
                       onFocus={() => setIdeaFocused(true)}
                       onBlur={() => setIdeaFocused(false)}
-                      onChange={(e) => updateIdea(e.target.value, null)}
+                      onChange={(e) => updateIdea(e.target.value, ideaInput.themeId)}
                     />
 
                     <p>Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя.</p>
@@ -836,7 +888,7 @@ export function App() {
                             type="button"
                             style={{ "--stagger": idx } as CSSProperties}
                             className={`stagger-item${ideaInput.themeId === theme.id ? " active-prompt" : ""}`}
-                            onClick={() => updateIdea(theme.idea, theme.id)}
+                            onClick={() => toggleTheme(theme)}
                           >
                             <span aria-hidden="true">
                               {THEME_ICONS[theme.id] ?? "✦"}
@@ -869,13 +921,15 @@ export function App() {
                       >
                         ✦ Создать игру
                       </button>
-                      <button
-                        type="button"
-                        className="ghost-link"
-                        onClick={() => setCreateStep("workshop")}
-                      >
-                        Открыть текущий черновик («{draft.title}») →
-                      </button>
+                      {(artworkReady || activeWorkshop?.pending || "kind" in draft.game) && (
+                        <button
+                          type="button"
+                          className="ghost-link"
+                          onClick={() => setCreateStep("workshop")}
+                        >
+                          Открыть текущий черновик («{draft.title}») →
+                        </button>
+                      )}
                     </div>
                   </section>
                 ) : "kind" in draft.game ? (
@@ -919,18 +973,23 @@ export function App() {
                           Черновик готов
                         </span>
                         <h1>{workshopTitle}</h1>
-                        <div className="hero-current">
+                        <button
+                          type="button"
+                          className="hero-portrait-btn"
+                          onClick={() => setShowHeroEdit((open) => !open)}
+                          aria-expanded={showHeroEdit}
+                        >
                           {(chosenHeroUrl || draft.game.hero.neutralFace || draft.game.hero.portrait) && (
                             <img
-                              className="hero-avatar"
                               src={chosenHeroUrl || draft.game.hero.neutralFace || draft.game.hero.portrait}
                               alt={chosenHeroUrl ? "Выбранный герой" : ""}
                             />
                           )}
-                          <span>
-                            Герой: <strong>{draft.game.hero.name}</strong>
+                          <span className="hero-portrait-copy">
+                            <span>Герой: <strong>{draft.game.hero.name}</strong></span>
+                            <small>{showHeroEdit ? "▲ Скрыть редактор" : "✏️ Нажми, чтобы изменить"}</small>
                           </span>
-                        </div>
+                        </button>
                       </div>
                       <button
                         type="button"
@@ -958,18 +1017,19 @@ export function App() {
                         <img className="draft-cover" src={secondSceneUrl} alt="Иллюстрация второй сцены" />
                         <figcaption>{draft.game.stages[1].title}</figcaption>
                       </figure>
-                      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12 }}>
+                      <div className="workshop-art-grid">
                         {([[item0Url, draft.game.stages[0].item.name], [item1Url, draft.game.stages[1].item.name],
                             [generatedPlatform, "Платформа"], [generatedExit, "Выход"], [generatedTarget, "Финальная цель"]] as const)
-                          .map(([url, name]) => <figure key={url || name} style={{ maxWidth: 96, margin: 0 }}>
-                            <img src={url} alt="" width={72} height={72} style={{ objectFit: "contain" }} />
+                          .map(([url, name]) => <figure className="workshop-art-slot" key={url || name}>
+                            <img src={url} alt="" width={72} height={72} />
                             <figcaption>{name}</figcaption>
                           </figure>)}
                       </div>
-                      {!showHeroEdit && <button type="button" className="secondary-btn" onClick={() => setShowHeroEdit(true)}>Изменить героя</button>}
+                      {!showHeroEdit && <button type="button" className="secondary-btn" onClick={() => setShowHeroEdit(true)}>✏️ Изменить героя</button>}
                     </section>
                     {showHeroEdit && <HeroImageEditor
                       key={draft.id} draft={draft} getAccess={() => accessFor(draft)} current={heroChoice}
+                      onClose={() => setShowHeroEdit(false)}
                       onChoose={(picture) => {
                         setWorkshop((old) => old?.id === draft.id
                           ? { ...old, artwork: { ...old.artwork, hero: picture } } : old);
@@ -1009,7 +1069,7 @@ export function App() {
                         </div>
                       )}
                       {!publishFields.length && !publishRetry && !publishNotice && <button
-                        type="button" className="publish-btn" disabled={publishing} onClick={handlePublish}
+                        type="button" className="publish-btn" disabled={publishing} onClick={() => void handlePublish()}
                       >
                         {publishing ? "Проверяем игру…" : "Опубликовать игру в каталог"}
                       </button>}
@@ -1037,9 +1097,9 @@ export function App() {
                 {catalogMode === "games" ? "Выбирай любую игру других авторов и проходи прямо на телефоне." : "Выбирай героя и открывай игру, в которой он появился."}
               </p>
             </section>
-            <div className="quick-themes" role="group" aria-label="Что показывать в каталоге">
-              <button type="button" aria-pressed={catalogMode === "games"} className={catalogMode === "games" ? "active" : undefined} onClick={() => setCatalogMode("games")}>Игры</button>
-              <button type="button" aria-pressed={catalogMode === "heroes"} className={catalogMode === "heroes" ? "active" : undefined} onClick={() => setCatalogMode("heroes")}>Герои</button>
+            <div className="catalog-mode-switch" role="group" aria-label="Что показывать в каталоге">
+              <button type="button" aria-pressed={catalogMode === "games"} className={catalogMode === "games" ? "active" : undefined} onClick={() => setCatalogMode("games")}>🎮 Игры</button>
+              <button type="button" aria-pressed={catalogMode === "heroes"} className={catalogMode === "heroes" ? "active" : undefined} onClick={() => setCatalogMode("heroes")}>🐾 Герои</button>
             </div>
 
             <div className="catalog-toolbar">
@@ -1091,7 +1151,41 @@ export function App() {
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="catalog-grid">
               {filteredCatalog.length === 0 ? (
-                <p className="empty-catalog">{catalogMode === "heroes" ? "Пока нет опубликованных героев по этому запросу." : "Пока нет игр по этому запросу."}</p>
+                <div className="empty-catalog-card">
+                  <div className="mascot-badge">
+                    <FoxMascot mood="retry" size="mini" />
+                  </div>
+                  <p>
+                    {catalogMode === "heroes"
+                      ? "Здесь появятся нарисованные герои, как только игроки опубликуют свои квесты!"
+                      : "Такую игру пока никто не собрал — попробуй сбросить фильтры или придумай её первым!"}
+                  </p>
+                  <div className="preview-buttons">
+                    {(selectedTheme || searchQuery || catalogMode === "heroes") && (
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => {
+                          setSelectedTheme(null);
+                          setSearchQuery("");
+                          setCatalogMode("games");
+                        }}
+                      >
+                        Показать все игры
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="accept-btn"
+                      onClick={() => {
+                        setCreateStep("idea");
+                        setRoute("create");
+                      }}
+                    >
+                      ✦ Создать игру
+                    </button>
+                  </div>
+                </div>
               ) : (
                 filteredCatalog.map((item, idx) => {
                   const themeLabel = THEMES.find((t) => t.id === item.themeId)?.badge ?? 'Своя тема';
@@ -1099,9 +1193,10 @@ export function App() {
                   const heroSprite = "kind" in item.game ? undefined : item.game.hero.customSprite;
                   return (
                     <article
-                      className="catalog-card stagger-item"
+                      className="catalog-card catalog-card-clickable stagger-item"
                       style={{ "--stagger": idx } as CSSProperties}
                       key={item.id}
+                      onClick={() => void openCatalogGame(item)}
                     >
                       <div className="catalog-card-media">
                         {catalogMode === "heroes" && heroSprite ? (
@@ -1124,7 +1219,10 @@ export function App() {
                             type="button"
                             className="round-play"
                             aria-label={`Запустить «${item.title}»`}
-                            onClick={() => void openCatalogGame(item)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void openCatalogGame(item);
+                            }}
                           >
                             ▶
                           </button>
@@ -1173,6 +1271,8 @@ export function App() {
         >
           <aside
             className="filter-drawer"
+            role="dialog"
+            aria-modal="true"
             aria-label="Фильтр по темам"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1218,10 +1318,16 @@ export function App() {
       {nickModalOpen && (
         <div
           className="drawer-backdrop"
-          onClick={() => setNickModalOpen(false)}
+          onClick={() => {
+            pendingPublishAfterNick.current = false;
+            setNickModalOpen(false);
+          }}
         >
           <form
             className="nick-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Выбор игрового никнейма"
             onSubmit={submitNickname}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1246,7 +1352,10 @@ export function App() {
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => setNickModalOpen(false)}
+                onClick={() => {
+                  pendingPublishAfterNick.current = false;
+                  setNickModalOpen(false);
+                }}
               >
                 Отмена
               </button>
