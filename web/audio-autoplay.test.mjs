@@ -87,9 +87,25 @@ test("keeps music playing when another tab is selected, but pauses on navigation
   s.show();
   assert.equal(s.track().paused, false);
   s.hide();
-  s.mod.setSoundPreference("music", false);
+  s.mod.setSoundPreference("music", 0);
   assert.equal(s.track().paused, true);
   s.show();
   assert.equal(s.track().paused, true);
+  s.close();
+});
+
+test("migrates mute settings and adjusts live volume without restarting", async () => {
+  const s = await scenario("sliders", { savedMusic: 24 });
+  assert.equal(s.track().volume, 0.24);
+  s.mod.setSoundPreference("music", 42);
+  s.mod.setSoundPreference("clicks", 14);
+  assert.equal(s.track().volume, 0.42);
+  assert.equal(s.attempts(), 1);
+  assert.equal(s.mod.preferences.clicks, 14);
+  s.mod.setSoundPreference("clicks", 300);
+  assert.equal(s.mod.preferences.clicks, 100);
+  s.mod.setSoundPreference("music", 0);
+  assert.equal(s.track().paused, true);
+  assert.equal(s.mod.preferences.clicks, 100);
   s.close();
 });
