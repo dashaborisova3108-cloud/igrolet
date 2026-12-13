@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { dictationLang, keyboardHint, localRecognizer, prepareLocalSpeech, type LocalRecognition } from "../dictation";
+import { localSpeechReady, startLocalRecording, type LocalRecording } from "../local-voice";
 import "./dictation.css";
 
-type Phase = "checking" | "ready" | "pack" | "installing" | "keyboard" | "listening";
+type Phase = "checking" | "ready" | "pack" | "installing" | "keyboard" | "listening" | "sidecar" | "transcribing";
 
 export function DictationButton({ field, onText, disabled = false }: {
   field: string;
@@ -13,6 +14,8 @@ export function DictationButton({ field, onText, disabled = false }: {
   const [message, setMessage] = useState("");
   const recognizer = useRef<LocalRecognition | null>(null);
   const mounted = useRef(false);
+  const localRun = useRef<AbortController | null>(null);
+  const localRecording = useRef<LocalRecording | null>(null);
   const timer = useRef<number | null>(null);
   const callback = useRef(onText);
   useEffect(() => { callback.current = onText; }, [onText]);
@@ -27,16 +30,21 @@ export function DictationButton({ field, onText, disabled = false }: {
     const Recognition = localRecognizer(window);
     let active = true;
     const set = (next: Phase) => { if (active) setPhase(next); };
-    if (!Recognition) set("keyboard");
-    else {
-      void Recognition.available({ langs: [dictationLang], processLocally: true })
-        .then((status) => set(status === "available" ? "ready" :
-          status === "downloadable" && Recognition.install ? "pack" : "keyboard"))
-        .catch(() => set("keyboard"));
-    }
+    void (async () => {
+      if (await localSpeechReady()) return set("sidecar");
+      if (!Recognition) return set("keyboard");
+      try {
+        const status = await Recognition.available({ langs: [dictationLang], processLocally: true });
+        set(status === "available" ? "ready" :
+          status === "downloadable" && Recognition.install ? "pack" : "keyboard");
+      } catch { set("keyboard"); }
+    })();
     return () => {
       active = false;
       mounted.current = false;
+      localRun.current?.abort();
+      localRun.current = null;
+      localRecording.current = null;
       clearTimer();
       const session = recognizer.current;
       recognizer.current = null;
@@ -48,12 +56,54 @@ export function DictationButton({ field, onText, disabled = false }: {
   }, []);
 
   useEffect(() => {
-    if (!disabled || !recognizer.current) return;
-    try { recognizer.current.abort(); } catch { /* already stopped */ }
+    if (!disabled) return;
+    if (localRun.current) {
+      localRun.current.abort();
+      localRun.current = null;
+      localRecording.current = null;
+      setPhase("sidecar");
+      setMessage("");
+    }
+    try { recognizer.current?.abort(); } catch { /* already stopped */ }
   }, [disabled]);
 
   async function activate() {
     setMessage("");
+    if (localRun.current) {
+      if (localRecording.current) localRecording.current.stop();
+      else {
+        localRun.current.abort();
+        localRun.current = null;
+        setPhase("sidecar");
+      }
+      return;
+    }
+    if (phase === "sidecar") {
+      const run = new AbortController();
+      localRun.current = run;
+      setPhase("listening");
+      setMessage("Включаем микрофон…");
+      const finish = (text: string) => {
+        if (run.signal.aborted || localRun.current !== run) return;
+        localRun.current = null;
+        localRecording.current = null;
+        setPhase("sidecar");
+        setMessage(text);
+      };
+      try {
+        const recording = await startLocalRecording(
+          () => { if (!run.signal.aborted) { setPhase("transcribing"); setMessage("Распознаём текст на ноутбуке…"); } },
+          (text) => { if (run.signal.aborted) return; callback.current(text); finish("Текст можно поправить перед отправкой."); },
+          finish,
+          run.signal,
+        );
+        if (run.signal.aborted || localRun.current !== run) recording.cancel();
+        else { localRecording.current = recording; setMessage("Слушаю… Нажми «Остановить», когда договоришь."); }
+      } catch (problem) {
+        finish(problem instanceof Error ? problem.message : keyboardHint);
+      }
+      return;
+    }
     if (recognizer.current) {
       try { recognizer.current.stop(); } catch { /* already stopping */ }
       return;
@@ -123,11 +173,11 @@ export function DictationButton({ field, onText, disabled = false }: {
   }
 
   const label = phase === "listening" ? "Остановить" : phase === "pack" ? "Настроить диктовку"
-    : phase === "installing" ? "Загрузка…" : "Надиктовать";
+    : phase === "installing" ? "Загрузка…" : phase === "transcribing" ? "Распознаём…" : "Надиктовать";
   return (
     <div className="dictation" data-no-app-sound>
       <button type="button" className="dictation-button" onClick={() => void activate()}
-        disabled={disabled || phase === "checking" || phase === "installing"}
+        disabled={disabled || phase === "checking" || phase === "installing" || phase === "transcribing"}
         aria-controls={field} aria-pressed={phase === "listening"}>
         <span aria-hidden="true">🎙</span> {label}
       </button>
