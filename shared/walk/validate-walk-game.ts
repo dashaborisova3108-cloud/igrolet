@@ -1,5 +1,6 @@
 import { isArtBrief } from "../art-brief.ts";
 import { verifyLake } from './lake.ts';
+import { usesLevelWalkway } from './storybook-art.ts';
 import type { WalkGame } from '../contracts/game.ts';
 import { applyItem, canOpenChallenge, challengeFor, finishChallenge, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
 import { isChallenge, verifiedChallenge } from './challenges.ts';
@@ -27,6 +28,8 @@ function inRange(value: unknown, min: number, max: number) {
 }
 
 function structureError(value: unknown): string | undefined {
+  const gameField = invalidText(value, [], ['title','goal']);
+  if (gameField) return gameField;
   const { version, hero, stages } = object(value);
   if (version !== 1) return 'version';
   const { artStyleId } = object(value);
@@ -56,11 +59,18 @@ function structureError(value: unknown): string | undefined {
     const stage = object(rawStage);
     if (index === 2) {
       if (stage.kind !== 'lake') return 'stages[2].kind';
-      if (invalidText(stage, ['title'])) return 'stages[2].title';
+      const field = invalidText(stage, ['title'], ['win','background','bridgeArt','alternateBridgeArt','goalArt']);
+      if (field) return 'stages[2].'+field;
+      if (stage.bridge !== undefined && (typeof stage.bridge !== 'string' || !['ice','leaves','stones','stars','clouds'].includes(stage.bridge)))
+        return 'stages[2].bridge';
+      if (stage.cutaway !== undefined && typeof stage.cutaway !== 'boolean') return 'stages[2].cutaway';
+      const glowItemField = stage.glowItem === undefined ? undefined : invalidText(stage.glowItem, ['name','image']);
+      if (glowItemField) return `stages[2].glowItem.${glowItemField}`;
       continue;
     }
     const field = invalidText(stage, ['title', 'background']);
     if (field) return `${path}.${field}`;
+    if (stage.artMirror !== undefined && typeof stage.artMirror !== 'boolean') return `${path}.artMirror`;
     if (!inRange(stage.floorY, 1, world.height)) return `${path}.floorY`;
     if (!inRange(stage.spawnX, 0, world.width)) return `${path}.spawnX`;
     if (first || stage.platform !== undefined) {
@@ -125,8 +135,8 @@ function checkRoute(game: WalkGame): WalkValidation {
   for (let cursor = 0; cursor < pending.length; cursor++) {
     const state = pending[cursor];
     if (state.level === 'forest' && state.won) {
-      if (!game.stages[2] || verifyLake(state)) return { ok: true, game };
-      return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[2]', message: 'Не удалось пройти озеро.' };
+      if (!game.stages[2] || verifyLake(state, usesLevelWalkway(game.stages[2].background))) return { ok: true, game };
+      return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'stages[2]', message: 'Не удалось пройти финальную сцену.' };
     }
 
     const { item, challenge } = stageFor(state.level, game);

@@ -1,0 +1,72 @@
+.flying-keyboard-lesson {
+  position: absolute;
+  inset: var(--game-floor) 0 0;
+  z-index: 4;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flying-keyboard-letter, .flying-keyboard-invitation {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  width: 1em;
+  opacity: 1;
+  font-size: clamp(1.7rem, 11cqh, 6.75rem);
+}
+.flying-keyboard-lesson path {
+  fill: rgb(255 255 255 / .42);
+  stroke: #fff;
+  stroke-width: 3.2;
+}
+.flying-keyboard-invitation {
+  animation: keyboard-cue-invitation 1300ms ease-in-out infinite;
+}
+.flying-keyboard-letter {
+  --cue-distance: clamp(26px, 5cqw, 76px);
+  --cue-x: 0px;
+  --cue-y: -.34em;
+  animation: keyboard-cue-fly 800ms ease-out both;
+}
+.flying-keyboard-letter[data-letter='A'] { --cue-x: calc(-1 * var(--cue-distance)); }
+.flying-keyboard-letter[data-letter='D'] { --cue-x: var(--cue-distance); }
+.flying-keyboard-letter[data-letter='S'] { --cue-y: .45em; }
+
+.flying-keyboard-letter::after {
+  content: '';
+  position: absolute;
+  top: 57%;
+  width: .72em;
+  height: .07em;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #fffc, transparent);
+  filter: blur(.035em);
+}
+.flying-keyboard-letter[data-letter='A']::after { left: 103%; }
+.flying-keyboard-letter[data-letter='D']::after { right: 103%; scale: -1 1; }
+.flying-keyboard-letter[data-letter='S']::after { display: none; }
+
+@keyframes keyboard-cue-fly {
+  from { transform: translate(0, 0) scale(.9); opacity: 0; }
+  16% { opacity: 1; }
+  42% { opacity: .73; }
+  to { transform: translate(var(--cue-x), var(--cue-y)) scale(.97); opacity: 0; }
+}
+@keyframes keyboard-cue-invitation {
+  0%, 100% { opacity: .65; }
+  50% { opacity: 1; }
+}
+
+@media (pointer: fine) {
+  .flying-keyboard-lesson { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flying-keyboard-invitation { animation: none; }
+  .flying-keyboard-letter { animation-name: keyboard-cue-flash; }
+  .flying-keyboard-letter::after { display: none; }
+}
+@keyframes keyboard-cue-flash {
+  from { opacity: .8; }
+  to { opacity: 0; }
+}
