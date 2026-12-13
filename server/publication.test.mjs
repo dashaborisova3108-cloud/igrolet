@@ -93,6 +93,13 @@ test("publication fails closed, then a different client opens a saved snapshot a
       body: JSON.stringify(body),
     });
 
+    const health = await (await realFetch(api + "/api/health")).json();
+    assert.equal(health.mode, "catalog");
+    for (const path of ["/api/games/generate","/api/heroes/generate","/api/backgrounds/generate","/api/items/generate"]) {
+      const locked = await realFetch(api + path,{method:"POST"});
+      assert.equal(locked.status,503);
+      assert.equal((await locked.json()).error.code,"CREATION_UNAVAILABLE");
+    }
     const badToken = await publish("b".repeat(43));
     assert.equal(badToken.status, 404);
     assert.equal(checked.size, 0);

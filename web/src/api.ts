@@ -12,6 +12,8 @@ import type { AnyGame, DraftGame, PublishedGame, SpaceV1Game, ThemeItem } from '
 import { demoWalk } from '../../shared/walk/walk-game';
 import { apiBase as API_BASE, useProxy as USE_PROXY } from './api-connection';
 
+import { awaitWorkshop, workshopInvite, type GeneratedWorkshop } from './codex-workshop';
+
 export const THEMES: ThemeItem[] = themesData;
 
 const GENERATE_ENDPOINT = USE_PROXY ? '/api/games/generate' : API_BASE ? `${API_BASE}/api/games/generate` : '';
@@ -184,13 +186,14 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): { template
   return { templateId: 'walk-v1', game: base };
 }
 
-export async function generateGame(req: GenerateGameRequest): Promise<{ templateId?: string; game: AnyGame }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
+    const invite = workshopInvite();
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
         body: JSON.stringify(req),
         signal: AbortSignal.timeout(75_000),
       });
@@ -200,6 +203,10 @@ export async function generateGame(req: GenerateGameRequest): Promise<{ template
     if (!res.ok) {
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
       throw new Error(errBody.error?.message || mockError.error.message);
+    }
+    if (res.status === 202) {
+      const {jobId} = await res.json();
+      return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
     const data = (await res.json()) as { templateId?: string; game: AnyGame };
     return { templateId: data.templateId, game: data.game };

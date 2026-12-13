@@ -1,19 +1,12 @@
 import http from "node:http";
 import { fileURLToPath } from "node:url";
-import { readFile } from "node:fs/promises";
-import { generateGame } from "./gemini.mjs";
-import { validateWalkGame } from "../shared/walk/validate-walk-game.ts";
-import { validateSpaceGame } from "../shared/space/validate-space-game.ts";
-import { artStyleId, isArtStyleId } from "../shared/art-style.ts";
+import { isArtStyleId } from "../shared/art-style.ts";
 import { isArtBrief, productionArtDirection } from "../shared/art-brief.ts";
-import { world } from "../shared/walk/walk-game.ts";
 import { createDraft, getDraft, updateDraft, DraftError } from "./drafts.mjs";
 import { StorageError } from "./supabase.mjs";
 
 import { ApiError, checkText } from "./hero-errors.mjs";
-import { geminiHero, heroHandler } from "./hero.mjs";
-import { cloudflareHero, cloudflareScene, cloudflareStoryItem } from "./cloudflare-hero.mjs";
-import { cutout } from "./hero-png.mjs";
+import { heroHandler } from "./hero.mjs";
 import { readHeroPng, saveHeroPng } from "./hero-storage.mjs";
 import {
   requireWalkDraft,
@@ -23,18 +16,17 @@ import {
 import { publicationHttp } from "./publication-http.mjs";
 import { createArtQueue } from "./art-queue.mjs";
 
-const imageProvider = process.env.HERO_IMAGE_PROVIDER ?? "gemini";
-const drawHero = imageProvider === "cloudflare"
-  ? cloudflareHero()
-  : imageProvider === "gemini"
-    ? geminiHero()
-    : async () => {
-        throw new ApiError(503, "HERO_IMAGE_NOT_CONFIGURED", "Указан неизвестный провайдер картинок.");
-      };
+import { createCodexWorkshop } from "./codex/workshop.mjs";
+import { qwenWorkshopPlan } from "./codex/qwen-plan.mjs";
+import { codexHero } from "./codex/hero-draw.mjs";
+import { moderatePublication } from "./moderation.mjs";
 
-
-const drawScene = cloudflareScene();
-const drawStoryItem = cloudflareStoryItem();
+const hybrid = process.env.GENERATION_MODE === "qwen-codex";
+const workshop = hybrid ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY, {
+  planStory:qwenWorkshopPlan, publicCreation:false, manualArtReview:true, economicalArt:true,
+}) : null;
+const creationPaths = new Set(["/api/games/generate","/api/heroes/generate","/api/backgrounds/generate","/api/items/generate"]);
+const drawHero = codexHero();
 const queueArt = createArtQueue({ maxStarts: 8 });
 const drawViaQueue = (...args) => queueArt(() => drawHero(...args));
 
@@ -53,17 +45,6 @@ const yodaQueue = process.env.IGROLET_YODA_ROUTES === "1"
       workerKey: process.env.IGROLET_WORKER_KEY,
     })
   : null;
-
-const templates = {
-  "walk-v1": {
-    path: new URL("../shared/walk/walk-example.json", import.meta.url),
-    validate: validateWalkGame,
-  },
-  "space-v1": {
-    path: new URL("../shared/space/space-v1-example.json", import.meta.url),
-    validate: validateSpaceGame,
-  },
-};
 
 const allowedOrigins = new Set([
   "http://localhost:5173",
@@ -123,7 +104,30 @@ const server = http.createServer(async (req, res) => {
   if (await publicationHttp(req, res, pathname)) return;
 
   if (req.method === "GET" && pathname === "/api/health") {
-    return send(res, 200, { ok: true, mode: "gemini", yodaRoutes: !!yodaQueue });
+    return send(res, 200, { ok: true, mode: hybrid ? "qwen-codex" : "catalog", creationEnabled:hybrid, yodaRoutes: !!yodaQueue });
+  }
+
+  const jobMatch = /^\/api\/workshop\/jobs\/([0-9a-f-]{36})$/.exec(pathname);
+  if (req.method === "GET" && jobMatch && workshop) {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      return send(res, 200, workshop.get(jobMatch[1], req.headers["x-igrolet-create"]));
+    } catch (problem) {
+      if (problem instanceof ApiError) return error(res, problem.status, problem.code, problem.message);
+      return error(res, 500, "WORKSHOP_JOB_ERROR", "Не удалось проверить статус игры.", true);
+    }
+  }
+
+  if (req.method === "POST" && creationPaths.has(pathname)) {
+    if (!workshop) return error(res, 503, "CREATION_UNAVAILABLE", "Создание новых игр пока недоступно. Готовые игры есть в каталоге.");
+    try {
+      workshop.authorize(req.headers["x-igrolet-create"]);
+    } catch (problem) {
+      return error(res, problem.status, problem.code, problem.message);
+    }
+    if (pathname === "/api/backgrounds/generate" || pathname === "/api/items/generate") {
+      return error(res, 503, "ART_DISABLED", "Фоны и предметы рисуются вместе с новой игрой.");
+    }
   }
 
   const isYodaRequest = pathname === "/api/yoda-routes" ||
@@ -273,9 +277,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  const isSceneRequest = pathname === "/api/backgrounds/generate";
-  const isItemRequest = pathname === "/api/items/generate";
-  if (req.method === "POST" && (pathname === "/api/heroes/generate" || isSceneRequest || isItemRequest)) {
+  if (req.method === "POST" && pathname === "/api/heroes/generate") {
     res.setHeader("Cache-Control", "no-store");
 
     try {
@@ -319,89 +321,6 @@ const server = http.createServer(async (req, res) => {
       }
 
       const token = req.headers["x-edit-token"];
-      if (isSceneRequest || isItemRequest) {
-        const draft = await requireWalkDraft(body.draftId, token);
-        if (imageProvider !== "cloudflare" || process.env.ENABLE_HERO_IMAGE_GENERATION !== "1") {
-          return error(res, 503, "ART_DISABLED", "Генерация изображений пока выключена.");
-        }
-        const idea = checkText(draft.idea, 2000);
-        const brief = isArtBrief(draft.game?.artBrief) ? draft.game.artBrief : undefined;
-        let prompt;
-        let layout;
-        if (isItemRequest) {
-          const index = body.stageIndex;
-          if (index !== 0 && index !== 1) {
-            return error(res, 400, "INVALID_STAGE_INDEX", "Выбери первую или вторую сцену.");
-          }
-          const stage = draft.game?.stages?.[index];
-          const role = body.role ?? "item";
-          if (role !== "item" && role !== "target" && (role !== "platform" || index !== 0)) {
-            return error(res, 400, "INVALID_ART_ROLE", "Неизвестный объект сцены.");
-          }
-          const title = checkText(stage?.title, 100);
-          if (brief) {
-            const subject = role === "item" ? brief["item" + index] : role === "platform" ? brief.platform : index === 0 ? brief.exit : brief.target;
-            prompt = checkText(subject, 230);
-            layout = { role: role === "target" && index === 0 ? "exit" : role };
-          } else {
-            if (role === "item") {
-              prompt = "Only draw this item: " + checkText(stage?.item?.name, 240);
-            } else if (role === "platform") {
-              prompt = "Draw one LOW, WIDE and flat-topped object to inspect and jump over. Identify the object from this label: " +
-                checkText(stage?.platform?.inspectLabel, 240);
-            } else {
-              prompt = "Draw the themed " + (index === 0 ? "upright exit or gate" : "goal object") +
-                " mentioned in this label: " + checkText(stage?.target?.closedLabel, 240);
-            }
-            prompt += ". Scene: " + title + ". Story context: " + idea + ". Do not draw any words.";
-          }
-        } else {
-          const index = body.stageIndex ?? 0;
-          if (index !== 0 && index !== 1) {
-            return error(res, 400, "INVALID_STAGE_INDEX", "Выбери первую или вторую сцену.");
-          }
-          const description = body.description === undefined ? "" : checkText(body.description);
-          const setting = index === 1
-            ? "Second scene: " + checkText(draft.game?.stages?.[1]?.title, 100) + ". Original game idea: " + idea
-            : idea;
-          prompt = brief
-            ? checkText(brief["background" + index], 230)
-            : description ? "Game idea: " + setting + ". Scene setting (takes precedence): " + description : setting;
-          if (brief) {
-            const floorY = draft.game?.stages?.[index]?.floorY;
-            const safeFloor = Number.isFinite(floorY) ? floorY : (index === 0 ? 380 : 364);
-            layout = {
-              floor: Math.round(safeFloor / world.height * 100),
-              foreground: [brief["item" + index], ...(index === 0 ? [brief.platform, brief.exit] : [brief.target])]
-                .map((subject) => checkText(subject, 230)),
-            };
-          }
-        }
-
-        const style = productionArtDirection(brief, draft.game?.artStyleId, idea);
-        const rendered = await queueArt(() => isItemRequest
-          ? drawStoryItem(prompt, undefined, style, layout)
-          : drawScene(prompt, undefined, style, layout));
-          let png = rendered;
-          if (isItemRequest) {
-            try {
-              png = cutout(rendered);
-            } catch {
-              return error(res, 502, "ITEM_CUTOUT_FAILED", "Не удалось отделить предмет от фона. Старая картинка осталась.");
-            }
-          }
-          const { imagePath } = await saveHeroPng(png);
-          await registerDraftHeroImage(draft, imagePath);
-          res.writeHead(200, {
-            "Content-Type": "image/png",
-            "Content-Length": png.length,
-            "X-Game-Art-Path": imagePath,
-            "X-Content-Type-Options": "nosniff",
-          });
-          return res.end(png);
-      }
-
-
       const draft =
         body.referencePath == null
           ? await requireWalkDraft(body.draftId, token)
@@ -413,17 +332,9 @@ const server = http.createServer(async (req, res) => {
               )
             ).draft;
 
-      if (process.env.ENABLE_HERO_IMAGE_GENERATION !== "1") {
-        return error(
-          res,
-          503,
-          "HERO_GENERATION_DISABLED",
-          "Генерация картинок отключена.",
-        );
-      }
-
       const brief = isArtBrief(draft.game?.artBrief) ? draft.game.artBrief : undefined;
       const description = body.referencePath ? checkText(body.description, 310) : brief?.hero ?? body.description;
+      await moderatePublication([{path:"hero",text:checkText(description,310)}]);
       const { imagePath, backgroundRemoved } = await generateHero({
         description: body.referencePath && brief ? brief.hero.slice(0, 170) + ". EDIT ONLY: " + description : description,
         referencePath: body.referencePath,
@@ -527,62 +438,12 @@ const server = http.createServer(async (req, res) => {
 
     const safeIdea = checkText(body.idea, 2000);
 
-    const config = templates[templateId];
-    const raw = JSON.parse(
-      (await readFile(config.path, "utf8")).replace(/^\uFEFF/, ""),
-    );
-    const sourceGame = raw.game ?? raw;
-    // The lake is a deliberately built-in demo. User-created stories use
-    // two connected, customizable stages and finish on their own second stage.
-    const templateGame = templateId === "walk-v1" && Array.isArray(sourceGame.stages)
-      ? { ...sourceGame, stages: sourceGame.stages.slice(0, 2), artStyleId: artStyleId(body.artStyleId) }
-      : sourceGame;
-
-    if (raw.templateId !== undefined && raw.templateId !== templateId) {
-      throw new Error("Идентификатор файла шаблона не совпадает с выбранным");
+    if (!workshop || templateId !== "walk-v1") {
+      return error(res, 400, "HYBRID_WALK_ONLY", "В этой мастерской создаются двухсценные квесты.");
     }
-
-    // Не вызываем ИИ, если исходный шаблон уже невалиден.
-    const templateValidation = config.validate(templateGame);
-
-    if (!templateValidation.ok) {
-      console.error(
-        `Ошибка шаблона ${templateId}: ${templateValidation.path}: ${templateValidation.message}`,
-      );
-
-      return error(
-        res,
-        500,
-        "INVALID_TEMPLATE",
-        "Исходный шаблон игры не прошёл проверку.",
-      );
-    }
-
-    const result = await generateGame(
-      { templateId, game: templateGame },
-      safeIdea,
-      themeId,
-    );
-
-    const validation = config.validate(result.game);
-
-    if (!validation.ok) {
-      console.error(
-        `Сгенерированная игра ${templateId} не прошла проверку: ${validation.path}: ${validation.message}`,
-      );
-
-      return error(
-        res,
-        500,
-        "INVALID_GENERATED_GAME",
-        "Сгенерированная игра не прошла проверку.",
-      );
-    }
-
-    return send(res, 200, {
-      templateId,
-      game: validation.game,
-    });
+    await moderatePublication([{path:"idea",text:safeIdea}]);
+    res.setHeader("Cache-Control", "no-store");
+    return send(res, 202, workshop.start({idea:safeIdea,themeId},req.headers["x-igrolet-create"]));
   } catch (err) {
     if (isYodaRequest && Number.isInteger(err?.status)) {
       return error(res, err.status, err.code, err.message);
@@ -608,7 +469,7 @@ server.requestTimeout = 15_000;
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Сервер: http://127.0.0.1:${PORT}`);
-  console.log("Текст: Gemini. Иллюстрации: " + imageProvider + ". Публикация: общий каталог.");
+  console.log(hybrid ? "Сюжет: Qwen. Рисунки: Codex. Публикация: общий каталог." : "Режим каталога. Генерация выключена.");
   console.log("Шаблоны: walk-v1 и space-v1.");
   console.log("Валидаторы подключены до и после генерации.");
   console.log("Черновики: POST /api/drafts и GET /api/drafts/:id.");

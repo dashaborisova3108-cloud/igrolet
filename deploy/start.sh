@@ -6,7 +6,7 @@ if [[ ! "$domain" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$
   echo "IGROLET_DOMAIN must be a public DNS hostname without https://, port or path." >&2
   exit 1
 fi
-for key in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY GEMINI_API_KEY GEMINI_MODEL CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+for key in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
   if [[ -z "${!key:-}" ]]; then
     echo "Missing required server setting: $key" >&2
     exit 1
@@ -15,8 +15,7 @@ done
 
 export IGROLET_ALLOWED_ORIGIN="https://$domain"
 export IGROLET_MOD_PORT=8787
-export HERO_IMAGE_PROVIDER=cloudflare
-export ENABLE_HERO_IMAGE_GENERATION=1
+export GENERATION_MODE=catalog
 
 pids=()
 stop() {

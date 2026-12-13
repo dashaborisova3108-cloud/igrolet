@@ -6,8 +6,9 @@ const glows = [
   [15, 29], [77, 22], [83, 72], [24, 76], [51, 20],
 ] as const;
 
-export function CreationWait({ drawing, caught, onCatch, onReset }: {
+export function CreationWait({ drawing, caught, onCatch, onReset, phase }: {
   drawing?: { done: number; total: number; subject: string; foreground: string; landscape: string };
+  phase?: string;
   caught: number;
   onCatch: (index: number) => void;
   onReset: () => void;
@@ -17,10 +18,10 @@ export function CreationWait({ drawing, caught, onCatch, onReset }: {
   return (
     <section className="creation-wait" aria-labelledby={title}>
       <div className="creation-status" role="status" aria-live="polite">
-        <p className="creation-kicker">{drawing ? "2 / 2 · Иллюстрации" : "1 / 2 · Сюжет"}</p>
-        <h2 id={title}>{drawing ? "Лёт рисует твою игру" : "Лёт придумывает приключение"}</h2>
+        <p className="creation-kicker">{drawing ? "2 / 2 · Иллюстрации" : phase ? "Мастерская" : "1 / 2 · Сюжет"}</p>
+        <h2 id={title}>{drawing ? "Лёт рисует твою игру" : phase ? "Лёт готовит твою игру" : "Лёт придумывает приключение"}</h2>
         <p>{drawing ? `Сейчас: ${drawing.subject.toLowerCase()}. Готово ${drawing.done} из ${drawing.total} рисунков.`
-          : "Подбираем задания и стиль по твоей идее."}</p>
+          : phase || "Подбираем задания и стиль по твоей идее."}</p>
       </div>
       {drawing && <progress className="creation-progress" max={drawing.total} value={drawing.done}
         aria-label="Готовые рисунки" />}

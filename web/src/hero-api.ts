@@ -1,5 +1,6 @@
 import type { DraftGame } from "./types";
 import { apiBase, apiConnected } from "./api-connection";
+import { workshopInvite } from "./codex-workshop";
 
 function apiUrl(path: string) {
   if (apiConnected) return apiBase + path;
@@ -100,11 +101,13 @@ export async function generateHeroPreview(
   description: string,
   referencePath?: string,
 ): Promise<{ imagePath: string; backgroundRemoved?: boolean }> {
+  const invite = workshopInvite();
   const response = await request("/api/heroes/generate", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Edit-Token": access.editToken,
+      ...(invite && {"X-Igrolet-Create":invite}),
     },
     body: JSON.stringify({
       draftId: access.draftId,
