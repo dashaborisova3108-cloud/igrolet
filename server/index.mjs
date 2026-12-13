@@ -21,6 +21,10 @@ import {
 } from "./hero-access.mjs";
 import { publicationHttp } from "./publication-http.mjs";
 import { createArtQueue } from "./art-queue.mjs";
+import { createCodexWorkshop } from "./codex/workshop.mjs";
+
+const codexWorkshop = process.env.GENERATION_MODE === "codex"
+  ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY) : null;
 
 const imageProvider = process.env.HERO_IMAGE_PROVIDER ?? "gemini";
 const drawHero = imageProvider === "cloudflare"
@@ -103,7 +107,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Edit-Token, X-Draft-Id");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Edit-Token, X-Draft-Id, X-Igrolet-Create");
   res.setHeader("Access-Control-Expose-Headers", "X-Game-Art-Path");
 
   if (req.method === "OPTIONS") {
@@ -115,7 +119,18 @@ const server = http.createServer(async (req, res) => {
   if (await publicationHttp(req, res, pathname)) return;
 
   if (req.method === "GET" && pathname === "/api/health") {
-    return send(res, 200, { ok: true, mode: "gemini" });
+    return send(res, 200, { ok: true, mode: codexWorkshop ? "codex" : "gemini" });
+  }
+
+  const jobMatch = /^\/api\/jobs\/([0-9a-f-]{36})$/.exec(pathname);
+  if (req.method === "GET" && jobMatch && codexWorkshop) {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      return send(res, 200, codexWorkshop.get(jobMatch[1], req.headers["x-igrolet-create"]));
+    } catch (problem) {
+      if (problem instanceof ApiError) return error(res, problem.status, problem.code, problem.message);
+      return error(res, 500, "WORKSHOP_JOB_ERROR", "Не удалось проверить статус игры.", true);
+    }
   }
 
   if (req.method === "GET" && pathname.startsWith("/api/hero-art/")) {
@@ -507,6 +522,10 @@ const server = http.createServer(async (req, res) => {
       body.templateId ?? (themeId === "space" ? "space-v1" : "walk-v1");
 
     const safeIdea = checkText(body.idea, 2000);
+    if (templateId === "walk-v1" && codexWorkshop) {
+      res.setHeader("Cache-Control", "no-store");
+      return send(res, 202, codexWorkshop.start({ idea:safeIdea, themeId }, req.headers["x-igrolet-create"]));
+    }
 
     const config = templates[templateId];
     const raw = JSON.parse(
@@ -586,7 +605,8 @@ server.requestTimeout = 15_000;
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Сервер: http://127.0.0.1:${PORT}`);
-  console.log("Текст: Gemini. Иллюстрации: " + imageProvider + ". Публикация: общий каталог.");
+  console.log(codexWorkshop ? "Мастерская: Codex. Публикация: общий каталог."
+    : "Текст: Gemini. Иллюстрации: " + imageProvider + ". Публикация: общий каталог.");
   console.log("Шаблоны: walk-v1 и space-v1.");
   console.log("Валидаторы подключены до и после генерации.");
   console.log("Черновики: POST /api/drafts и GET /api/drafts/:id.");

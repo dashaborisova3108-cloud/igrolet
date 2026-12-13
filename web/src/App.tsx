@@ -40,6 +40,7 @@ import { HeroImageEditor } from "./components/HeroImageEditor";
 import { useImageUrl } from "./components/SceneBackgroundEditor";
 import { createHeroDraft, hasImageApi, type DraftAccess } from "./hero-api";
 import { artSlots, completeWorkshopArt, type WorkshopArt } from "./workshop-art";
+import type { CodexArtwork } from "./codex-workshop";
 import { PublicationCorrections } from "./components/PublicationCorrections";
 import { CreationWait } from "./components/CreationWait";
 import { fetchPublicCatalog, fetchPublishedGame, hasPublicationApi, PublicationError, publishToCatalog, type PublicationFieldError } from "./publication-api";
@@ -167,6 +168,7 @@ export function App() {
   const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
   const [openHints, setOpenHints] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [generationPhase, setGenerationPhase] = useState("");
   const [waitFireflies, setWaitFireflies] = useState(0);
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
@@ -192,6 +194,7 @@ export function App() {
   const [playSession, setPlaySession] = useState<PlaySession | null>(null);
   const [workshop, setWorkshop] = useState<{ id: string; artwork: WorkshopArt; pending: boolean; label: string; error: string } | null>(null);
   const runArt = useRef(0);
+  const codexArtwork = useRef<{ id:string; paths:CodexArtwork } | null>(null);
   const activeWorkshop = workshop?.id === draft.id ? workshop : null;
   const artwork = activeWorkshop?.artwork ?? {};
   const artworkReady = artSlots.every(([slot]) => Boolean(artwork[slot]));
@@ -327,8 +330,9 @@ export function App() {
     update(existing, true, "Готовим рисунки");
     try {
       const session = await accessFor(candidate);
+      const saved = codexArtwork.current?.id === candidate.id ? codexArtwork.current.paths : undefined;
       const result = await completeWorkshopArt(session, candidate.game.hero.name, existing,
-        (_done, label, artwork) => update(artwork, true, label), isCurrent);
+        (_done, label, artwork) => update(artwork, true, label), isCurrent, saved);
       update(result.artwork, false, "", result.error);
     } catch (error) {
       update(existing, false, "", error instanceof Error ? error.message : "Не удалось подключиться к серверу рисунков.");
@@ -347,6 +351,7 @@ export function App() {
       return;
     }
     setGenerating(true);
+    setGenerationPhase("");
     resetWaitGame();
     setGenError(null);
     setPublishNotice(null);
@@ -356,13 +361,16 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const game = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" });
-      if (!game.artBrief) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
+      const { game, codex } = await generateGame(
+        { idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if (!codex && !game.artBrief) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
       const next = {
         ...draft, id: "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-        idea, themeId: ideaInput.themeId, title: game.stages[0]?.title || "Моя игра",
+        idea, themeId: ideaInput.themeId, title: codex?.title || game.stages[0]?.title || "Моя игра",
         game, updatedAt: new Date().toISOString(),
       };
+      codexArtwork.current = codex ? {id:next.id, paths:codex.artwork} : null;
+      if (codex) sceneAccess.current = {id:next.id, promise:Promise.resolve(codex.access)};
       setDraft(next);
       setCreateStep("workshop");
       void drawWorkshop(next);
@@ -678,7 +686,7 @@ export function App() {
             </div>
 
             {generating ? (
-              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} />
+              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} phase={generationPhase} />
             ) : (
               <>
                 <div className="mascot-banner" role="status">
@@ -801,8 +809,10 @@ export function App() {
                           <h2>Рисунки пока не готовы</h2>
                           <p>{Object.keys(artwork).length} из {artSlots.length} рисунков готовы.</p>
                           <p>{activeWorkshop?.error || "Чтобы открыть игру, нужно закончить рисунки."}</p>
-                          {draft.game.artBrief
-                            ? <button type="button" className="generate-button" onClick={() => void drawWorkshop(draft, artwork)}>Дорисовать недостающее</button>
+                          {(draft.game.artBrief || codexArtwork.current?.id === draft.id)
+                            ? <button type="button" className="generate-button" onClick={() => void drawWorkshop(draft, artwork)}>
+                                {codexArtwork.current?.id === draft.id ? "Загрузить рисунки снова" : "Дорисовать недостающее"}
+                              </button>
                             : <button type="button" className="generate-button" onClick={() => setCreateStep("idea")}>Создать игру заново</button>}
                         </section>
                     )}

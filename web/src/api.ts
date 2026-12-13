@@ -10,6 +10,7 @@ import type {
 import type { DraftGame, PublishedGame, ThemeItem } from './types';
 import { demoWalk } from '../../shared/walk/walk-game';
 import { apiBase as API_BASE, useProxy as USE_PROXY } from './api-connection';
+import { awaitWorkshop, workshopInvite, type GeneratedWorkshop } from './codex-workshop';
 
 export const THEMES: ThemeItem[] = themesData;
 
@@ -161,13 +162,14 @@ function buildMockGameFromIdea(idea: string, themeId: string | null): WalkGame {
   return base;
 }
 
-export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void): Promise<GeneratedWorkshop> {
   if (GENERATE_ENDPOINT) {
+    const invite = workshopInvite();
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
         body: JSON.stringify(req),
         signal: AbortSignal.timeout(75_000),
       });
@@ -178,8 +180,12 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError;
       throw new Error(errBody.error?.message || mockError.error.message);
     }
+    if (res.status === 202) {
+      const {jobId} = await res.json();
+      return awaitWorkshop(API_BASE,jobId,invite,onProgress);
+    }
     const data = (await res.json()) as GenerateGameSuccess;
-    return data.game;
+    return {game:data.game};
   }
 
   // Mock mode until server URL is provided
@@ -187,7 +193,7 @@ export async function generateGame(req: GenerateGameRequest): Promise<WalkGame> 
   if (/ошибка|сбой|error/i.test(req.idea)) {
     throw new Error(mockError.error.message);
   }
-  return { ...buildMockGameFromIdea(req.idea, req.themeId ?? null), artStyleId: req.artStyleId };
+  return { game:{ ...buildMockGameFromIdea(req.idea, req.themeId ?? null), artStyleId: req.artStyleId } };
 }
 
 export function previewHeroChange(game: WalkGame, heroPrompt: string): WalkGame {

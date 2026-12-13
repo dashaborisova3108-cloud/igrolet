@@ -4,6 +4,7 @@ import {
 } from "./hero-api.ts";
 
 import { fillArtSlots, type ArtSlot, type ArtPiece, type WorkshopArt } from "./workshop-sequence.ts";
+import type { CodexArtwork } from "./codex-workshop";
 export { artSlots, type WorkshopArt } from "./workshop-sequence.ts";
 
 async function drawPiece(access: DraftAccess, slot: ArtSlot, hero: string): Promise<ArtPiece> {
@@ -23,8 +24,13 @@ export async function completeWorkshopArt(
   access: DraftAccess, hero: string, existing: WorkshopArt,
   onProgress: (done: number, label: string, current: WorkshopArt) => void,
   isCurrent: () => boolean,
+  saved?: CodexArtwork,
 ) {
-  return fillArtSlots(existing, (slot) => drawPiece(access, slot, hero), onProgress, isCurrent,
+  async function getPiece(slot: ArtSlot) {
+    const path = saved?.[slot];
+    return path ? {path, png:await loadHeroPreview(access,path)} : drawPiece(access,slot,hero);
+  }
+  return fillArtSlots(existing, getPiece, onProgress, isCurrent,
     (failure) => failure instanceof ArtworkRequestError &&
       ["HERO_LIMIT", "HERO_BUSY", "HERO_IMAGE_NOT_CONFIGURED", "HERO_FREE_MODEL_UNAVAILABLE",
         "ART_DISABLED", "HERO_GENERATION_DISABLED", "ART_BUSY", "STORAGE_UNAVAILABLE"].includes(failure.code || ""));

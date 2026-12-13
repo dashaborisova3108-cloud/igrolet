@@ -1,0 +1,107 @@
+
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { ApiError } from '../hero-errors.mjs';
+import { createArtQueue } from '../art-queue.mjs';
+import { createDraft } from '../drafts.mjs';
+import { databaseRequest, StorageError } from '../supabase.mjs';
+import { saveHeroPng } from '../hero-storage.mjs';
+import { registerDraftHeroImage } from '../hero-access.mjs';
+import { visualSubjects } from '../../shared/art-brief.ts';
+import themes from '../../shared/themes.json' with { type:'json' };
+import { planSchema, planPrompt, buildGame } from './plan.mjs';
+import { makeArtwork } from './workshop-art.mjs';
+import { codexTurn } from './run.mjs';
+
+const hour = 60 * 60_000;
+const budget = 12 * 60_000;
+
+export function createCodexWorkshop(key, { turn = codexTurn } = {}) {
+  if (!/^[a-f0-9]{48}$/.test(key ?? '')) {
+    throw new Error('В режиме Codex нужен IGROLET_CREATE_KEY из 48 шестнадцатеричных символов.');
+  }
+  const expected = Buffer.from(key);
+  const jobs = new Map();
+  const schedule = createArtQueue({ maxPending:2, maxStarts:8, windowMs:hour, waitMs:budget });
+
+  function authorize(value) {
+    const given = Buffer.from(typeof value === 'string' ? value : '');
+    if (given.length !== expected.length || !timingSafeEqual(expected,given)) {
+      throw new ApiError(401,'WORKSHOP_INVITE_REQUIRED','Открой личную ссылку мастерской для создания игры.');
+    }
+  }
+
+  function expire() {
+    const oldest = Date.now() - hour;
+    for (const [id, job] of jobs) if (job.finished && job.finished < oldest) jobs.delete(id);
+  }
+
+  function start({ idea, themeId }, invitation) {
+    authorize(invitation);
+    if (themeId != null && !themes.some(theme => theme.id === themeId)) {
+      throw new ApiError(400,'INVALID_THEME','Выбери доступную тему или оставь только свою идею.');
+    }
+    expire();
+    const id = randomUUID();
+    const job = { status:'queued' };
+    if ([...jobs.values()].filter(item => item.status === 'queued' || item.status === 'running').length >= 3) {
+      throw new ApiError(429,'ART_BUSY','Мастерская занята. Попробуй чуть позже.');
+    }
+    jobs.set(id,job);
+    void schedule(async () => {
+      job.status = 'running';
+      job.progress = 'Придумываем мир игры';
+      const signal = AbortSignal.timeout(budget);
+      await databaseRequest('drafts', { query:{ select:'id', limit:0 } });
+      signal.throwIfAborted();
+      const plan = await turn(planPrompt({idea, themeId}), {schema:planSchema, signal});
+      const game = buildGame(plan,idea);
+      const graphics = await makeArtwork(plan,game,{
+        turn, signal,
+        progress: value => { job.progress = value; },
+      });
+      signal.throwIfAborted();
+      job.progress = 'Сохраняем рисунки и черновик';
+
+      // Reuse the workshop's private content-addressed PNGs and draft ownership checks.
+      const artwork = {};
+      for (const slot of visualSubjects) {
+        signal.throwIfAborted();
+        const { imagePath } = await saveHeroPng(graphics[slot]);
+        artwork[slot] = imagePath;
+      }
+      const { draft, editToken } = await createDraft({
+        game, idea, themeId, title:plan.title, templateId:'walk-v1',
+      });
+      for (const path of new Set(Object.values(artwork))) {
+        signal.throwIfAborted();
+        await registerDraftHeroImage(draft,path);
+      }
+      Object.assign(job, {
+        status:'ready', finished:Date.now(), game, title:draft.title, artwork,
+        access:{draftId:draft.id, editToken},
+      });
+      delete job.progress;
+    }).catch(error => {
+      const known = typeof error.message === 'string' && /(?:лимит Codex|не сохранил рисунок|не прошли самопроверку)/i.test(error.message);
+      Object.assign(job, {
+        status:'failed', finished:Date.now(),
+        message: known ? error.message : error instanceof StorageError || error.code === 'HERO_STORAGE_UNAVAILABLE'
+          ? 'Хранилище мастерской недоступно.' : 'Мастерская не смогла завершить и проверить игру. Попробуй ещё раз.',
+      });
+      delete job.progress;
+      console.warn('Codex workshop job failed:', error.code || error.name);
+    });
+    return { jobId:id, status:'queued' };
+  }
+
+  function get(id, invitation) {
+    authorize(invitation);
+    expire();
+    const job = jobs.get(id);
+    if (!job) throw new ApiError(404,'JOB_NOT_FOUND','Заявка не найдена.');
+    const {finished,...data} = job;
+    return data;
+  }
+
+  return { start, get };
+}
