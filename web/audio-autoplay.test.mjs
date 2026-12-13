@@ -19,7 +19,10 @@ async function scenario(id, { blocked = false, savedMusic = true, hidden = false
     addEventListener(name, fn) { handlers.set(name, fn); },
     removeEventListener(name) { handlers.delete(name); },
   };
-  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  globalThis.window = {
+    addEventListener(name, fn) { handlers.set(name, fn); },
+    removeEventListener(name) { handlers.delete(name); },
+  };
   globalThis.localStorage = { getItem() { return JSON.stringify({ music: savedMusic }); }, setItem() {} };
   globalThis.Audio = class {
     constructor() { track = this; }
@@ -36,8 +39,10 @@ async function scenario(id, { blocked = false, savedMusic = true, hidden = false
   const close = mod.installGameAudio();
   return {
     close, mod,
+    leavePage: () => handlers.get("pagehide")(),
     attempts: () => attempts,
     track: () => track,
+    hide: () => { document.hidden = true; handlers.get("visibilitychange")(); },
     show: () => { document.hidden = false; handlers.get("visibilitychange")(); },
     click: () => { block = false; handlers.get("click")({ isTrusted: true, button: 0, target: new MockElement() }); },
   };
@@ -69,4 +74,22 @@ test("does not override a saved music mute or start in a hidden tab", async () =
   background.show();
   assert.equal(background.attempts(), 1);
   background.close();
+});
+
+test("keeps music playing when another tab is selected, but pauses on navigation or mute", async () => {
+  const s = await scenario("switch");
+  s.hide();
+  assert.equal(s.track().paused, false);
+  s.show();
+  assert.equal(s.attempts(), 1);
+  s.leavePage();
+  assert.equal(s.track().paused, true);
+  s.show();
+  assert.equal(s.track().paused, false);
+  s.hide();
+  s.mod.setSoundPreference("music", false);
+  assert.equal(s.track().paused, true);
+  s.show();
+  assert.equal(s.track().paused, true);
+  s.close();
 });
