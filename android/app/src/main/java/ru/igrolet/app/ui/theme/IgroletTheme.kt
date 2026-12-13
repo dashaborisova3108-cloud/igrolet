@@ -40,19 +40,21 @@ import androidx.compose.ui.unit.sp
 import java.util.concurrent.ConcurrentHashMap
 
 object IgroletColors {
-    val PaperBg = Color(0xFFF5F6EF)
-    val CardBg = Color(0xFFFFFFFF)
-    val Line = Color(0xFFD9DFD4)
-    val LineDepth = Color(0xFFC8D0C1)
-    val Ink = Color(0xFF222B39)
+    val PaperBg = Color(0xFFFFF4D8)
+    val CardBg = Color(0xFFFFFAE9)
+    val Line = Color(0xFFE4CE9B)
+    val LineDepth = Color(0xFFD7BC83)
+    val Ink = Color(0xFF271B43)
     val Muted = Color(0xFF53615E)
     val SpaceIndigo = Color(0xFF292F56)
     val SpaceDark = Color(0xFF1C203E)
-    val Lime = Color(0xFFD2F577)
-    val LimeEdge = Color(0xFF9FC744)
-    val Blue = Color(0xFFDFF1FF)
-    val BlueEdge = Color(0xFF5BA4E5)
-    val BlueInk = Color(0xFF1D456E)
+    val Lime = Color(0xFFFFCE3C)
+    val Moss = Color(0xFF4E702D)
+    val MeadowAccent = Color(0xFFDCEF82)
+    val LimeEdge = Color(0xFFD99611)
+    val Blue = Color(0xFFEEF4CE)
+    val BlueEdge = Color(0xFFA4B873)
+    val BlueInk = Color(0xFF304D36)
     val Coral = Color(0xFFFFE5DC)
     val CoralEdge = Color(0xFFE86F52)
     val CoralInk = Color(0xFF7C2A19)
@@ -61,7 +63,7 @@ object IgroletColors {
 }
 
 private val IgroletColorScheme = lightColorScheme(
-    primary = IgroletColors.SpaceIndigo,
+    primary = IgroletColors.Moss,
     onPrimary = Color.White,
     secondary = IgroletColors.Lime,
     onSecondary = IgroletColors.Ink,

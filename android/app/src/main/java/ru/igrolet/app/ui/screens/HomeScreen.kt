@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
@@ -66,78 +68,85 @@ fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Space Indigo Hero Banner
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = IgroletColors.SpaceIndigo,
+            color = IgroletColors.Moss,
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "✦ Мастерская игр",
-                        color = IgroletColors.Lime,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = Color.White)) { append("Какую игру\n") }
-                            withStyle(SpanStyle(color = IgroletColors.Lime)) { append("придумаем?") }
-                        },
-                        fontSize = 30.sp,
-                        lineHeight = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = HOME_QUIPS[quipIndex],
-                        color = Color(0xFFE2E7F5),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
+            Box {
+                AssetImage(
+                    path = "firefly-cover-scene.webp",
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.horizontalGradient(listOf(Color(0xDC102D22), Color(0x26124B24))),
+                    ),
+                )
+                AssetImage(
+                    path = "workshop-rainbow.webp",
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.82f).height(180.dp),
+                    contentScale = ContentScale.FillBounds,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 245.dp)
+                        .padding(horizontal = 18.dp, vertical = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "✦ Мастерская игр",
+                            color = IgroletColors.MeadowAccent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = Color.White)) { append("Какую игру\n") }
+                                withStyle(SpanStyle(color = IgroletColors.MeadowAccent)) { append("придумаем?") }
+                            },
+                            fontSize = 30.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = HOME_QUIPS[quipIndex],
+                            color = IgroletColors.CardBg,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    FoxMascotCanvas(
+                        mood = FoxMood.HAPPY,
+                        size = 132.dp,
+                        onTap = { quipIndex = (quipIndex + 1) % HOME_QUIPS.size },
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                FoxMascotCanvas(
-                    mood = FoxMood.HAPPY,
-                    size = 132.dp,
-                    onTap = { quipIndex = (quipIndex + 1) % HOME_QUIPS.size },
-                )
             }
         }
 
-        // Tactile Primary Actions
-        Row(
+        TactileButton(
+            onClick = onCreateClick,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            cornerRadius = 32,
         ) {
-            TactileButton(
-                onClick = onCreateClick,
-                modifier = Modifier.weight(1f),
-                fillColor = IgroletColors.Lime,
-                edgeColor = IgroletColors.LimeEdge,
-            ) {
-                Text("✦ Создать игру", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = IgroletColors.Ink)
-            }
-            TactileButton(
-                onClick = onCatalogClick,
-                modifier = Modifier.weight(1f),
-                fillColor = IgroletColors.Blue,
-                edgeColor = IgroletColors.BlueEdge,
-            ) {
-                Text("▦ Каталог", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = IgroletColors.BlueInk)
-            }
+            Text("Создать игру", fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
         }
-
-        OutlinedButton(onClick = onOpenIslandProbe, modifier = Modifier.fillMaxWidth()) {
-            Text("Остров в облаках")
+        OutlinedButton(
+            onClick = onCatalogClick,
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(2.dp, IgroletColors.Ink),
+        ) {
+            Text("Открыть каталог", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = IgroletColors.Ink)
         }
 
         // Featured Quest Card
@@ -145,7 +154,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color.White)
+                .background(IgroletColors.CardBg)
                 .border(BorderStroke(1.5.dp, IgroletColors.Line), RoundedCornerShape(22.dp))
                 .clickable { onPlayDemoClick() }
                 .padding(12.dp),
@@ -153,7 +162,7 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AssetImage(
-                path = "greenhouse-side-view.jpg",
+                path = "firefly-cover-scene.webp",
                 contentDescription = "Тропа светлячка",
                 modifier = Modifier
                     .size(width = 96.dp, height = 76.dp)
@@ -175,6 +184,9 @@ fun HomeScreen(
             ) {
                 Text("▶", color = IgroletColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
+        }
+        OutlinedButton(onClick = onOpenIslandProbe, modifier = Modifier.fillMaxWidth()) {
+            Text("Остров в облаках")
         }
     }
 }

@@ -200,7 +200,7 @@ private fun IgroletApp(repo: IgroletRepository) {
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White)
+                        .background(IgroletColors.CardBg)
                         .border(BorderStroke(1.5.dp, IgroletColors.LineDepth), RoundedCornerShape(22.dp))
                         .padding(6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -208,7 +208,7 @@ private fun IgroletApp(repo: IgroletRepository) {
                     BottomTabButton("⌂", "Главная", selected = tab == AppTab.HOME, Modifier.weight(1f)) {
                         tab = AppTab.HOME
                     }
-                    BottomTabButton("✦", "Создать", selected = tab == AppTab.CREATE, Modifier.weight(1f)) {
+                    BottomTabButton("＋", "Создать", selected = tab == AppTab.CREATE, Modifier.weight(1f)) {
                         tab = AppTab.CREATE
                     }
                     BottomTabButton("▦", "Каталог", selected = tab == AppTab.CATALOG, Modifier.weight(1f)) {
@@ -382,17 +382,17 @@ private fun BottomTabButton(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) IgroletColors.Lime else Color.Transparent)
+            .background(if (selected) IgroletColors.Moss else Color.Transparent)
             .clickable { onClick() }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(icon, fontSize = 16.sp, color = if (selected) IgroletColors.Ink else IgroletColors.Muted)
+        Text(icon, fontSize = 16.sp, color = if (selected) IgroletColors.CardBg else IgroletColors.Muted)
         Text(
             label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = if (selected) IgroletColors.Ink else IgroletColors.Muted,
+            color = if (selected) IgroletColors.CardBg else IgroletColors.Muted,
         )
     }
 }
