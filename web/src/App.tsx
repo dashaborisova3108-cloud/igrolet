@@ -35,6 +35,8 @@ import {
   FoxMascot,
   type FoxMood,
 } from "./components/FoxMascot";
+import { DictationButton } from "./components/DictationButton";
+import { appendDictation } from "./dictation";
 import { SoundSettings } from "./components/SoundSettings";
 import { GameIntro } from "./components/GameIntro";
 import { GameOrnaments } from "./components/GameOrnaments";
@@ -859,7 +861,16 @@ export function App() {
                       <h1>Твоя идея</h1>
                     </div>
 
-                    <label htmlFor="idea">Опиши игру</label>
+                    <div className="dictation-label-row">
+                      <label htmlFor="idea">Опиши игру</label>
+                      <DictationButton field="idea" disabled={generating} onText={(text) => {
+                        setGenError(null);
+                        setIdeaInput((previous) => ({
+                          ...previous,
+                          idea: appendDictation(previous.idea, text, 500),
+                        }));
+                      }} />
+                    </div>
                     <textarea
                       id="idea"
                       rows={4}

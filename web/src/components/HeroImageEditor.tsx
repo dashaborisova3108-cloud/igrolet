@@ -4,6 +4,8 @@ import {
   generateHeroPreview,
   loadHeroPreview,
 } from "../hero-api";
+import { DictationButton } from "./DictationButton";
+import { appendDictation } from "../dictation";
 import type { DraftGame } from "../types";
 
 export type HeroImageChoice = { path: string; png: Blob; backgroundRemoved?: boolean };
@@ -111,9 +113,13 @@ export function HeroImageEditor({
       </div>
 
       <form onSubmit={handleSubmit}>
-        <label htmlFor="hero-image-description">
-          {current ? "Что изменить в герое?" : "Опиши своего героя"}
-        </label>
+        <div className="dictation-label-row">
+          <label htmlFor="hero-image-description">
+            {current ? "Что изменить в герое?" : "Опиши своего героя"}
+          </label>
+          <DictationButton field="hero-image-description" disabled={busy}
+            onText={(text) => setDescription((previous) => appendDictation(previous, text, 300))} />
+        </div>
         <div className="hero-edit-row">
           <input
             id="hero-image-description"

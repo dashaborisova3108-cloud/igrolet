@@ -1,0 +1,34 @@
+.dictation-label-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 5px;
+}
+.dictation-label-row > label { align-self: center; margin: 0; }
+.dictation {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  max-width: 100%;
+  margin-left: auto;
+}
+.dictation-button {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1.5px solid #d6bc8b;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #38254e;
+  font-size: .86rem;
+  font-weight: 750;
+}
+.dictation-button[aria-pressed="true"] { background: #fce1cc; }
+.dictation-button:disabled { opacity: .6; }
+.dictation-message {
+  max-width: 260px;
+  color: #4a3e57;
+  text-align: right;
+  font-size: .8rem;
+}
