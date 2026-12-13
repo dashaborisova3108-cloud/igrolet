@@ -412,13 +412,11 @@ export function App() {
   function toggleTheme(theme: (typeof THEMES)[number]) {
     setGenError(null);
     setIdeaInput((prev) => {
-      if (prev.themeId === theme.id) {
+      if (prev.themeId === theme.id && prev.idea.trim() === theme.idea.trim()) {
         return { ...prev, themeId: null };
       }
-      const trimmed = prev.idea.trim();
-      const isDefaultTemplate = !trimmed || THEMES.some((item) => item.idea.trim() === trimmed);
       return {
-        idea: isDefaultTemplate ? theme.idea : prev.idea,
+        idea: theme.idea,
         themeId: theme.id,
       };
     });
@@ -697,7 +695,7 @@ export function App() {
         <div className="topbar-tools">
           <SoundSettings />
           <button type="button" className="nick-chip" onClick={openNickModal}>
-            {nickname ? `@${nickname}` : "🐾 Твой ник"}
+            {nickname ? `@${nickname}` : "Твой ник"}
           </button>
         </div>
       </header>
