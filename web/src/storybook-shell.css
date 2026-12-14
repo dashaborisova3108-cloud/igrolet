@@ -1,0 +1,186 @@
+.storybook-shell {
+  --ink: #271b43;
+  --line: #e4ce9b;
+  --line-depth: #d7bc83;
+  --lime: #ffce3c;
+  --lime-edge: #d99611;
+  --blue: #eef4ce;
+  --blue-edge: #a4b873;
+  --blue-ink: #304d36;
+  --paper: #fffae9;
+  --moss: #4e702d;
+  min-height: 100dvh;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 92% 10%, #f6e5ad 0%, transparent 36%),
+    linear-gradient(#fff4d8, #fff8e9 65%, #faedce);
+}
+
+.storybook-shell .brand {
+  min-height: 48px;
+  padding: 5px 16px 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--line-depth);
+}
+.storybook-shell .nick-chip,
+.storybook-shell .editor,
+.storybook-shell .quest-card,
+.storybook-shell .catalog-card,
+.storybook-shell .publish-card,
+.storybook-shell .mascot-bubble,
+.storybook-shell .nick-modal,
+.storybook-shell .filter-drawer { background-color: var(--paper); }
+.storybook-shell .desktop-nav button[aria-current],
+.storybook-shell .step-pill.active,
+.storybook-shell .mobile-tabbar button[aria-current="page"] {
+  color: #fffbea;
+  background: var(--moss);
+}
+
+.storybook-hero {
+  min-height: clamp(310px, 42vw, 430px);
+  align-items: center;
+  border: 2px solid #799442;
+  background:
+    radial-gradient(ellipse at 92% 8%, #fff19750 0%, transparent 49%),
+    linear-gradient(90deg, #102d22d9, #113c2b89 48%, #124b240d 80%),
+    #1b4e38 url("/quest-art/firefly-cover-scene.webp") center 48% / cover no-repeat;
+  box-shadow: 0 5px 0 #536d37;
+}
+.storybook-hero .hero-copy { z-index: 2; }
+.storybook-hero .hero-label, .storybook-hero p { color: #fffbe7; }
+.storybook-hero h1 em, .storybook-hero .hero-label b { color: #dced82; }
+.storybook-hero h1 { text-shadow: 0 2px 6px #152b1f; }
+.storybook-hero .orbit { display: none; }
+.storybook-hero .space-art { inset: auto 4% 5% auto; width: 42%; height: 83%; z-index: 1; }
+.storybook-hero .fox-size-hero { width: clamp(126px, 24vw, 232px); height: auto; aspect-ratio: 1; }
+.storybook-rainbow {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 67%;
+  height: 83%;
+  pointer-events: none;
+  background: url("/quest-art/workshop-rainbow.webp") right bottom / 100% 100% no-repeat;
+}
+
+.storybook-shell .action { justify-content: center; border-radius: 999px; }
+.storybook-shell .action-symbol,
+.storybook-shell .action .arrow { display: none; }
+.storybook-shell .create-action { background: linear-gradient(#ffdf65, #ffc222); }
+.storybook-shell .catalog-action {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid #332653;
+  box-shadow: 0 3px 0 #dac79f;
+}
+.storybook-games { display: grid; gap: 14px; }
+.storybook-feature {
+  --hero-center: 66%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: clamp(116px, 23vw, 174px);
+  padding: 0 clamp(10px, 3vw, 32px);
+  border: 3px double #ddc05b;
+  border-radius: 24px;
+  background: #163f32 url("/quest-art/firefly-cover-scene.webp") center 63% / cover no-repeat;
+  box-shadow: 0 4px 0 var(--line-depth);
+  text-align: left;
+}
+.storybook-game-name {
+  position: relative;
+  max-width: min(47%, 15ch);
+  padding: .44em .64em;
+  border-radius: 18px;
+  background: #fff4d4;
+  color: #264636;
+  font-weight: 900;
+  font-size: clamp(16px, 3.45vw, 29px);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.storybook-feature-hero {
+  position: absolute;
+  left: var(--hero-center);
+  transform: translateX(-50%);
+  bottom: 3%;
+  height: 92%;
+}
+.storybook-feature .round-play { position: relative; color: #244635; }
+.storybook-feature:active { transform: translateY(2px); }
+@media (max-width: 360px) {
+  .storybook-feature .round-play { width: 38px; height: 38px; }
+  .storybook-game-name { font-size: 15px; padding: 7px; }
+}
+
+.storybook-shell :is(.editor textarea, .catalog-search, .nick-modal input) {
+  background: #fffcf1;
+  border-color: #b19d70;
+}
+.storybook-shell .catalog-head {
+  padding: clamp(16px, 4vw, 32px);
+  border-radius: 26px;
+  color: #fffbea;
+  background: linear-gradient(90deg, #153d2de8, #184d3366),
+    #245b3d url("/quest-art/firefly-cover-scene.webp") center 55% / cover no-repeat;
+}
+.storybook-shell .catalog-head p { color: #fff5da; }
+.storybook-shell .creation-wait { background: var(--paper); border-color: var(--line); }
+.storybook-shell .creation-garden {
+  background: linear-gradient(#173c2b58, #173c2b37),
+    #173c2b url("/quest-art/firefly-cover-scene.webp") center 65% / cover no-repeat;
+}
+.storybook-shell .publish-btn { background: var(--moss); border-color: #38521f; box-shadow: 0 4px 0 #38521f; }
+.storybook-shell .theme-pill, .storybook-shell .back { border-radius: 999px; }
+
+
+@media (max-width: 650px) {
+  .storybook-shell :is(.topbar, #app) { width: calc(100% - 24px); }
+  .storybook-shell .topbar { min-height: 70px; }
+  .storybook-hero { min-height: 280px; border-radius: 28px; }
+  .storybook-hero .hero-copy { width: 65%; padding: 20px 0 62px 13px; }
+  .storybook-hero .hero-copy h1 { font-size: clamp(27px, 7.7vw, 43px); margin: 9px 0; }
+  .storybook-hero .hero-copy p { font-size: 13px; max-width: 19ch; }
+  .storybook-hero .space-art { right: 3%; height: 68%; width: 41%; bottom: 10%; }
+  .storybook-rainbow { width: 82%; height: 77%; }
+  .storybook-shell .actions { grid-template-columns: 1fr; gap: 12px; margin: 15px 0 16px; }
+  .storybook-shell .action { min-height: 48px; align-items: center; justify-content: center; padding: 8px 14px; }
+  .storybook-shell .create-action { min-height: 58px; font-size: clamp(21px, 6vw, 30px); }
+  .storybook-shell .catalog-action { font-size: 18px; }
+  .storybook-shell .catalog-head { margin-top: 0; }
+  .storybook-shell .mobile-tabbar {
+    inset-inline: 0;
+    bottom: 0;
+    padding: 6px 12px max(6px, env(safe-area-inset-bottom));
+    background: #fff2d6f7;
+    border-color: #e2c38a;
+    border-radius: 24px 24px 0 0;
+  }
+  .storybook-shell .mobile-tabbar button { color: var(--ink); }
+}
+
+.published-cover { position: absolute; inset: 0; pointer-events: none; }
+.published-cover-hero {
+  position: absolute;
+  height: 88%;
+  width: 30%;
+  object-fit: contain;
+  object-position: center bottom;
+  left: var(--hero-center, 55%);
+  bottom: 6%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 4px #14233466);
+}
+.storybook-game-name {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}

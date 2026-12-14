@@ -2,8 +2,10 @@ import {
   SpaceIntro,
   SpaceThumb,
   spaceCard,
+  yoCard,
 } from "../../quest-player/src/space/SpaceArt";
 import { SpacePlayer } from "../../quest-player/src/space/SpacePlayer";
+import type { SpaceRoute } from "../../shared/space/route";
 import type { SpaceGame } from "../../shared/space/space-game";
 import {
   useEffect,
@@ -40,6 +42,7 @@ import { HeroImageEditor } from "./components/HeroImageEditor";
 import { useImageUrl } from "./components/SceneBackgroundEditor";
 import { createHeroDraft, hasImageApi, type DraftAccess } from "./hero-api";
 import { artSlots, completeWorkshopArt, type WorkshopArt } from "./workshop-art";
+import type { CodexArtwork } from "./codex-workshop";
 import { PublicationCorrections } from "./components/PublicationCorrections";
 import { CreationWait } from "./components/CreationWait";
 import { fetchPublicCatalog, fetchPublishedGame, hasPublicationApi, PublicationError, publishToCatalog, type PublicationFieldError } from "./publication-api";
@@ -132,6 +135,8 @@ type PendingPublication = { payload: PublishPayload; access: DraftAccess; attemp
 type PlaySession = {
   game: WalkGame | SpaceGame;
   heroPng?: Blob;
+  cover?: string;
+  trip?: SpaceRoute;
   title: string;
   description?: string;
   themeId?: string | null;
@@ -145,11 +150,37 @@ const fireflyDemo: PlaySession = {
   title: "Тропа светлячка",
   themeId: "garden",
   description: "Найди ключ, зажги костёр и перейди озеро!",
+  cover: "/quest-art/firefly-cover.webp",
 };
+
+const demoLinks: Readonly<Record<string, PlaySession | undefined>> = {
+  firefly: fireflyDemo,
+  mira: { ...spaceCard, identity: spaceCard.id },
+  yo: { ...yoCard, identity: yoCard.id },
+};
+
+function linkedDemo() {
+  const key = new URLSearchParams(location.search).get("demo");
+  return key && Object.hasOwn(demoLinks, key) ? demoLinks[key] ?? null : null;
+}
 
 type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: "landscape") => Promise<void>;
 };
+
+function PublishedCover({ item }: { item: PublishedGame }) {
+  const scene = item.game.stages[0].background;
+  const hero = item.game.hero.customSprite;
+  return (
+    <span className="published-cover" aria-hidden="true">
+      <img className="catalog-cover" src={item.coverBackground || scene} alt="" loading="lazy"
+        onError={event => {
+          if (event.currentTarget.getAttribute("src") !== scene) event.currentTarget.src = scene;
+        }} />
+      {hero && <img className="published-cover-hero" src={hero} alt="" loading="lazy" />}
+    </span>
+  );
+}
 
 export function App() {
   const [route, setRoute] = useState<Route>("home");
@@ -167,6 +198,7 @@ export function App() {
   const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
   const [openHints, setOpenHints] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [generationPhase, setGenerationPhase] = useState("");
   const [waitFireflies, setWaitFireflies] = useState(0);
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
@@ -189,9 +221,10 @@ export function App() {
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  const [playSession, setPlaySession] = useState<PlaySession | null>(null);
+  const [playSession, setPlaySession] = useState<PlaySession | null>(linkedDemo);
   const [workshop, setWorkshop] = useState<{ id: string; artwork: WorkshopArt; pending: boolean; label: string; error: string } | null>(null);
   const runArt = useRef(0);
+  const codexArtwork = useRef<{ id:string; paths:CodexArtwork } | null>(null);
   const activeWorkshop = workshop?.id === draft.id ? workshop : null;
   const artwork = activeWorkshop?.artwork ?? {};
   const artworkReady = artSlots.every(([slot]) => Boolean(artwork[slot]));
@@ -248,7 +281,7 @@ export function App() {
   }, [catalog]);
 
   useEffect(() => {
-    if (route !== "catalog" || !hasPublicationApi) return;
+    if (route === "create" || !hasPublicationApi) return;
     let active = true;
     setCatalogError("");
     void fetchPublicCatalog()
@@ -263,7 +296,7 @@ export function App() {
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [spaceCard, ...catalog].filter((item) => {
+    return [spaceCard, yoCard, ...catalog].filter((item) => {
       if (catalogMode === "heroes" && (!/^[a-f0-9-]{36}$/.test(item.id) || "kind" in item.game || !item.game.hero.customSprite)) return false;
       if (selectedTheme && item.themeId !== selectedTheme) return false;
       if (!q) return true;
@@ -327,8 +360,9 @@ export function App() {
     update(existing, true, "Готовим рисунки");
     try {
       const session = await accessFor(candidate);
+      const saved = codexArtwork.current?.id === candidate.id ? codexArtwork.current.paths : undefined;
       const result = await completeWorkshopArt(session, candidate.game.hero.name, existing,
-        (_done, label, artwork) => update(artwork, true, label), isCurrent);
+        (_done, label, artwork) => update(artwork, true, label), isCurrent, saved);
       update(result.artwork, false, "", result.error);
     } catch (error) {
       update(existing, false, "", error instanceof Error ? error.message : "Не удалось подключиться к серверу рисунков.");
@@ -347,6 +381,7 @@ export function App() {
       return;
     }
     setGenerating(true);
+    setGenerationPhase("");
     resetWaitGame();
     setGenError(null);
     setPublishNotice(null);
@@ -356,13 +391,16 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const game = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" });
-      if (!game.artBrief) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
+      const { game, codex } = await generateGame(
+        { idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if (!codex && !game.artBrief) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
       const next = {
         ...draft, id: "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-        idea, themeId: ideaInput.themeId, title: game.stages[0]?.title || "Моя игра",
+        idea, themeId: ideaInput.themeId, title: codex?.title || game.stages[0]?.title || "Моя игра",
         game, updatedAt: new Date().toISOString(),
       };
+      codexArtwork.current = codex ? {id:next.id, paths:codex.artwork} : null;
+      if (codex) sceneAccess.current = {id:next.id, promise:Promise.resolve(codex.access)};
       setDraft(next);
       setCreateStep("workshop");
       void drawWorkshop(next);
@@ -436,6 +474,10 @@ export function App() {
 
 
   async function openCatalogGame(item: Pick<PublishedGame, "id" | "title" | "idea" | "themeId"> & { game: PlaySession["game"] }) {
+    if (item.id === yoCard.id) {
+      setPlaySession(demoLinks.yo ?? null);
+      return;
+    }
     try {
       const current = hasPublicationApi && /^[a-f0-9-]{36}$/.test(item.id)
         ? await fetchPublishedGame(item.id) : item;
@@ -470,9 +512,17 @@ export function App() {
 
   if (playSession) {
     const game = playSession.game;
+    const yo = Boolean(playSession.trip) || playSession.identity === yoCard.id;
     const onBack = () => returnToIntro(playSession);
     const intro = {
-      onBack: () => setPlaySession(null),
+      onBack: () => {
+        const url = new URL(location.href);
+        if (url.searchParams.has("demo")) {
+          url.searchParams.delete("demo");
+          history.replaceState(history.state, "", url);
+        }
+        setPlaySession(null);
+      },
       onPlay: () => startPlaying(playSession),
     };
     return (
@@ -486,9 +536,9 @@ export function App() {
         )}
         {"kind" in game ? (
           playSession.started ? (
-            <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} />
+            <SpacePlayer fullscreenRoot={playerRoot} onBack={onBack} yo={yo} trip={playSession.trip} />
           ) : (
-            <SpaceIntro {...intro} />
+            <SpaceIntro {...intro} yo={yo} trip={playSession.trip} />
           )
         ) : playSession.started ? (
           <BearWalk
@@ -502,6 +552,7 @@ export function App() {
           <GameIntro
             game={game}
             heroSpriteUrl={playHeroUrl || undefined}
+            cover={playSession.cover}
             title={playSession.title}
             description={playSession.description}
             {...intro}
@@ -512,7 +563,7 @@ export function App() {
   }
 
   return (
-    <>
+    <div className="storybook-shell" data-page={route}>
       <header className="topbar">
         <button
           type="button"
@@ -555,7 +606,8 @@ export function App() {
       <main id="app" tabIndex={-1}>
         {route === "home" && (
           <div className="screen-fade" key="screen-home">
-            <section className="hero">
+            <section className="hero storybook-hero">
+              <span className="storybook-rainbow" aria-hidden="true" />
               <div className="hero-copy">
                 <span className="hero-label">
                   <b aria-hidden="true">✦</b> Мастерская игр
@@ -608,44 +660,33 @@ export function App() {
               </button>
             </div>
 
-            <article className="quest-card featured-card">
-              <SpaceThumb />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Космическое приключение
-                </span>
-                <h2>{spaceCard.title}</h2>
-                <p>{spaceCard.idea}</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label={`Запустить «${spaceCard.title}»`}
-                onClick={() => setPlaySession(spaceCard)}
-              >
-                ▶
-              </button>
-            </article>
-            <article className="quest-card featured-card">
-              <ForestThumb />
-              <div className="quest-details">
-                <span className="category">
-                  <i />
-                  Пробный квест
-                </span>
-                <h2>Тропа светлячка</h2>
-                <p>Помоги мишке добраться до домика за озером.</p>
-              </div>
-              <button
-                type="button"
-                className="round-play"
-                aria-label="Попробовать квест «Тропа светлячка»"
-                onClick={() => setPlaySession(fireflyDemo)}
-              >
-                ▶
-              </button>
-            </article>
+            <div className="storybook-games">
+              {catalog.filter(item => !item.id.startsWith("demo-")).slice(0, 3).map(item => (
+                <button type="button" className="storybook-feature" key={item.id}
+                  aria-label={`Запустить «${item.title}»`} onClick={() => void openCatalogGame(item)}>
+                  <PublishedCover item={item} />
+                  <span className="storybook-game-name">{item.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+              {[{ ...fireflyDemo, id: "firefly" }, spaceCard, yoCard].map((card) => (
+                <button
+                  type="button"
+                  className="storybook-feature"
+                  key={card.id}
+                  aria-label={`Запустить «${card.title}»`}
+                  onClick={() => setPlaySession({ ...card, identity: card.id })}
+                >
+                  {card.id === "firefly" ? (
+                    <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
+                  ) : (
+                    <SpaceThumb yo={card.id === yoCard.id} />
+                  )}
+                  <span className="storybook-game-name">{card.title}</span>
+                  <span className="round-play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -678,7 +719,7 @@ export function App() {
             </div>
 
             {generating ? (
-              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} />
+              <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} phase={generationPhase} />
             ) : (
               <>
                 <div className="mascot-banner" role="status">
@@ -801,8 +842,10 @@ export function App() {
                           <h2>Рисунки пока не готовы</h2>
                           <p>{Object.keys(artwork).length} из {artSlots.length} рисунков готовы.</p>
                           <p>{activeWorkshop?.error || "Чтобы открыть игру, нужно закончить рисунки."}</p>
-                          {draft.game.artBrief
-                            ? <button type="button" className="generate-button" onClick={() => void drawWorkshop(draft, artwork)}>Дорисовать недостающее</button>
+                          {(draft.game.artBrief || codexArtwork.current?.id === draft.id)
+                            ? <button type="button" className="generate-button" onClick={() => void drawWorkshop(draft, artwork)}>
+                                {codexArtwork.current?.id === draft.id ? "Загрузить рисунки снова" : "Дорисовать недостающее"}
+                              </button>
                             : <button type="button" className="generate-button" onClick={() => setCreateStep("idea")}>Создать игру заново</button>}
                         </section>
                     )}
@@ -917,7 +960,7 @@ export function App() {
                       {!publishFields.length && !publishRetry && !publishNotice && <button
                         type="button" className="publish-btn" disabled={publishing} onClick={handlePublish}
                       >
-                        {publishing ? "Проверяем игру…" : "Опубликовать игру в каталог"}
+                        {publishing ? "Проверяем игру и готовим обложку…" : "Опубликовать игру в каталог"}
                       </button>}
                     </section>
                     </>}
@@ -1022,14 +1065,9 @@ export function App() {
                           <img className="catalog-cover" src={heroSprite} alt={item.heroName}
                             loading="lazy" style={{ objectFit: "contain", background: "#eef4e2" }} />
                         ) : "kind" in item.game ? (
-                          <SpaceThumb />
+                          <SpaceThumb yo={item.id === yoCard.id} />
                         ) : cover ? (
-                          <img
-                            className="catalog-cover"
-                            src={cover}
-                            alt=""
-                            loading="lazy"
-                          />
+                          <PublishedCover item={item as PublishedGame} />
                         ) : (
                           <div className="catalog-cover-fallback">
                             <ForestThumb />
@@ -1082,7 +1120,7 @@ export function App() {
           aria-current={route === "create" ? "page" : undefined}
           onClick={() => setRoute("create")}
         >
-          <span aria-hidden="true">✦</span>
+          <span aria-hidden="true">＋</span>
           <span>Создать</span>
         </button>
         <button
@@ -1183,6 +1221,6 @@ export function App() {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }
