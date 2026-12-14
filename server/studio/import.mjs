@@ -1,3 +1,4 @@
+import {checkTrail} from './trail.mjs';
 import {check} from "./director.mjs";
 import {compileTrip} from "./expedition.mjs";
 import {readFileSync,statSync} from "node:fs";
@@ -11,7 +12,7 @@ const files=unzipSync(readFileSync(file),{filter:f=>['manifest.json','design.jso
 const manifest=JSON.parse(strFromU8(files['manifest.json']));
 const plan=JSON.parse(strFromU8(files['design.json']));
 if(manifest.format!=='igrolet-studio-v1'||manifest.model!==model)throw Error('Unsupported project');
-const game=manifest.kind==='director'?await check(plan,true):(manifest.kind==="expedition"?compileTrip:compile)(plan,plan.dimension+' '+(plan.style==='illustrated'?'рисованный':'реализм'));
+const game=manifest.kind==='trail'?await checkTrail(plan):manifest.kind==='director'?await check(plan,true):(manifest.kind==="expedition"?compileTrip:compile)(plan,plan.dimension+' '+(plan.style==='illustrated'?'рисованный':'реализм'));
 if(game.id!==manifest.id)throw Error('Version mismatch');
 saveProject(game);
 console.log('/?studio='+game.id);

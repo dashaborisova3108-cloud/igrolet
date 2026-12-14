@@ -1,16 +1,16 @@
 # Игролёт • экспериментальная мастерская
 
-## Участнику 1 — как продолжить работу
+## Участникам 1 и 2 — как продолжить работу
 
-Ветка `codex/studio-15min-handoff` основана на `experiment/idea-lab-v4` из PR №21. Работайте в своей копии. В основную ветку изменения не переносили. Это веб-эксперимент с отдельным API.
+Ветка `codex/studio-four-styles` продолжает `codex/studio-15min-handoff` из PR №25. Работайте в своей копии. В основную ветку изменения не переносили. Это веб-эксперимент с отдельным API.
 
 ### Быстрый запуск на Windows
 
 Нужны Node.js 24 и Python 3.12. Из папки с проектами в PowerShell выполните
 
 ```powershell
-git clone --branch codex/studio-15min-handoff --single-branch https://github.com/dashaborisova3108-cloud/igrolet.git igrolet-studio-15
-Set-Location igrolet-studio-15
+git clone --branch codex/studio-four-styles --single-branch https://github.com/dashaborisova3108-cloud/igrolet.git igrolet-studio-styles
+Set-Location igrolet-studio-styles
 npm.cmd --prefix server ci --include=dev
 npm.cmd --prefix quest-player ci --include=dev
 npm.cmd --prefix web ci --include=dev
@@ -27,9 +27,17 @@ py -3.12 -m venv moderation/.venv
 После загрузки модели в первом окне выполните
 
 ```powershell
+node server/studio/import.mjs deploy/lab/moon-azalea.zip
+node server/studio/import.mjs deploy/lab/turbo-islands.zip
 node server/studio/import.mjs deploy/lab/raccoon.zip
 node web/lab.mjs
 ```
+
+[Открыть «Кот и лунная азалия»](http://127.0.0.1:5917/?studio=fe06c83751f6ee6aa95b6066b42a44d6f0f84cde4be0c573824be4a86ed3f5c0). Сохранённый макет из 12 глав в стиле объёмной миниатюры. Стрелками подойди к клубку и встань на него. Нажми «Лапка» и укажи направление. На пустой клетке «Лапка» отменяет ход. В архиве сохранена исходная версия, включая обрыв последней фразы в подсказке. Код игры при импорте не генерируется заново. Для исходной текстуры при импорте нужен доступ к Poly Haven.
+
+[Открыть «Турбоострова»](http://127.0.0.1:5917/?studio=eee6c0c78a706e4bc7970591b4afe5238c44ab333ebb901831599e40034e6efc). Стрелки вверх и вниз управляют газом и тормозом, влево и вправо рулём, пробел включает турбопрыжок. Бот прошёл 9 глав за 880,3 с в симуляции. Для загрузки исходной текстуры при импорте нужен доступ к dl.polyhaven.org. Без сети используется запасная текстура. Для обеих сохранённых игр нужен модератор, Codex не вызывается.
+
+Новые игры используют Director. Модель пишет правила игры и выбирает один из четырёх стилей (painted, miniature, realistic, cartoon). Для текстуры предусмотрен поиск на Poly Haven, для готовых моделей используется ограниченная локальная подборка GLB. Старые игры trail загружаются отдельно.
 
 [Открыть «Енот и нити сияния»](http://127.0.0.1:5917/?studio=4f20b21bf9e459260ba086e1a8ea34c2ca01584fd9d2234924ffe08e74330e4e). Эта сохранённая игра запускается без запроса к Codex. Для полёта используйте стрелки или WASD. Зажмите пробел для бирюзовой нити, отпустите для розовой. На золотой звезде нажмите пробел снова. На сенсорном экране есть джойстик и кнопка. В первой главе первый стежок даёт 50%. В тесте бот прошёл 10 глав за 14 минут 31 секунду в симуляции. На реальном телефоне длительность не проверена.
 

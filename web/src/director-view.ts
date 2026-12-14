@@ -38,18 +38,22 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
  const base='/api/studio/';
  const sculptures=new Map(design.meshes?.map(m=>[m.name,m]));
  const seed=parseInt(g.id.slice(0,8),16);
- const texture=design.meshes?null:new Texture(base+design.floor+'.jpg',scene);
+ const texture=design.meshes&&!design.style?null:new Texture(base+(g.report.texture||design.floor+'.jpg'),scene);
+ if(design.style){
+   const [key,ambient,glow]={painted:[.53,1.08,.12],miniature:[.91,.73,.19],realistic:[1.15,.49,.07],cartoon:[.98,.86,.27]}[design.style];
+   sun.intensity=key;fill.intensity=ambient;scene.ambientColor=sky.scale(glow);
+ }
  if(texture)texture.uScale=texture.vScale=12;
  const shadows=design.meshes?new ShadowGenerator(compact?512:1024,sun):null;
  if(shadows){
    shadows.usePercentageCloserFiltering=true;shadows.bias=.0004;shadows.normalBias=.018;
    scene.fogMode=Scene.FOGMODE_LINEAR;
    scene.fogColor=Color3.Lerp(sky,sun.diffuse,.15*sky.toLuminance());
-   sun.intensity=.72;fill.intensity=.76;
+   if(!design.style){sun.intensity=.72;fill.intensity=.76;}
    fill.groundColor=new Color3(.47,.38,.59);
    sun.position.set(-24,40,-18);sun.shadowMinZ=.1;sun.shadowMaxZ=140;
    const glow=new GlowLayer('light',scene,{blurKernelSize:compact?22:38,mainTextureRatio:compact ? .32 : .5});
-   glow.intensity=.48;
+   glow.intensity=design.style==='cartoon'?.65:design.style==='realistic'?.24:.48;
    glow.customEmissiveColorSelector=(_mesh,_sub,mat,result)=>{
      if(mat?.name.startsWith('lum:')){
        const light=(mat as StandardMaterial).emissiveColor;
@@ -80,6 +84,7 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
      const b=container.meshes[0].getHierarchyBoundingVectors(true);
      const scale=1/Math.max(.001,b.max.y-b.min.y);
      mesh.scaling.scaleInPlace(scale);mesh.position.copyFrom(b.min.add(b.max).scale(-scale/2));mesh.parent=root;
+     for(const part of root.getChildMeshes())shadows?.addShadowCaster(part,false);
      instance.animationGroups.find(a=>/walk|idle/i.test(a.name))?.start(true);
      return root;
    }
@@ -131,7 +136,9 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
    }
    for(const g of batches.values())g.count=0;
    f.objects.forEach(([kind,x,y,z,w,h,d,color,rx,ry,rz],i)=>{
-     if(!batch&&nodes[i]?.name!==kind){nodes[i]?.dispose();nodes[i]=build(kind)}
+     const grouped=batch&&!resources.has(kind);
+     if(grouped)nodes[i]?.setEnabled(false);
+     if(!grouped&&nodes[i]?.name!==kind){nodes[i]?.dispose();nodes[i]=build(kind)}
      const before=prev.objects[i];
      if(before?.[0]===kind&&Math.hypot(before[1]-x,before[2]-y,before[3]-z)<8){
        x=lerp(before[1],x);y=lerp(before[2],y);z=lerp(before[3],z);
@@ -140,7 +147,7 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
        if(Math.abs(rz-before[10])<3)rz=lerp(before[10],rz);
      }
      const m=nodes[i];
-     if(!batch){
+     if(!grouped){
        m.setEnabled(true);m.position.set(x,y,z);m.rotation.set(rx+(kind==='ring'?Math.PI/2:0),ry,rz);
        if(resources.has(kind)){m.scaling.setAll(h);return}
        m.scaling.set(w,kind==='ring'?d:h,kind==='ring'?h:d);
@@ -150,15 +157,18 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
        if(mats.size>=1024)throw Error('palette');
        const spec=sculptures.get(kind);
        const mat=new StandardMaterial(spec?.material==='luminous'?'lum:'+key:key,scene);mat.diffuseColor=Color3.FromHexString(color);mat.specularColor=new Color3(.035,.035,.035);
-       if(kind==='ground')mat.diffuseTexture=texture;
+       if(kind==='ground'||kind===design.surface)mat.diffuseTexture=texture;
        if(kind==='glow'||kind==='ring'){mat.disableLighting=true;mat.emissiveColor=mat.diffuseColor}
        if(spec)finish(mat,spec);
+       if(design.style==='painted'){mat.specularColor=Color3.Black();mat.emissiveColor.addInPlace(mat.diffuseColor.scale(.16))}
+       if(design.style==='realistic'&&mat.emissiveFresnelParameters)mat.emissiveFresnelParameters.isEnabled=false;
+       if(design.style==='cartoon')mat.diffuseColor=mat.diffuseColor.toLinearSpace().scale(1.15);
        mats.set(key,mat);
      }
-     if(batch)instance(key,kind,x,y,z,w,h,d,rx,ry,rz);
+     if(grouped)instance(key,kind,x,y,z,w,h,d,rx,ry,rz);
      else (m as ReturnType<typeof CreateBox>).material=mats.get(key)!;
    });
-   for(let i=f.objects.length;i<nodes.length;i++)nodes[i].setEnabled(false);
+   for(let i=f.objects.length;i<nodes.length;i++)nodes[i]?.setEnabled(false);
    for(const {mesh,count} of batches.values()){
      mesh.setEnabled(count>0);
      if(count){

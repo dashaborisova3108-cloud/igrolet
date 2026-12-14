@@ -1,3 +1,5 @@
+import Trail from "./Trail";
+import "./trail.css";
 import Director from "./Director";
 import {Trip} from "./Trip";
 import StudioPlayer from "./StudioPlayer";
@@ -220,7 +222,7 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
-  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|null>(null);
+  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|import("../../shared/trail").TrailGame|null>(null);
   useEffect(()=>{
     const id=new URLSearchParams(location.search).get("studio");
     if(import.meta.env.MODE!=="lab"||!id||!/^[a-f0-9]{64}$/.test(id))return;
@@ -580,6 +582,7 @@ export function App() {
         ? publishNotice
         : "Игра готова! Сначала проверь её, по желанию смени героя и публикуй.";
 
+  if (campaign && "kind" in campaign && campaign.kind==="trail") return <Trail game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
   if (campaign && "kind" in campaign && campaign.kind==="director") return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
   if (campaign && "kind" in campaign) return <Trip game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
   if (campaign) return <StudioPlayer game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;

@@ -1,0 +1,26 @@
+.trail.bear-quest{position:fixed;inset:0;z-index:500;overflow:hidden;--sun:#ffda69;--ink:#221839;font-weight:800}
+.trail .bear-world{--game-floor:63%;touch-action:none}
+.trail .tr-land{position:absolute;inset:0;width:100%;height:100%;display:block}
+.trail .game-backpack canvas{width:80%;height:80%;filter:drop-shadow(0 0 4px #fff3a788)}
+.trail .tr-help{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);margin:0;max-width:60%;width:max-content;padding:clamp(7px,1.3cqh,15px) clamp(12px,2cqw,26px);border:1px solid #edc576;border-radius:99px;background:var(--game-hud-surface);font-size:clamp(14px,3cqh,22px);color:#ffe598;text-align:center;pointer-events:none;z-index:3}
+.trail .tr-card button{min-height:44px;font:inherit;border:1px solid #ffefad;border-radius:18px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+.trail .tr-card{background:var(--game-hud-surface);border:1px solid var(--game-hud-border)}
+.trail .tr-card small{color:#ffda81}
+.trail .tr-shade{z-index:12}
+@media (orientation:portrait) and (pointer:coarse){.trail.bear-quest-landscape{inset:0 auto auto 100dvw}}
+@media (orientation:portrait) and (pointer:fine){.trail .bear-frame,.trail .bear-world{width:100%;height:100%;aspect-ratio:auto;container-type:size}}
+.tr-card button{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #d99539}
+.tr-shade{position:absolute;inset:0;background:#0f193876;display:grid;place-items:center;backdrop-filter:blur(5px)}
+.tr-card{width:min(94%,460px);max-height:96%;overflow:auto;touch-action:pan-y;text-align:center;padding:clamp(12px,4vmin,30px);box-sizing:border-box;background:#152548;border-radius:28px;border:2px solid #ffffff50;box-shadow:0 14px 40px #10193955}
+.tr-card h2{color:white;line-height:1.15;font-size:clamp(20px,4vw,27px);margin:10px 0 16px}
+.tr-card p{color:#d2edff;font-size:14px}
+.tr-card a{color:var(--sun)}
+.tr-card button{margin:4px;transition:transform .12s}
+.tr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tr-grid button{font-size:24px;padding:4px;min-height:clamp(44px,11vmin,70px);margin:0;border-radius:14px}
+.tr-grid button:disabled{opacity:.55}
+.tr-grid button.shine{opacity:1;background:#fff;box-shadow:0 0 30px gold;transform:scale(1.1)}
+.tr-meter{position:relative;background:#405c8a;border-radius:12px;height:24px;margin:26px 0}
+.tr-meter i{position:absolute;width:26%;height:100%;background:#76e3a8;border-radius:12px}
+.tr-meter span{position:absolute;top:-5px;height:34px;width:10px;border-radius:6px;transform:translateX(-50%);background:gold;box-shadow:0 0 12px gold}
+@media(max-height:500px){.tr-card{padding:9px 18px}.tr-card h2{margin:4px 0 10px}.tr-card p{margin:7px}}
