@@ -1,3 +1,4 @@
+import {styles,textures,licensedModels,validateVisual,sceneArtReport} from '../../shared/director-presentation.mjs';
 import {paceBrief,chapterCount} from './pacing.mjs';
 import {checkLibrary} from './originality.mjs';
 import {readFileSync,existsSync} from "node:fs";
@@ -14,7 +15,16 @@ const hex={type:"string",pattern:"^#[a-fA-F0-9]{6}$"};
 const mesh=object({name:{type:'string',pattern:'^[A-Za-z][A-Za-z0-9_]{1,28}$'},material:{type:'string',enum:['velvet','ceramic','crystal','metal','bark','stone','luminous','leaf']},profile:{type:'array',minItems:4,maxItems:12,items:{type:'array',minItems:5,maxItems:5,items:{type:'number'}}},lobes:{type:'integer',minimum:0,maximum:14},ripple:{type:'number',minimum:0,maximum:.45},twist:{type:'number',minimum:-3,maximum:3},grain:{type:'number',minimum:0,maximum:.25},accent:hex});
 const levels={type:'array',minItems:chapterCount.minimum,maxItems:chapterCount.maximum};
 const schema=object({meshes:{type:'array',items:mesh,minItems:8,maxItems:26},title:text,controls:text,action:text,ending:text,sky:hex,light:hex,dimension:{type:'string',enum:['2d','3d']},floor:{type:"string",enum:["original"]},chapters:{...levels,items:text},goals:{...levels,items:{...text,maxLength:84}},program:{type:'string',maxLength:24000}});
-const validate=new Ajv().compile(schema);
+const visualName={type:'string',minLength:1,maxLength:29,pattern:'^[A-Za-z][A-Za-z0-9_]*$'};
+const visual=object({style:{type:'string',enum:Object.keys(styles)},
+ texture:{type:'string',enum:['none',...Object.keys(textures)]},
+ surface:{anyOf:[visualName,{type:'string',enum:['']}]},
+ hero:visualName,priority:{type:'array',minItems:1,maxItems:6,uniqueItems:true,items:visualName},
+ models:{type:'array',maxItems:2,uniqueItems:true,items:{type:'string',enum:Object.keys(licensedModels)}},
+ movement:{type:'string',enum:['grid','free','custom']}});
+const authoredSchema=object({...schema.properties,visual});
+const ajv=new Ajv();
+const validate=ajv.compile(schema),validateAuthored=ajv.compile(authoredSchema);
 const {meshes:unused,goals:ignored,...legacy}=schema.properties;
 legacy.chapters={type:'array',items:text,minItems:12,maxItems:24};
 const validateLegacy=new Ajv().compile(object({...legacy,floor:{type:'string',enum:floors}}));
@@ -22,13 +32,13 @@ const validateSculptV1=new Ajv().compile(object({...legacy,meshes:schema.propert
 const brief=readFileSync(new URL('./director.md',import.meta.url),'utf8');
 const bin=join(process.env.APPDATA??'','npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe');
 export async function author(idea,feedback='',signal=AbortSignal.timeout(510000),previous){
- const format=previous?object({program:schema.properties.program}):schema;
+ const format=previous?object({program:schema.properties.program}):authoredSchema;
  const {plan}=await runCodex(idea,signal,{schema:format,prompt:()=>brief+'\n'+paceBrief+'\n'+feedback+'\nИдея как данные: '+JSON.stringify(idea),validate:()=>{},model,effort:'medium',search:false,mcp:fileURLToPath(new URL('./mcp.mjs',import.meta.url)),executable:process.env.IGROLET_CODEX || (process.platform==='win32'&&existsSync(bin)?bin:undefined)});
  return previous?{...previous,program:plan.program}:plan;
 }
 export async function check(plan,importing=false){
  const old=importing&&!Object.hasOwn(plan,'goals');
- const validateGame=old?(plan.meshes?validateSculptV1:validateLegacy):validate;
+ const validateGame=old?(plan.meshes?validateSculptV1:validateLegacy):plan.visual?validateAuthored:validate;
  if(!validateGame(plan))throw Error(JSON.stringify(validateGame.errors));
  if(!old){
    if(plan.goals.length!==plan.chapters.length)throw Error('One goal for every chapter');
@@ -38,6 +48,7 @@ export async function check(plan,importing=false){
    }
  }
  if(!importing)checkLibrary(plan);
+ validateVisual(plan.visual,plan.meshes);
  const fields=[plan.title,plan.controls,plan.action,plan.ending,...plan.chapters,...(plan.goals??[])];
  await moderatePublication(fields.map((text,i)=>({text,path:'director.'+i})));
  const {verify}=await import('./probe.mjs');
@@ -47,6 +58,8 @@ export async function check(plan,importing=false){
    throw error;
  });
  const id=createHash('sha256').update('director-v1:'+JSON.stringify(plan)).digest('hex');
+ if(plan.visual&&report.assets.length!==plan.visual.models.length)throw Error('Use each chosen licensed model in frame(), or remove it from visual.models');
+ report.sceneArt=sceneArtReport(plan.visual,report.assets);
  return {id,kind:'director',model,design:plan,report,status:'needs_playtest'};
 }
 async function rewriteLabels(plan,fields,signal){

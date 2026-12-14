@@ -1,46 +1,53 @@
 import {useEffect,useRef,useState} from 'react';
 import {createGameVM,type Generated} from '../../shared/director';
+import {DirectorClock,DirectorControls,keyboardControl,stickInput,type Control} from './director-controls';
 import './studio.css';
 export default function Director({game:g,back}:{game:Generated;back:()=>void}){
  const key='director:'+g.id;
  const [level,set]=useState(()=>{try{return Number(localStorage.getItem(key))||0}catch{return 0}});
  const [round,reset]=useState(0),[details,toggle]=useState(false),[paused,pause]=useState(false);
+ const [fallbacks,setFallbacks]=useState<string[]>([]);
  const [message,msg]=useState(''),[progress,score]=useState(0);
- const canvas=useRef<HTMLCanvasElement>(null),hold=useRef(new Set<string>()),tap=useRef(new Set<string>()),stopped=useRef(false);
+ const canvas=useRef<HTMLCanvasElement>(null),input=useRef(new DirectorControls()),clock=useRef(new DirectorClock()),stopped=useRef(false);
  const plan=g.design;
  const stick=useRef<HTMLDivElement>(null);
- const pointer=useRef<number|null>(null);
+ const pointer=useRef<number|null>(null),settleView=useRef(()=>{});
  const goal=plan.goals?.[level];
  const estimated=Math.round((g.report.simulatedMs??g.report.activeSteps*100)/1000);
  const instructions=goal&&matchMedia('(pointer:coarse)').matches?plan.controls.replace(/Стрелки/g,'Джойстик'):plan.controls;
  const [started,begin]=useState(false);
- const stickKeys=useRef(new Set<string>());
+ const cardinal=plan.visual?.movement==='grid';
+ const art=g.report.sceneArt;
+ const texture=art?.texture;
+ const linkedTexture=texture&&/^https:\/\//i.test(texture.source);
  function moveStick(e:React.PointerEvent<HTMLDivElement>){
    if(pointer.current!==e.pointerId||stopped.current)return;
    const box=e.currentTarget.getBoundingClientRect();
    const x=(e.clientX-box.left)/box.width*2-1,y=(e.clientY-box.top)/box.height*2-1;
-   const scale=1/Math.max(1,Math.hypot(x,y));
-   const keys=new Set<string>();
-   if(Math.abs(x*scale)>.34)keys.add(x>0?'ArrowRight':'ArrowLeft');
-   if(Math.abs(y*scale)>.34)keys.add(y>0?'ArrowDown':'ArrowUp');
-   for(const k of keys)if(!stickKeys.current.has(k))tap.current.add(k);
-   stickKeys.current=keys;
-   if(stick.current)stick.current.style.transform='translate('+x*scale*130+'%, '+y*scale*130+'%)';
+   const next=stickInput(x,y,cardinal);
+   input.current.set('stick',next.controls);
+   if(stick.current)stick.current.style.transform='translate('+next.x*130+'%, '+next.y*130+'%)';
  }
  function releaseStick(){
-   pointer.current=null;stickKeys.current.clear();
+   pointer.current=null;input.current.set('stick',[]);if(!input.current.hasHeldMotion())settleView.current();
    if(stick.current)stick.current.style.transform='';
  }
- function start(code:string){if(stopped.current)return;hold.current.add(code);tap.current.add(code)}
- function clear(){releaseStick();hold.current.clear();tap.current.clear()}
+ function clear(){releaseStick();input.current.clear();clock.current.reset()}
  useEffect(()=>{
    if(level>=plan.chapters.length)return;
-   let closed=false,id=0,cleanup=()=>{},last=0,elapsed=0;
+   let closed=false,id=0,cleanup=()=>{},hadInput=false,interactStarted=false;
    clear();begin(false);pause(false);stopped.current=false;score(0);msg("Загружаем мир…");
-   const dir=(e:KeyboardEvent)=>({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'} as Record<string,string>)[e.code]||e.code;
-   const down=(e:KeyboardEvent)=>{if(dir(e).startsWith('Arrow')||e.code==='Space'){e.preventDefault();if(!e.repeat)start(dir(e))}};
-   const up=(e:KeyboardEvent)=>hold.current.delete(dir(e));
-   const blur=()=>{last=0;clear();stopped.current=true;pause(true)};
+   const down=(e:KeyboardEvent)=>{
+     const control=keyboardControl(e.code);
+     if(!control||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+     if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.code==='Space'&&e.target.tagName==='BUTTON'&&!e.target.hasAttribute('data-director-control')))return;
+     if(stopped.current)return;
+     e.preventDefault();
+     if(!e.repeat)input.current.set('keyboard:'+e.code,[control]);
+   };
+   const up=(e:KeyboardEvent)=>{if(keyboardControl(e.code)){input.current.set('keyboard:'+e.code,[]);if(!input.current.hasHeldMotion())settleView.current();}};
+   const blur=()=>{clear();hadInput=false;stopped.current=true;pause(true)};
+   const visibility=()=>{if(document.hidden)blur()};
    const fail=(e:unknown)=>{if(!closed){console.error(e);msg("Не удалось запустить эту главу. Нажми «Заново»")}};
    Promise.all([import('quickjs-emscripten').then(m=>m.getQuickJS()),import('./director-view')]).then(async([engine,{directorView}])=>{
      if(closed)return;
@@ -48,46 +55,66 @@ export default function Director({game:g,back}:{game:Generated;back:()=>void}){
      cleanup=view.dispose;
      await view.ready;
      if(closed)return;
+     setFallbacks(view.fallbacks());
      const vm=createGameVM(engine,plan,level,plan.meshes ? 1.6 : el.clientWidth/el.clientHeight);
      cleanup=()=>{vm.dispose();view.dispose()};
-     let current=vm.frame(),previous=current;
+     let current=vm.frame(),previous=current,visualStart=0,visualLength=0,shortened=false,wasMoving=false;
      view.draw(current,current,1);msg('');
+     settleView.current=()=>{if(closed)return;previous=current;visualLength=0;wasMoving=false;view.draw(current,current,1);};
      const tick=(now:number)=>{
        if(closed)return;
        try{
          if(!stopped.current&&!document.hidden){
-           elapsed+=last?Math.min(now-last,100):100;
-           const pressed=(k:string)=>Number(hold.current.has(k)||stickKeys.current.has(k)||tap.current.has(k));
-           if(elapsed>=100){
-             elapsed-=100;
-             const n=vm.step(pressed('ArrowRight')-pressed('ArrowLeft'),pressed('ArrowUp')-pressed('ArrowDown'),!!pressed('Space'));
-             if(tap.current.size)begin(true);
-             tap.current.clear();score(Math.floor(n*1000)/10);
+           const pending=input.current.hasInput();
+           if(clock.current.tick(now,pending&&!hadInput)){
+             const u=input.current.take(cardinal),moving=!!(u.x||u.y);
+             const n=vm.step(u.x,u.y,u.a);
+             if(!interactStarted&&(moving||u.a)){interactStarted=true;begin(true)}
+             hadInput=!!(moving||u.a);
+             score(Math.floor(n*1000)/10);
              if(n===1){try{localStorage.setItem(key,String(level+1))}catch{}set(level+1);return}
              previous=current;current=vm.frame();
+             visualStart=now;visualLength=moving&&!wasMoving?65:100;
+             wasMoving=moving;shortened=false;
            }
-           view.draw(current,previous,Math.min(1,elapsed/100));
+           // On release show the committed state immediately. Never predict another step.
+           if(wasMoving&&!input.current.hasHeldMotion()){
+             previous=current;visualLength=0;wasMoving=false;shortened=true;
+           }
+           view.draw(current,previous,visualLength?Math.min(1,(now-visualStart)/visualLength):1);
          }
-         last=now;id=requestAnimationFrame(tick);
+         id=requestAnimationFrame(tick);
        }catch(e){fail(e)}
      };
      id=requestAnimationFrame(tick)
    }).catch(fail);
-   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
-   return ()=>{closed=true;cancelAnimationFrame(id);cleanup();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)};
+   document.addEventListener('visibilitychange',visibility);window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
+   return ()=>{closed=true;settleView.current=()=>{};cancelAnimationFrame(id);cleanup();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)};
  },[level,g,round]);
- const control=(code:string)=>({onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);start(code)},onLostPointerCapture:()=>hold.current.delete(code)});
+ const control=(code:Control)=>{
+   const release=(e:React.PointerEvent<HTMLButtonElement>)=>{input.current.set('touch:'+e.pointerId,[]);if(!input.current.hasHeldMotion())settleView.current();};
+   return {'data-director-control':code,onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{
+     if(stopped.current||e.button!==0)return;
+     e.currentTarget.setPointerCapture(e.pointerId);
+     input.current.set('touch:'+e.pointerId,[code]);
+   },onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release};
+ };
  return <main className="studio director">
  <header><button onClick={back}>← Назад</button><div><small>{plan.title}</small><b>{plan.chapters[level]??'Победа!'}</b></div>
  <button onClick={()=>{toggle(!details);stopped.current=!details;pause(!details);clear()}}>Проект</button></header>
- {details&&<aside>{goal&&<p>{goal}</p>}{instructions}<br/>Проверка управления · {Math.floor(estimated/60)} мин {estimated%60} с в симуляции<br/><a href={'/api/studio/'+g.id+'.zip'} download>Скачать ZIP игры</a><br/>Авторы и лицензии графики в licenses.json</aside>}
+ {details&&<aside>{goal&&<p>{goal}</p>}{instructions}<br/>Проверка управления · {Math.floor(estimated/60)} мин {estimated%60} с в симуляции<br/><a href={'/api/studio/'+g.id+'.zip'} download>Скачать ZIP игры</a><br/>Авторы и лицензии графики в licenses.json
+ {texture&&<p>Материал сцены: {linkedTexture?<a href={texture.source} target="_blank" rel="noopener noreferrer">{texture.label}</a>:texture.label} · {texture.license}</p>}
+ {!!g.report.assets?.length&&<p>Модели: {g.report.assets.join(', ')}</p>}
+ {!!fallbacks.length&&<p>Не загрузились материалы: {fallbacks.join(', ')}. Показаны условные силуэты.</p>}
+ {!!art?.fallbacks?.length&&<p>Запасной вариант: {art.fallbacks.join(' ')}</p>}
+ </aside>}
  {level<plan.chapters.length?<><div className="studio-field">
  <canvas ref={canvas}/><div className="studio-goal">{message||goal||plan.controls} · {progress.toLocaleString('ru-RU')}%{goal&&!message&&!started&&<small className="director-instructions">{instructions}</small>}</div>
  {paused&&!details&&<button style={{position:'absolute',top:'50%',left:'40%'}} onClick={()=>{clear();pause(false);stopped.current=false}}>Продолжить</button>}</div>
  <footer>{goal&&<div className="director-stick" aria-label="Джойстик" onPointerDown={e=>{
-    if(pointer.current!==null||stopped.current)return;
+    if(pointer.current!==null||stopped.current||e.button!==0)return;
     pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);
-   }} onPointerMove={moveStick} onLostPointerCapture={e=>{if(e.pointerId===pointer.current)releaseStick()}}><div ref={stick}/></div>}<div className="studio-pad">{['Up','Left','Down','Right'].map((a,i)=><button key={a} {...control('Arrow'+a)}>{'↑←↓→'[i]}</button>)}</div>
+   }} onPointerMove={moveStick} onPointerUp={e=>{if(e.pointerId===pointer.current)releaseStick()}} onPointerCancel={e=>{if(e.pointerId===pointer.current)releaseStick()}} onLostPointerCapture={e=>{if(e.pointerId===pointer.current)releaseStick()}}><div ref={stick}/></div>}<div className="studio-pad">{(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'] as const).map((a,i)=><button key={a} {...control(a)}>{'↑←↓→'[i]}</button>)}</div>
  <div><small>{level+1}/{plan.chapters.length}</small><br/><button onClick={()=>reset(x=>x+1)}>Заново</button></div>
  <button {...control('Space')} style={{background:'#ffda79',color:'#17343c',maxWidth:'38%',overflowWrap:'anywhere'}}>{plan.action}{goal&&<small className="director-key">Пробел</small>}</button></footer></>:<article><h2>{plan.ending}</h2><button onClick={()=>{localStorage.removeItem(key);set(0)}}>Ещё раз</button></article>}
  </main>
