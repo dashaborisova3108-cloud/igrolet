@@ -29,7 +29,7 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 .brand-icon { display: grid; place-items: center; width: 38px; height: 38px; background: var(--ink); color: var(--lime); border-radius: 13px 11px 14px 9px; font-size: 26px; transform: rotate(-6deg); }
 .desktop-nav { display: flex; gap: 6px; }
 .desktop-nav button { display: grid; place-items: center; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; border-radius: 16px; }
-.desktop-nav button[aria-current], .desktop-nav button:hover { background: #e9ecdf; }
+.desktop-nav button[aria-current] { background: #e9ecdf; }
 .nick-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line-depth); font-size: 13px; font-weight: 750; }
 
 #app { padding: 8px 0 44px; outline: none; }
@@ -297,10 +297,7 @@ button { color: inherit; cursor: pointer; background: none; border: 0; }
 .catalog-card {
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
-.catalog-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--line-depth);
-}
+
 
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(18, 23, 52, 0.45); display: flex; justify-content: flex-end; align-items: stretch; z-index: 50; animation: fade-in 0.18s ease-out; }
 .filter-drawer { width: min(320px, 86vw); background: #f5f6ef; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: -8px 0 30px rgba(0,0,0,0.18); animation: drawer-slide 0.24s cubic-bezier(0.22, 1, 0.36, 1); }

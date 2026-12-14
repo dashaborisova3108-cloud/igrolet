@@ -1,3 +1,4 @@
+import { StarIcon } from "./StarIcon";
 import { useEffect, useRef, useState } from "react";
 import { dictationLang, keyboardHint, localRecognizer, prepareLocalSpeech, type LocalRecognition } from "../dictation";
 import { localSpeechReady, startLocalRecording, type LocalRecording } from "../local-voice";
@@ -179,7 +180,7 @@ export function DictationButton({ field, onText, disabled = false }: {
       <button type="button" className="dictation-button" onClick={() => void activate()}
         disabled={disabled || phase === "checking" || phase === "installing" || phase === "transcribing"}
         aria-controls={field} aria-pressed={phase === "listening"}>
-        <span aria-hidden="true">🎙</span> {label}
+        <StarIcon name="mic" /> {label}
       </button>
       {message && <small className="dictation-message" role="status">{message}</small>}
     </div>

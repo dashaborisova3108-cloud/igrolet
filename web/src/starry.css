@@ -1,0 +1,193 @@
+/* Лёт. The header and the sky share the same horizon. */
+body:has(.night) { background:#fcfaff; }
+.night.storybook-shell {
+  --bg:#fcfaff; --ink:#351e4d; --muted:#715983; --line:#eee5f5; --line-depth:#dfd3ed;
+  --duo-blue:#8839a7; --duo-blue-ink:#702589; --duo-blue-lip:#612279; --duo-blue-soft:#f5e9fb;
+  --duo-green:#ffc448; --duo-green-lip:#df7308; --blue-edge:#e5c4ee; --pale:#f4e7fc;
+  --edge:clamp(14px,5.1vw,32px); --header:72px; --stage:clamp(175px,53.35vw,254px);
+  position:relative; isolation:isolate; min-height:100vh; min-height:100dvh;
+  background:linear-gradient(#f6eafa 0, #fcfaff 410px);
+  color:var(--ink); font-family:Nunito,"Segoe UI",sans-serif; font-weight:800;
+}
+.night.page-home{background:var(--bg)}
+.night.page-home::before{
+  content:""; position:absolute; inset:0 0 auto; z-index:-1;
+  height:calc(var(--header) + var(--stage) + 32px + env(safe-area-inset-top));
+  background:url('/ui/clouds.svg') bottom center/100% 80% no-repeat,
+    linear-gradient(168deg,#321850 0%,#562180 26%,#9342a7 54%,#eda2cd 82%,#fcfaff 97%);
+}
+.night .star-icon{width:22px;height:22px;flex-shrink:0;display:block}
+.night button{font-weight:900;touch-action:manipulation;transition:transform .1s,box-shadow .1s}
+.night button:active:not(:disabled){transform:translateY(2px) scale(.98)}
+.night .flight-bar,.night #app{width:min(calc(100% - var(--edge)*2),1080px);margin:0 auto;padding:0}
+.night #app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.night.page-create #app{max-width:680px}
+.flight-bar,.flight-logo,.flight-tools,.waypoint,.shelf-row,.shelf-row button,.large-tabs,.large-tabs button,.small-tabs,.gold-cta,.idea-tools,.cubes,.night .dictation-button{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.night .flight-bar{height:calc(var(--header) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);justify-content:space-between;position:relative;z-index:31}
+.night .flight-logo{padding:0;font-size:26px;font-weight:1000;letter-spacing:-1.35px;gap:5px;min-height:44px}
+.page-home .flight-logo{color:white}
+.flight-logo img{width:45px;height:42px}
+.flight-tools{position:relative;gap:7px}
+.night .sound-gear,.night .avatar,.waypoint button{display:grid;place-items:center;background:#fffcff;color:var(--ink);width:44px;height:44px;border-radius:50%;border:0;box-shadow:0 2px 6px #43205e0d,0 0 0 1px #ffffff66;padding:0;overflow:hidden}
+.night .avatar{background:#ffe5ba;border:2px solid white;text-transform:uppercase}
+.avatar img{height:57px;width:44px;object-fit:contain;object-position:top}
+.night .sound-settings-panel{right:0;left:auto;top:52px;color:var(--ink);width:min(310px,85vw)}
+.night .sound-settings-panel input{accent-color:var(--duo-blue)}
+.large-tabs{display:none}
+.takeoff{position:relative;height:calc(var(--stage) + 72px);padding-top:1px;margin-bottom:20px}
+.takeoff h1{font-size:clamp(27px,8.75vw,51px);font-weight:1000;color:white;letter-spacing:-.043em;line-height:1.04;margin:calc(var(--stage)*.25) 0 0;text-shadow:0 3px #44205d88;position:relative;z-index:2;pointer-events:none}
+.pilot{position:absolute;height:calc(var(--stage)*1.04);aspect-ratio:1;right:-10%;top:-4%}
+.pilot::before{content:"";position:absolute;inset:1% -2% -8%;background:radial-gradient(closest-side at 52% 61%,#ffe279 8%,#ffd268de 39%,#ffb56070 67%,transparent 100%);pointer-events:none}
+.night .pilot .fox-size-hero{position:relative;width:100%;height:100%;filter:drop-shadow(0 7px 5px #5a284028)}
+.night .pilot .fox-size-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.starlight{position:absolute;inset:0 0 72px;background:url('/ui/trail.svg') center/100% 100% no-repeat;pointer-events:none}
+.starlight i{position:absolute;color:#ffdd50;font-size:22px;font-style:normal;line-height:1;left:46%;top:9%}
+.starlight i:nth-child(2){left:60%;top:8%;color:white;font-size:12px}
+.starlight i:nth-child(3){left:53%;top:51%;color:white;font-size:16px}
+.starlight i:nth-child(4){left:96%;top:48%;color:white;font-size:18px}
+.starlight i:nth-child(5){left:12%;top:10%;color:#e2afeb;font-size:7px; text-shadow:58px -6px white,130px 40px #ffec92,18px 20px #ffc7ed,256px -7px white,-37px 20px white,190px 98px white}
+.night .gold-cta,.night .try-button{
+  min-height:58px;width:100%;position:relative;border:0;border-radius:20px;
+  font-size:21px;font-weight:1000;letter-spacing:-.025em;color:#411e37;
+  background:linear-gradient(#ffce53,#ffad2a);box-shadow:0 5px #dc730e,0 13px 22px #ef9b382e,inset 0 2px #fff2aa;
+}
+.night .gold-cta:active,.night .try-button:active{transform:translateY(4px);box-shadow:0 1px #dc730e}
+.night .gold-cta::before{content:"";position:absolute;top:6px;left:15px;width:26px;height:4px;background:#fff2b799;border-radius:90%;transform:rotate(-8deg)}
+.night .gold-cta .star-icon{height:25px;width:25px}
+.takeoff .gold-cta{position:absolute;top:var(--stage)}
+.night .shelf-title{font-size:23px;font-weight:1000;letter-spacing:-.035em;margin:0 0 13px;line-height:1.25}
+.worlds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,2.1vw,14px)}
+.world-tile{padding:0;display:grid;place-items:center;gap:7px;min-width:0;font-size:clamp(11px,3.55vw,16px);letter-spacing:-.025em}
+.world-tile span{display:grid;width:100%;position:relative;border-radius:28%;aspect-ratio:1/1.03;background:linear-gradient(150deg,var(--light),var(--dark));box-shadow:0 3px var(--base),inset 0 2px #ffffffaa,0 5px 11px #4e206811}
+.world-tile img{width:100%;height:100%;filter:drop-shadow(0 4px 2px #49165520)}
+.w-forest{--light:#d5ffdc;--dark:#a5edcd;--base:#7fddab}
+.w-space{--light:#f3e5ff;--dark:#cbbaff;--base:#aa94ff}
+.w-sea{--light:#c2ffff;--dark:#95dffd;--base:#6dcdf1}
+.w-garden{--light:#ffe9db;--dark:#ffc6d1;--base:#ff9db7}
+.w-surprise{--light:#fff1b1;--dark:#ffd57a;--base:#f3b94d}
+.world-tile[aria-pressed=true] span{outline:3px solid var(--duo-blue);outline-offset:2px}
+.world-tile .star-icon{position:absolute;top:-7px;right:-6px;background:var(--duo-blue);color:white;width:22px;height:22px;padding:3px;border-radius:50%;box-shadow:0 0 0 2px white}
+.shelf-row{justify-content:space-between;margin:12px 0 6px}
+.shelf-row button{color:var(--duo-blue);font-size:16px;min-height:44px;padding:0;gap:3px}
+.night .shelf-row .shelf-title{margin:0}
+.game-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.shelf-game{padding:0;text-align:left;display:flex;flex-direction:column;min-width:0}
+.shelf-game:nth-child(n+3){display:none}
+.shelf-cover{width:100%;position:relative;aspect-ratio:1.39;border-radius:22px;overflow:hidden;background:var(--pale);box-shadow:0 5px 16px #56306912}
+.shelf-cover>img,.shelf-cover>.published-cover,.shelf-cover>.space-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shelf-cover>img.shelf-hero{inset:auto 10% 3%;width:80%;height:92%;object-fit:contain;filter:drop-shadow(0 5px 3px #230b3288)}
+.shelf-cover i{position:absolute;bottom:9px;right:9px;display:grid;place-items:center;background:#fffffff2;width:36px;height:36px;border-radius:50%}
+.shelf-cover i .star-icon{width:18px;height:18px}
+.shelf-game strong{display:block;font-size:16px;line-height:1.2;font-weight:1000;margin:9px 3px 3px;overflow-wrap:anywhere}
+.shelf-game small{color:var(--muted);font-size:13px;margin-left:3px;font-weight:800}
+.small-tabs{position:fixed;bottom:0;left:0;right:0;z-index:29;justify-content:space-around;gap:0;border-radius:28px 28px 0 0;padding:5px 12px calc(7px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(20px);box-shadow:0 -6px 24px #53246b10,0 0 0 1px #f4edfa}
+.small-tabs button{min-height:60px;width:32%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:13px;color:var(--muted);gap:3px;padding:0}
+.small-tabs button[aria-current]{color:var(--duo-blue)}
+.small-tabs button:nth-child(2){color:var(--duo-blue-ink)}
+.small-tabs button:nth-child(2) svg{height:58px;width:58px;padding:12px;margin-top:-18px;border-radius:22px;color:white;background:linear-gradient(#b653bc,#8e349e);box-shadow:inset 0 -4px #682278,0 0 0 6px white,0 4px 20px #47265338}
+.waypoint{justify-content:flex-start;gap:13px;margin:3px 0 12px}
+.waypoint h1{font-size:26px;letter-spacing:-.04em;font-weight:1000;line-height:1.1;margin:0}
+.night .mascot-banner{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:0;border:none;background:none;box-shadow:none}
+.night .mascot-badge{background:none;border:none;box-shadow:none;width:64px;height:58px;padding:0;filter:drop-shadow(0 5px 4px #52386620)}
+.night .mascot-bubble{position:relative;flex:1;background:white;color:var(--ink);border:0;box-shadow:0 3px 13px #4921520a;border-radius:20px;margin:0;padding:13px 16px;font-size:16px;font-weight:800;line-height:1.25}
+.night .mascot-bubble::before{content:"";position:absolute;top:calc(50% - 6px);left:-5px;background:white;width:12px;height:12px;border:0;transform:rotate(45deg)}
+.note{background:white;border:1px solid #ebddf5;padding:6px;border-radius:26px;box-shadow:0 4px #e6d9f0,0 8px 24px #50245a0c}
+.idea-scene{position:relative;height:clamp(105px,30vw,186px)}
+.idea-scene img:first-child{width:100%;height:100%;object-fit:cover;border-radius:20px}
+.idea-scene img+img{position:absolute;inset:4% 0 auto;width:100%;height:92%;object-fit:contain;filter:drop-shadow(0 5px 4px #27193455)}
+.night .note textarea{display:block;margin:4px 0;width:100%;border:0;resize:vertical;min-height:74px;font-size:17px;font-weight:800;line-height:1.3;padding:6px 10px;color:var(--ink);background:white;box-shadow:none;border-radius:12px;outline-offset:0}
+.night .note textarea:focus{outline:2px solid #d5ace7}
+.idea-tools{gap:5px;align-items:flex-start;padding:0 4px 4px}
+.idea-tools>*{flex:1;min-width:0}
+.night .dictation{justify-items:stretch;margin:0}
+.night .dictation-message{text-align:left;color:var(--muted);font-weight:750;padding:4px}
+.night .cubes,.night .dictation-button{min-height:44px;font-size:clamp(12px,3.6vw,15px);border:0;color:#6b2889;background:var(--pale);border-radius:15px;padding:6px;gap:5px;box-shadow:none}
+.night .dictation-button[aria-pressed=true]{background:#ffe3b0;color:#7a3200}
+.night .cubes{background:#f6effb;color:var(--ink)}
+.night .new-idea .shelf-title{font-size:20px;margin:20px 0 16px}
+.night .new-idea .editor-actions{margin-top:19px;display:grid;gap:14px}
+.night .hero-image-editor{scroll-margin:12px;background:white;border-color:#ecdff6;box-shadow:0 4px #e7d8f1}
+.night .hero-image-editor .coral-btn,.night .accept-btn,.night .publish-btn{background:var(--duo-blue);box-shadow:0 4px var(--duo-blue-lip);color:white;border:0}
+.night .workshop-stack,.night .hero-image-editor,.night .draft-hero-card{min-width:0}
+.night .hero-edit-row,.night .hero-editor-head,.night .preview-buttons{flex-wrap:wrap}
+.night .hero-editor-head h2{font-size:21px;letter-spacing:-.03em}
+.night .hero-presets{max-height:120px;overflow:auto;padding:3px 2px 8px}
+.night .preset-chip,.night .secondary-btn,.night .quick-themes button,.night .catalog-mode-switch button,.night .filter-toggle{min-height:44px}
+.night .creation-garden{background:radial-gradient(ellipse at 50% 56%,#ffdc84,transparent 50%),linear-gradient(154deg,#421664,#ad58b7 65%,#f9c8ef)}
+.night .creation-progress-track>div{background:var(--duo-blue)}
+.night .catalog-card,.night .draft-hero-card,.night .nick-modal,.night .filter-drawer{color:var(--ink);border-color:#eee3f6;box-shadow:0 5px 18px #3c194211,0 3px #ebddf3}
+.night .catalog-toolbar{display:flex;gap:8px}
+.night .catalog-search{min-width:0;flex:1}
+.night .catalog-mode-switch{margin:12px 0;background:#ebddf4}
+.night .catalog-mode-switch button.active{background:white;color:var(--duo-blue-ink);box-shadow:0 3px 8px #68427218}
+.night .quick-themes button{background:white;color:var(--ink);border-color:var(--line)}
+.night .quick-themes button.active{background:var(--pale);color:var(--duo-blue-ink);border-color:#dab3f0}
+.night .filter-toggle{white-space:nowrap;color:var(--duo-blue-ink);background:var(--pale);border-color:#e1c4ef}
+.night .drawer-backdrop{z-index:70}
+@media (max-width:760px){
+  .night.page-home{overflow-x:clip}
+  .night .pilot{right:-8%;max-width:55%}
+  .night .field-row{flex-wrap:wrap}
+  .night:has(textarea:focus,input:focus) .small-tabs{display:none}
+}
+@media (min-width:761px){
+  .night.storybook-shell{--header:84px;--stage:clamp(260px,25vw,320px)}
+  .night #app{padding-bottom:42px}
+  .night .large-tabs{display:flex;background:#f1ddf8;padding:5px;border-radius:23px;border:1px solid #ffffff47;backdrop-filter:blur(14px);gap:4px}
+  .page-home .large-tabs{background:#ffffff26;color:white}
+  .large-tabs button{min-height:44px;padding:0 18px;border-radius:17px;font-size:16px}
+  .large-tabs button[aria-current]{background:white;color:var(--duo-blue)}
+  .large-tabs .star-icon{width:19px}
+  .night .small-tabs{display:none}
+  .flight-tools{min-width:150px;justify-content:flex-end}
+  .night .flight-logo{font-size:30px}
+  .takeoff{height:var(--stage);margin:0 0 16px}
+  .takeoff h1{font-size:clamp(43px,4.85vw,63px);margin:4% 0 0 5%}
+  .night .pilot{height:100%;top:-1%;right:12%}
+  .starlight{inset:0;background:url('/ui/plane.svg') right 13%/16% auto no-repeat,url('/ui/trail.svg') center bottom/38% 100% no-repeat}
+  .starlight i:first-child{font-size:34px;left:41%;top:14%}
+  .starlight i:nth-child(3){left:49%;top:40%;color:#ffc94c}
+  .takeoff .gold-cta{top:66%;width:336px;min-height:65px;left:5%;font-size:23px}
+  .night .shelf-title{font-size:28px;margin-bottom:18px}
+  .night .shelf-row .shelf-title{margin:0}
+  .shelf-row{margin:14px 0 10px}
+  .world-tile{display:flex;gap:4px;background:linear-gradient(150deg,var(--light),var(--dark));box-shadow:0 3px var(--base),inset 0 2px #ffffffaa,0 5px 11px #4e206811;border-radius:24px;padding:4px 7px;font-size:clamp(16px,1.58vw,20px)}
+  .world-tile span{width:43%;max-width:88px;box-shadow:none;background:none;border-radius:22px}
+  .page-create .world-tile{flex-direction:column;font-size:15px;gap:2px;padding:6px 4px}
+  .page-create .world-tile span{width:50%}
+  .game-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .shelf-game:nth-child(3){display:flex}
+  .shelf-cover{aspect-ratio:1.76;border-radius:26px}
+  .shelf-game strong{font-size:19px}
+  .night .page-create .mascot-banner{margin-top:14px}
+}
+@media (prefers-reduced-motion:reduce){.night *{animation:none!important;transition:none!important}}
+
+.night .hero-image-editor .hero-edit-row input{min-height:48px;height:48px;width:100%;flex:1 1 auto;max-height:52px;padding:8px 12px}
+.night .hero-image-editor .hero-presets{display:flex;flex-flow:row nowrap;overflow:auto;scrollbar-width:thin}
+.night .hero-image-editor .preset-chip{white-space:nowrap;flex:none;color:#692d84;background:#f7ecff;border-color:#e6cff2;box-shadow:0 3px #ebddf4}
+.night .hero-image-editor .hero-editor-head{gap:7px;justify-content:space-between}
+.night .hero-image-editor h2{margin:4px 0}
+.night .hero-image-editor .hero-tile{min-width:0}
+.night .hero-image-editor .hero-tile img{max-width:100%;object-fit:contain}
+.night .hero-image-editor .hero-compare-grid{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.night .hero-preview-box,.night .hero-preview-box .preview-buttons{min-width:0;display:grid;grid-template-columns:1fr}
+.night .hero-preview-box button{padding:9px 5px}
+.night .hero-image-editor .dictation-label-row{justify-content:space-between}
+.night .hero-image-editor .dictation-label-row label{font-size:14px}
+.night .draft-hero-card>h2,.night .draft-hero-card>figure{margin:0}
+.night .draft-hero-card .hero-portrait-btn{width:100%}
+.night .catalog-mode-switch{display:flex;width:100%}
+.night .catalog-mode-switch button{flex:1}
+.night .quick-themes{gap:6px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.night .quick-themes button{display:flex;align-items:center;justify-content:center;flex-flow:column;padding:4px 1px;gap:0;min-width:0;min-height:52px;font-size:clamp(11px,3.3vw,15px)}
+.night .catalog-idea{color:var(--muted)}
+.night .draft-hero-card .category{color:var(--duo-blue-ink)}
+.night .draft-hero-card .category i{background:var(--duo-blue)}
+@media(max-width:360px){.night .hero-image-editor{padding:10px}.night .hero-preview-box .preview-buttons button{font-size:13px}}
+
+.night .hero-image-editor .hero-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.night .hero-image-editor .hero-tile{padding:8px;margin:0;width:100%}
+.night .hero-image-editor .hero-preview-box{width:100%;margin:0}

@@ -48,6 +48,10 @@ export function HeroImageEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (preview) document.querySelector(".hero-compare-grid")?.scrollIntoView({block:"center"});
+  }, [preview]);
+
   async function draw(promptOverride?: string) {
     const prompt = (promptOverride ?? description).trim();
     if (!prompt || busy) return;
@@ -170,7 +174,7 @@ export function HeroImageEditor({
                     setDescription("");
                   }}
                 >
-                  Выбрать
+                  Оставить
                 </button>
                 <button
                   type="button"

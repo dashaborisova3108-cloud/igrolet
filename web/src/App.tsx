@@ -1,3 +1,4 @@
+import { StarIcon } from "./components/StarIcon";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
 import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
@@ -31,7 +32,6 @@ import {
 } from "./api";
 import {
   ForestThumb,
-  FoxHeroStage,
   FoxMascot,
   type FoxMood,
 } from "./components/FoxMascot";
@@ -47,7 +47,7 @@ import { artSlots, completeWorkshopArt, type WorkshopArt } from "./workshop-art"
 import type { CodexArtwork } from "./codex-workshop";
 import { PublicationCorrections } from "./components/PublicationCorrections";
 import { CreationWait } from "./components/CreationWait";
-import { IdeaBuilder } from "./components/IdeaBuilder";
+import { IdeaBuilder, randomIdea } from "./components/IdeaBuilder";
 import { fetchPublicCatalog, fetchPublishedGame, hasPublicationApi, PublicationError, publishToCatalog, type PublicationFieldError } from "./publication-api";
 
 const THEME_ICONS: Record<string, string> = {
@@ -56,12 +56,6 @@ const THEME_ICONS: Record<string, string> = {
   space: "🚀",
   sea: "🐙",
 };
-
-const HOME_QUIPS = [
-  "Привет! Я Лисёнок Лёт. В моём звёздном плаще живёт твоя будущая игра!",
-  "Хи-хи, щекотно! Нажимай «Создать игру» — полетели придумывать!",
-  "Слышишь, как звенят звёздочки? Какого героя сделаем сегодня?",
-];
 
 const CONFETTI_STARS = [
   {
@@ -181,12 +175,12 @@ export function App() {
   const [nickError, setNickError] = useState("");
   const pendingPublishAfterNick = useRef(false);
 
-  const [homeQuipIndex, setHomeQuipIndex] = useState(0);
+  const [showCape, setShowCape] = useState(true);
   const [ideaFocused, setIdeaFocused] = useState(false);
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
   const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
-  const [openHints, setOpenHints] = useState(true);
+  const [openHints, setOpenHints] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
   const [waitFireflies, setWaitFireflies] = useState(0);
@@ -344,6 +338,12 @@ export function App() {
     return () => window.clearTimeout(flightTimer);
   }, [generating]);
 
+  useEffect(() => {
+    if (showHeroEdit && route === "create") {
+      document.querySelector(".hero-image-editor")?.scrollIntoView({block:"start"});
+    }
+  },[showHeroEdit,route]);
+
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [spaceCard, yoCard, ...catalog].filter((item) => {
@@ -410,19 +410,6 @@ export function App() {
   function updateIdea(idea: string, themeId: string | null) {
     setGenError(null);
     setIdeaInput({ idea, themeId });
-  }
-
-  function toggleTheme(theme: (typeof THEMES)[number]) {
-    setGenError(null);
-    setIdeaInput((prev) => {
-      if (prev.themeId === theme.id && prev.idea.trim() === theme.idea.trim()) {
-        return { ...prev, themeId: null };
-      }
-      return {
-        idea: theme.idea,
-        themeId: theme.id,
-      };
-    });
   }
 
   function accessFor(candidate: DraftGame) {
@@ -589,10 +576,10 @@ export function App() {
     : createStep === "idea"
       ? ideaFocused
         ? "Ого, интересная идея! Дописывай, я внимательно слушаю…"
-        : "Придумай героя и цель — или нажми на любую тему ниже!"
+        : "Кто твой герой и что он хочет сделать?"
       : publishNotice
         ? publishNotice
-        : "Игра готова! Сначала проверь её, по желанию смени героя и публикуй.";
+        : "Игра готова! Проверь её и поделись с друзьями.";
 
   if (playSession) {
     const game = playSession.game;
@@ -659,46 +646,52 @@ export function App() {
     );
   }
 
+  const illustrations: Record<string, [string,string]> = {
+    forest: ["forest/terrain", "bear"], garden: ["forest/finale", "cat"],
+    sea: ["reef/scene-2", "octopus-0"], space: ["orbit/terrain", "cat"],
+  };
+  const [scene, character] = illustrations[ideaInput.themeId ?? ""] ?? ["forest/terrain", "fox"];
+  const homeCards = [...catalog.filter(c => !c.id.startsWith("demo-")), ...loadDemoCatalog().slice(0,1), spaceCard, yoCard];
+  const navigation = <>
+    {(["home","create","catalog"] as const).map((page,i)=>
+      <button key={page} type="button" aria-current={page === route ? "page" : undefined}
+        onClick={()=>setRoute(page)}>
+        <StarIcon name={i === 0 ? "home" : i === 1 ? "add" : "grid"} />
+        {["Главная","Создать","Каталог"][i]}
+      </button>)}
+  </>;
+  const worlds = <div className="worlds">
+    {[...THEMES.map(t => t.id), "surprise"].map(key=>{
+      const theme = THEMES.find(t=>t.id === key);
+      const selected = route === "create" && ideaInput.themeId === key;
+      return <button type="button" key={key} className={"world-tile w-" + (theme && !Object.hasOwn(illustrations,key) ? "forest" : key)}
+        aria-pressed={selected} onClick={()=>{
+          if (!theme) {
+            const next = randomIdea();
+            updateIdea(next.idea,next.themeId);
+          } else if (route === "home" || !ideaInput.idea.trim() || THEMES.some(t=>t.idea === ideaInput.idea)) {
+            updateIdea(theme.idea,theme.id);
+          } else updateIdea(ideaInput.idea,selected ? null : theme.id);
+          setCreateStep("idea");
+          setRoute("create");
+        }}>
+        <span><img src={"/ui/"+(theme && !Object.hasOwn(illustrations,key) ? "forest" : key)+".svg"} alt=""/>{selected && <StarIcon name="tick"/>}</span>
+        {theme?.badge || "Сюрприз"}
+      </button>;
+    })}
+  </div>;
+
   return (
-    <div className="storybook-shell">
-      <header className="topbar">
-        <button
-          type="button"
-          className="brand"
-          onClick={() => setRoute("home")}
-        >
-          <span className="brand-icon" aria-hidden="true">
-            ✦
-          </span>
-          Игролёт
+    <div className={"storybook-shell night page-" + route}>
+      <header className="flight-bar">
+        <button type="button" className="flight-logo" onClick={()=>setRoute("home")}>
+          <img alt="" src="/ui/logo.svg" />Игролёт
         </button>
-        <nav className="desktop-nav" aria-label="Основное меню">
-          <button
-            type="button"
-            aria-current={route === "home" ? "page" : undefined}
-            onClick={() => setRoute("home")}
-          >
-            Главная
-          </button>
-          <button
-            type="button"
-            aria-current={route === "create" ? "page" : undefined}
-            onClick={() => setRoute("create")}
-          >
-            Создание
-          </button>
-          <button
-            type="button"
-            aria-current={route === "catalog" ? "page" : undefined}
-            onClick={() => setRoute("catalog")}
-          >
-            Каталог
-          </button>
-        </nav>
-        <div className="topbar-tools">
+        <nav className="large-tabs" aria-label="Основное меню">{navigation}</nav>
+        <div className="flight-tools">
           <SoundSettings />
-          <button type="button" className="nick-chip" onClick={openNickModal}>
-            {nickname ? `@${nickname}` : "Твой ник"}
+          <button type="button" aria-label={nickname ? "Мой ник " + nickname : "Выбрать ник"} className="avatar" onClick={openNickModal}>
+            {nickname ? nickname.slice(0,2) : <img alt="" src="/quest-art/storybook/hero/cat.webp" />}
           </button>
         </div>
       </header>
@@ -706,87 +699,35 @@ export function App() {
       <main id="app" tabIndex={-1}>
         {route === "home" && (
           <div className="screen-fade" key="screen-home">
-            <section className="hero storybook-hero">
-              <span className="storybook-rainbow" aria-hidden="true" />
-              <div className="hero-copy">
-                <span className="hero-label">
-                  <b aria-hidden="true">✦</b> Мастерская игр
-                </span>
-                <h1>
-                  Какую игру
-                  <br />
-                  <em>придумаем?</em>
-                </h1>
-                <p key={homeQuipIndex} className="hero-quip">
-                  {HOME_QUIPS[homeQuipIndex]}
-                </p>
+            <section className="takeoff">
+              <div className="starlight" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>
+              <h1>Придумай<br/>свою игру!</h1>
+              <div className="pilot">
+                <FoxMascot mood={showCape ? "cape-stars" : "happy"} size="hero"
+                  preload={["happy","cape-stars"]} onTap={()=>setShowCape(v=>!v)}/>
               </div>
-              <FoxHeroStage
-                onTap={() =>
-                  setHomeQuipIndex((i) => (i + 1) % HOME_QUIPS.length)
-                }
-              />
+              <button type="button" className="gold-cta" onClick={()=>{
+                setCreateStep("idea");
+                setRoute("create");
+              }}><StarIcon name="wand"/>Создать игру</button>
             </section>
-
-            <div className="actions">
-              <button
-                type="button"
-                className="action create-action"
-                onClick={() => {
-                  setCreateStep("idea");
-                  setRoute("create");
-                }}
-              >
-                <span className="action-symbol" aria-hidden="true">
-                  ✦
-                </span>
-                <span>Создать игру</span>
-                <span className="arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </button>
-              <button
-                type="button"
-                className="action catalog-action"
-                onClick={() => setRoute("catalog")}
-              >
-                <span className="action-symbol grid-symbol" aria-hidden="true">
-                  ▦
-                </span>
-                <span>Открыть каталог</span>
-                <span className="arrow" aria-hidden="true">
-                  →
-                </span>
-              </button>
+            <h2 className="shelf-title">Выбери мир</h2>
+            {worlds}
+            <div className="shelf-row">
+              <h2 className="shelf-title">Мои игры</h2>
+              <button type="button" onClick={()=>{setCatalogMode("games");setSelectedTheme(null);setSearchQuery("");setRoute("catalog")}}>Все игры <StarIcon name="right"/></button>
             </div>
-
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
-            <div className="storybook-section-head">
-              <h2>Мои игры</h2>
-              <button
-                type="button"
-                className="storybook-section-link"
-                onClick={() => setRoute("catalog")}
-              >
-                Весь каталог →
-              </button>
-            </div>
-            <div className="storybook-games">
-              {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
-                { ...fireflyDemo, id: 'firefly' }, spaceCard, yoCard].map(card => (
-                <button type="button" className="storybook-feature" key={card.id}
-                  aria-label={`Запустить «${card.title}»`}
-                  onClick={() => {
-                    if (/^[a-f0-9-]{36}$/.test(card.id)) {
-                      void openCatalogGame({id:card.id,title:card.title,game:card.game,
-                        idea:card.idea ?? "",themeId:card.themeId ?? null});
-                    } else setPlaySession({ ...card, identity: card.id });
-                  }}>
-                  {card.id === 'firefly' ? (
-                    <img src="/quest-art/white-bear.png" alt="" className="storybook-feature-hero" />
-                  ) : <CardArt game={card.game} id={card.id} />}
-                  <span className="storybook-game-name">{card.title}</span>
-                  <span className="round-play" aria-hidden="true">▶</span>
+            <div className="game-shelf">
+              {homeCards.slice(0,3).map(card => (
+                <button type="button" className="shelf-game" key={card.id} onClick={() => void openCatalogGame(card)}>
+                  <span className="shelf-cover">
+                    {card.id === "demo-firefly"
+                      ? <img src="/quest-art/firefly-cover-scene.webp" alt="" />
+                      : <CardArt game={card.game} id={card.id} />}
+                    <i><StarIcon name="play"/></i>
+                  </span>
+                  <strong>{card.title}</strong><small>Играть</small>
                 </button>
               ))}
             </div>
@@ -795,32 +736,10 @@ export function App() {
 
         {route === "create" && (
           <div className="screen-fade" key={`screen-create-${createStep}`}>
-            <div className="subpage-bar">
-              <button
-                type="button"
-                className="back"
-                onClick={() =>
-                  createStep === "workshop"
-                    ? setCreateStep("idea")
-                    : setRoute("home")
-                }
-              >
-                {createStep === "workshop" ? "← Изменить идею" : "← На главную"}
-              </button>
-              <div className="step-pills" aria-label="Этапы создания">
-                <span
-                  className={`step-pill${createStep === "idea" ? " active" : ""}`}
-                >
-                  1. Идея
-                </span>
-                <span
-                  className={`step-pill${createStep === "workshop" ? " active" : ""}`}
-                >
-                  2. Мастерская
-                </span>
-              </div>
+            <div className="waypoint">
+              <button type="button" aria-label="Назад" onClick={()=>createStep === "workshop" ? setCreateStep("idea") : setRoute("home")}><StarIcon name="back"/></button>
+              <h1>{createStep === "workshop" ? "Мастерская" : generating ? "Создаём игру" : "Твоя идея"}</h1>
             </div>
-
             {generating ? (
               <CreationWait caught={waitFireflies} onCatch={catchWaitFirefly} onReset={resetWaitGame} phase={generationPhase} mood={genFlight ? "flight" : "ponder"} />
             ) : (
@@ -857,65 +776,29 @@ export function App() {
                 </div>
 
                 {createStep === "idea" ? (
-                  <section className="editor">
-                    <div className="editor-head">
-                      <h1>Твоя идея</h1>
+                  <section className="new-idea">
+                    <div className="note">
+                      <div className="idea-scene">
+                        <img src={"/quest-art/storybook/" + scene + ".webp"} alt=""/>
+                        <img src={"/quest-art/storybook/hero/" + character + ".webp"} alt=""/>
+                      </div>
+                      <textarea id="idea" rows={3} maxLength={500} aria-label="Опиши игру" value={ideaInput.idea}
+                        placeholder="Например, лисёнок ищет ключ в волшебном лесу…"
+                        onFocus={()=>setIdeaFocused(true)} onBlur={()=>setIdeaFocused(false)}
+                        onChange={e=>updateIdea(e.target.value,ideaInput.themeId)} />
+                      <div className="idea-tools">
+                        <DictationButton field="idea" disabled={generating} onText={text=>{
+                          setGenError(null);
+                          setIdeaInput(prev=>({...prev, idea:appendDictation(prev.idea,text,500)}));
+                        }}/>
+                        <button type="button" className="cubes" aria-expanded={openHints} onClick={()=>setOpenHints(v=>!v)}>
+                          <StarIcon name="cube"/>{openHints ? "Свернуть" : "Из кубиков"}
+                        </button>
+                      </div>
+                      {openHints && <IdeaBuilder onBuild={updateIdea}/>}
                     </div>
-
-                    <div className="dictation-label-row">
-                      <label htmlFor="idea">Опиши игру</label>
-                      <DictationButton field="idea" disabled={generating} onText={(text) => {
-                        setGenError(null);
-                        setIdeaInput((previous) => ({
-                          ...previous,
-                          idea: appendDictation(previous.idea, text, 500),
-                        }));
-                      }} />
-                    </div>
-                    <textarea
-                      id="idea"
-                      rows={4}
-                      value={ideaInput.idea}
-                      placeholder="Например, кот ищет пропуск в волшебный сад…"
-                      onFocus={() => setIdeaFocused(true)}
-                      onBlur={() => setIdeaFocused(false)}
-                      onChange={(e) => updateIdea(e.target.value, ideaInput.themeId)}
-                    />
-
-                    <p>Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя.</p>
-
-                    <button
-                      type="button"
-                      className="hint-button"
-                      aria-expanded={openHints}
-                      onClick={() => setOpenHints((v) => !v)}
-                    >
-                      <span aria-hidden="true">✦</span>{" "}
-                      {openHints ? "Скрыть подсказки тем" : "Помоги придумать"}
-                    </button>
-
-                    {openHints && (
-                      <>
-                        <div className="prompts">
-                          {THEMES.map((theme, idx) => (
-                            <button
-                              key={theme.id}
-                              type="button"
-                              style={{ "--stagger": idx } as CSSProperties}
-                              className={`stagger-item${ideaInput.themeId === theme.id ? " active-prompt" : ""}`}
-                              onClick={() => toggleTheme(theme)}
-                            >
-                              <span aria-hidden="true">
-                                {THEME_ICONS[theme.id] ?? "✦"}
-                              </span>{" "}
-                              {theme.label}
-                            </button>
-                          ))}
-                        </div>
-                        <IdeaBuilder onBuild={(idea, themeId) => updateIdea(idea, themeId)} />
-                      </>
-                    )}
-
+                    <h2 className="shelf-title">Мир игры</h2>
+                    {worlds}
                     {genError && (
                       <div className="error-box" role="alert">
                         <p>{genError}</p>
@@ -932,11 +815,11 @@ export function App() {
                     <div className="editor-actions">
                       <button
                         type="button"
-                        className="generate-button"
+                        className="gold-cta"
                         disabled={generating || activeWorkshop?.pending}
                         onClick={handleGenerate}
                       >
-                        ✦ Создать игру
+                        <StarIcon name="wand"/>Создать игру
                       </button>
                       {(artworkReady || activeWorkshop?.pending || "kind" in draft.game) && (
                         <button
@@ -1101,19 +984,10 @@ export function App() {
 
         {route === "catalog" && (
           <div className="screen-fade" key="screen-catalog">
-            <button
-              type="button"
-              className="back"
-              onClick={() => setRoute("home")}
-            >
-              ← На главную
-            </button>
-            <section className="catalog-head">
-              <h1>{catalogMode === "games" ? "Каталог игр" : "Герои игроков"}</h1>
-              <p>
-                {catalogMode === "games" ? "Выбирай любую игру других авторов и проходи прямо на телефоне." : "Выбирай героя и открывай игру, в которой он появился."}
-              </p>
-            </section>
+            <div className="waypoint">
+              <button type="button" aria-label="На главную" onClick={()=>setRoute("home")}><StarIcon name="back"/></button>
+              <h1>Каталог</h1>
+            </div>
             <div className="catalog-mode-switch" role="group" aria-label="Что показывать в каталоге">
               <button type="button" aria-pressed={catalogMode === "games"} className={catalogMode === "games" ? "active" : undefined} onClick={() => setCatalogMode("games")}>🎮 Игры</button>
               <button type="button" aria-pressed={catalogMode === "heroes"} className={catalogMode === "heroes" ? "active" : undefined} onClick={() => setCatalogMode("heroes")}>🐾 Герои</button>
@@ -1124,7 +998,7 @@ export function App() {
                 type="search"
                 className="catalog-search"
                 value={searchQuery}
-                placeholder={catalogMode === "games" ? "Поиск по названию, идее или автору…" : "Поиск по имени героя или автору…"}
+                placeholder={catalogMode === "games" ? "Найти игру…" : "Найти героя…"}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <button
@@ -1170,11 +1044,11 @@ export function App() {
               {filteredCatalog.length === 0 ? (
                 <div className="empty-catalog-card">
                   <div className="mascot-badge">
-                    <FoxMascot mood="retry" size="mini" />
+                    <FoxMascot mood="retry" size="mini" mirror />
                   </div>
                   <p>
                     {catalogMode === "heroes"
-                      ? "Здесь появятся нарисованные герои, как только игроки опубликуют свои квесты!"
+                      ? "Такого героя пока нет. Попробуй другое имя."
                       : "Такую игру пока никто не собрал — попробуй сбросить фильтры или придумай её первым!"}
                   </p>
                   <div className="preview-buttons">
@@ -1218,7 +1092,7 @@ export function App() {
                       <div className="catalog-card-media">
                         {catalogMode === "heroes" && heroSprite ? (
                           <img className="catalog-cover" src={heroSprite} alt={item.heroName}
-                            loading="lazy" style={{ objectFit: "contain", background: "#eef4e2" }} />
+                            loading="lazy" style={{ objectFit: "contain", background: "#f6eafa" }} />
                         ) : <CardArt game={item.game} id={item.id} />}
                         <span className="theme-badge">{themeIcon} {themeLabel}</span>
                       </div>
@@ -1254,32 +1128,7 @@ export function App() {
         )}
       </main>
 
-      <nav className="mobile-tabbar" aria-label="Мобильное меню">
-        <button
-          type="button"
-          aria-current={route === "home" ? "page" : undefined}
-          onClick={() => setRoute("home")}
-        >
-          <span aria-hidden="true">⌂</span>
-          <span>Главная</span>
-        </button>
-        <button
-          type="button"
-          aria-current={route === "create" ? "page" : undefined}
-          onClick={() => setRoute("create")}
-        >
-          <span aria-hidden="true">✦</span>
-          <span>Создать</span>
-        </button>
-        <button
-          type="button"
-          aria-current={route === "catalog" ? "page" : undefined}
-          onClick={() => setRoute("catalog")}
-        >
-          <span aria-hidden="true">▦</span>
-          <span>Каталог</span>
-        </button>
-      </nav>
+      <nav className="small-tabs" aria-label="Мобильное меню">{navigation}</nav>
 
       {filterDrawerOpen && (
         <div

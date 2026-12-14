@@ -28,6 +28,12 @@ function composeIdea(hero: BuilderChoice, place: BuilderChoice, goal: BuilderCho
   return `${hero.phrase} ${place.phrase} ${goal.phrase}.`;
 }
 
+export function randomIdea() {
+  const pick = (items: readonly BuilderChoice[]) => items[Math.floor(Math.random() * items.length)];
+  const place = pick(PLACE_CHOICES);
+  return { idea: composeIdea(pick(HERO_CHOICES), place, pick(GOAL_CHOICES)), themeId: place.id };
+}
+
 export function IdeaBuilder({
   onBuild,
 }: {

@@ -5,6 +5,7 @@ import { installGameAudio } from './game-audio';
 import { App } from './App';
 import './styles.css';
 import './storybook-shell.css';
+import './starry.css';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

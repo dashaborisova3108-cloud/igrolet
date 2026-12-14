@@ -1,3 +1,4 @@
+import { StarIcon } from "./StarIcon";
 import { useEffect, useId, useRef, useState } from "react";
 import { preferences, previewButtonSound, setSoundPreference } from "../game-audio";
 import "./sound-settings.css";
@@ -47,7 +48,7 @@ export function SoundSettings() {
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen(!open)}
       >
-        <span aria-hidden="true">⚙</span>
+        <StarIcon name={values.music || values.clicks ? "sound" : "mute"} />
       </button>
       {open && (
         <div className="sound-settings-panel" id={panelId} role="group" aria-label="Громкость" data-no-app-sound>
