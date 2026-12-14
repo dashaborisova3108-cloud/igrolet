@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:private": "tsc --noEmit && vite build --mode lab --outDir dist-preview",
     "preview": "vite preview --host"
   },
   "dependencies": {

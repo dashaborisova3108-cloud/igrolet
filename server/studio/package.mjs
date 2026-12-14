@@ -20,7 +20,7 @@ export function saveProject(c){
     licenses.original={type:'procedural',generator:'igrolet-sculpt-v1'};
     for(const n of c.report.assets)names.add(n+'.glb');
     const material=textureInfo(c.design.visual?.texture);
-    if(material)names.add(material.file);
+    if(material){names.add(material.file);if(material.normalFile)names.add(material.normalFile)}
   }else if(c.kind==='director'){
     names.add(c.design.floor+'.jpg');names.add(c.design.floor+'_nor.jpg');
     for(const n of c.report.assets)names.add(n+'.glb');

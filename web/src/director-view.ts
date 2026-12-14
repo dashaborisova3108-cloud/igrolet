@@ -53,6 +53,10 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
   for(const material of mats.values())if(material.diffuseTexture===texture)material.diffuseTexture=null;
   textureDone();
  }):null;
+ const normalTexture=surface?.normal?new Texture(base+surface.normal,scene,false,true,undefined,()=>{},()=>{
+  console.warn('Director: surface normal map unavailable:',surface.normal);
+ }):null;
+ if(normalTexture)normalTexture.level=compact?.55:.8;
  if(texture&&surface){texture.level=profile?.textureMix??.55;texture.anisotropicFilteringLevel=compact?2:4;}
 
  if(texture)texture.uScale=texture.vScale=surface?2:12;
@@ -228,7 +232,10 @@ export function directorView(canvas:HTMLCanvasElement,g:Generated){
        if(mats.size>=1024)throw Error('palette');
        const spec=sculptures.get(kind);
        const mat=new StandardMaterial(spec?.material==='luminous'?'lum:'+key:key,scene);mat.diffuseColor=Color3.FromHexString(color);mat.specularColor=new Color3(.035,.035,.035);
-       if(surface?kind===design.visual?.surface:kind==='ground')mat.diffuseTexture=textureFailed?null:texture;
+       if(surface?kind===design.visual?.surface:kind==='ground'){
+        mat.diffuseTexture=textureFailed?null:texture;
+        if(surface?.normal)mat.bumpTexture=normalTexture;
+       }
        if(kind==='glow'||kind==='ring'){mat.disableLighting=true;mat.emissiveColor=mat.diffuseColor}
        if(spec)finish(mat,spec);
        if(profile&&!important)mat.diffuseColor=Color3.Lerp(mat.diffuseColor,sky,profile.wash);

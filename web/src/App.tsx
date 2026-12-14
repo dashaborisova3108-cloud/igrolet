@@ -132,6 +132,8 @@ const CONFETTI_STARS = [
   },
 ];
 
+const localPreview = import.meta.env.MODE === "lab" && document.documentElement.hasAttribute("data-local-preview");
+
 type Route = "home" | "create" | "catalog";
 type CreateStep = "idea" | "workshop";
 type PublishPayload = Pick<PublishedGame, "title" | "idea" | "themeId" | "authorNickname" | "game">;
@@ -174,7 +176,7 @@ function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>("home");
+  const [route, setRoute] = useState<Route>(localPreview ? "create" : "home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
 
   const [nickname, setNickname] = useState<string>(() => loadNickname());
@@ -186,8 +188,8 @@ export function App() {
   const [ideaFocused, setIdeaFocused] = useState(false);
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
-  const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
-  const [openHints, setOpenHints] = useState(true);
+  const [ideaInput, setIdeaInput] = useState(() => (localPreview ? {idea:"", themeId:null} : { idea: draft.idea, themeId: draft.themeId }));
+  const [openHints, setOpenHints] = useState(!localPreview);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
   const [waitFireflies, setWaitFireflies] = useState(0);
@@ -446,7 +448,7 @@ export function App() {
       return;
     }
     setGenerating(true);
-    setGenerationPhase(import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
+    setGenerationPhase(localPreview ? "Проверяем идею" : import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
     resetWaitGame();
     setProblem(null);
     setGenError(null);
@@ -842,13 +844,13 @@ export function App() {
                       aria-describedby={genError ? "generation-error" : undefined}
                       rows={4}
                       value={ideaInput.idea}
-                      placeholder="Например, кот ищет пропуск в волшебный сад…"
+                      placeholder={localPreview ? "Кто играет и что нужно сделать?" : "Например, кот ищет пропуск в волшебный сад…"}
                       onFocus={() => setIdeaFocused(true)}
                       onBlur={() => setIdeaFocused(false)}
                       onChange={(e) => updateIdea(e.target.value, null)}
                     />
 
-                    <p>{import.meta.env.MODE === "lab" ? "Хватит пары слов. Лёт придумает мир, правила и финал. На игру уйдёт примерно 15 минут." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
+                    <p>{localPreview ? "Здесь Лёт создаёт короткие пошаговые игры. Напиши свою идею и нажми «Создать игру»." : import.meta.env.MODE === "lab" ? "Хватит пары слов. Лёт придумает мир, правила и финал. На игру уйдёт примерно 15 минут." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
 
                     <button
                       type="button"
@@ -906,13 +908,13 @@ export function App() {
                       >
                         ✦ Создать игру
                       </button>
-                      <button
+                      {(!localPreview || draft.idea) && <button
                         type="button"
                         className="ghost-link"
                         onClick={() => setCreateStep("workshop")}
                       >
                         Открыть текущий черновик («{draft.title}») →
-                      </button>
+                      </button>}
                     </div>
                   </section>
                 ) : "kind" in draft.game ? (

@@ -53,6 +53,12 @@ export async function verify(plan,{legacy=false}={}){
      if(plan.meshes){
        const visible=JSON.parse(initial).objects;
        if(new Set(visible.map(o=>o[0])).size<5||visible.length<30)throw Error('More visual detail needed, 5 unique profiles and 30 parts per scene');
+      const repeats=new Map();
+      for(const o of visible){
+        const key=JSON.stringify([o[0],o[4],o[5],o[6],o[7],o[8],o[9],o[10]]);
+        repeats.set(key,(repeats.get(key)??0)+1);
+      }
+      if(Math.max(...repeats.values())>5)throw Error('Too many identical-looking props in the first scene; vary shape, scale, material or rotation.');
      }
      for(let i=0;i<limit&&progress!==1;i++){
        if(Date.now()>until)throw Error('Optimise step() and frame(): simulation timeout');

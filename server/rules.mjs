@@ -75,12 +75,12 @@ const modelError = (paths, reason) =>
     "Твоя идея прошла проверку. Модель не смогла подготовить безопасный текст игры. Нажми «Повторить» — менять идею не нужно.",
   );
 
-async function review(rules, idea, moderate, ask) {
+export async function review(rules, idea, moderate, ask, matches = related) {
   const fields = ruleFields(rules);
   let paths;
   try {
     await moderate(fields);
-    return related(idea, rules) ? rules : null;
+    return matches(idea, rules) ? rules : null;
   } catch (err) {
     if (err.code !== "CONTENT_REWRITE")
       throw Object.assign(err, { stage: "model" });
@@ -129,7 +129,7 @@ async function review(rules, idea, moderate, ask) {
     const target = keys.reduce((owner, k) => owner[k], next);
     target[key] = changes["f" + i].trim();
   });
-  if (!solution(next) || !related(idea, next))
+  if (!solution(next) || !matches(idea, next))
     throw modelError(paths, "REPAIR_INVALID");
   try {
     await moderate(ruleFields(next));
@@ -245,12 +245,9 @@ function generationPlan(idea) {
   return { schema, instructions, assemble };
 }
 
-export async function planRules(
-  idea,
-  { request = fetch, moderate = moderatePublication, signal } = {},
-) {
-  const deadline = AbortSignal.timeout(150000);
-  async function ask(format, messages) {
+export function localQwen(request = fetch, signal, {timeout = 150000, tokens = 1600, ...options} = {}) {
+  const deadline = AbortSignal.timeout(timeout);
+  return async function ask(format, messages) {
     const res = await request("http://127.0.0.1:11434/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -262,7 +259,7 @@ export async function planRules(
         stream: false,
         format,
         messages,
-        options: { temperature: 0, num_ctx: 4096, num_predict: 1600 },
+        options: { temperature: 0, num_ctx: 4096, num_predict: tokens, ...options },
       }),
     }).catch(() => null);
     if (!res?.ok)
@@ -272,7 +269,14 @@ export async function planRules(
         "Проверь Ollama и qwen3:4b. Модель не ответила.",
       );
     return res.json().catch(() => null);
-  }
+  };
+}
+
+export async function planRules(
+  idea,
+  { request = fetch, moderate = moderatePublication, signal } = {},
+) {
+  const ask = localQwen(request, signal);
   const task = taskPlan(idea);
   const { schema, instructions, assemble } = task ?? generationPlan(idea);
   let reason = "";
