@@ -13,7 +13,7 @@ export default defineConfig(({mode}) => ({
     proxy: {
       '/api': {
         target: `http://127.0.0.1:${mode === 'lab' ? '3917' : apiPort}`,
-        timeout: mode === "lab" ? 230000 : undefined,
+        timeout: mode === "lab" ? 610000 : undefined,
         changeOrigin: true,
         headers: {
           Origin: 'http://localhost:5173'

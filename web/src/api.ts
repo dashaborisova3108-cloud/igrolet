@@ -1,9 +1,9 @@
+import { verifyArcade, type Arcade } from "../../shared/arcade";
 import themesData from '../../shared/themes.json';
 import mockSuccess from '../../shared/mocks/generate-success.json';
 import mockError from '../../shared/mocks/generate-error.json';
 import spaceMockExample from '../../shared/space/space-v1-example.json';
 import type {
-  GenerateGameError,
   GenerateGameRequest,
   GenerateGameSuccess,
   WalkGame,
@@ -11,6 +11,7 @@ import type {
 import type { AnyGame, DraftGame, PublishedGame, SpaceV1Game, ThemeItem } from './types';
 import { demoWalk } from '../../shared/walk/walk-game';
 import { apiBase as API_BASE, useProxy as USE_PROXY } from './api-connection';
+import { readJsonResponse } from './api-response.mjs';
 
 import { awaitWorkshop, workshopInvite, type GeneratedWorkshop } from './codex-workshop';
 
@@ -196,31 +197,67 @@ export class GenerationProblem extends Error {
   }
 }
 
-export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ campaign: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated } | { arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
     const invite = import.meta.env.MODE === "lab" ? "" : workshopInvite();
     let res: Response;
     try {
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
-        body: JSON.stringify(req),
-        signal: AbortSignal.timeout(import.meta.env.MODE === "lab" ? 220_000 : 75_000),
+        headers: { 'Content-Type': 'application/json', Accept:'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
+        body: JSON.stringify(import.meta.env.MODE==="lab"?{...req,asyncStudio:true}:req),
+        signal: AbortSignal.timeout(import.meta.env.MODE === "lab" ? 600_000 : 75_000),
       });
     } catch {
       throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
     }
+    let body: unknown;
+    if(import.meta.env.MODE==="lab"&&res.status===202){
+      const job = await readJsonResponse(res);
+      const id = job?.studioJob;
+      if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id)) {
+        throw new Error("Мастерская не подтвердила заявку. Идея осталась в поле.");
+      }
+      const deadline = Date.now()+610000;
+      let missed = 0;
+      while (res.status===202) {
+        if (Date.now()>deadline) throw Error("Мастерская не успела проверить игру.");
+        await new Promise(resolve=>setTimeout(resolve,2000));
+        // A broken status response must never submit the idea a second time.
+        let status:Response;
+        try {
+          status = await fetch('/api/studio/jobs/'+id, {
+            headers:{Accept:"application/json"}, cache:"no-store", signal:AbortSignal.timeout(20000),
+          });
+          body = await readJsonResponse(status);
+        } catch {
+          if (++missed>=5) throw Error("Связь с мастерской прервалась. Идея осталась в поле.");
+          onProgress("Восстанавливаем связь с мастерской");
+          continue;
+        }
+        missed = 0;
+        res = status;
+        if (res.status===202 && body && typeof body==="object" && "phase" in body && typeof body.phase==="string") {
+          onProgress(body.phase);
+        }
+      }
+    }
     if (!res.ok) {
-      const errBody = (await res.json().catch(() => mockError)) as GenerateGameError & {
-        error?: {stage?:string; fields?:{path:string}[]}
-      };
-      throw new GenerationProblem(errBody.error?.message || mockError.error.message,errBody.error ?? {});
+      const errBody = body ?? await readJsonResponse(res);
+      throw new GenerationProblem(errBody?.error?.message || mockError.error.message,errBody?.error ?? {});
     }
     if (res.status === 202) {
-      const {jobId} = await res.json();
+      const {jobId} = await readJsonResponse(res);
       return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
-    const data = (await res.json()) as { templateId?: string; game: AnyGame };
+    const data = (body ?? await readJsonResponse(res)) as { state?:string; error?:{message?:string;stage?:string;fields?:{path:string}[]}; templateId?: string; game: AnyGame; arcade?: Arcade; campaign?: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated };
+    if (!data || typeof data !== "object") throw new Error("Мастерская вернула неполный ответ.");
+    if (import.meta.env.MODE === "lab" && data.state==="failed") {
+      throw new GenerationProblem(data.error?.message || "Не удалось создать игру. Идея осталась в поле.",data.error??{});
+    }
+    if (import.meta.env.MODE === "lab" && data.campaign) return {campaign:data.campaign};
+    if (import.meta.env.MODE === "lab" && data.arcade) return {arcade:verifyArcade(data.arcade)};
+    if (!data.game) throw new Error("Мастерская не вернула игру. Попробуй ещё раз.");
     return { templateId: data.templateId, game: data.game };
   }
 

@@ -1,0 +1,18 @@
+[Unit]
+Description=Igrolet lab moderation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=igrolab
+WorkingDirectory=/srv/igrolet-lab
+Environment=HOME=/var/lib/igrolab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/srv/igrolet-lab/moderation/.venv/bin/python -u moderation/demo.py
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

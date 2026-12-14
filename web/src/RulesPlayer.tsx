@@ -9,6 +9,7 @@ import {
   type State,
 } from "../../shared/rules";
 import "./rules.css";
+import { Kitchen } from "./Kitchen";
 
 export function RulesPlayer({
   rules: r,
@@ -45,7 +46,12 @@ export function RulesPlayer({
         <button onClick={back}>← Назад</button>
         <small>Пошаговая игра · Ход {history.length}</small>
         <h2>{r.title}</h2>
-        {isIntent(r) ? (
+        {isIntent(r) && r.mode === "transform" && r.actions.length === 4 &&
+          r.actions.slice(0,3).every(a=>a.label.startsWith("Добавить ") && a.count===1) &&
+          /^(Приготовить|Испечь|Сварить|Пожарить) /u.test(r.actions[3]!.label) ? (
+          <Kitchen rules={r} state={s} note={note}
+            play={(next,result)=>set([...history, {s:next,note:result}])}/>
+        ) : isIntent(r) ? (
           <>
             <h3>
               Цель · {r.actions.at(-1)!.label}

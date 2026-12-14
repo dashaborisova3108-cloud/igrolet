@@ -1,3 +1,7 @@
+import Director from "./Director";
+import {Trip} from "./Trip";
+import StudioPlayer from "./StudioPlayer";
+import { ArcadePlayer } from "./ArcadePlayer";
 import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
@@ -128,6 +132,8 @@ const CONFETTI_STARS = [
   },
 ];
 
+const localPreview = import.meta.env.MODE === "lab" && document.documentElement.hasAttribute("data-local-preview");
+
 type Route = "home" | "create" | "catalog";
 type CreateStep = "idea" | "workshop";
 type PublishPayload = Pick<PublishedGame, "title" | "idea" | "themeId" | "authorNickname" | "game">;
@@ -170,7 +176,7 @@ function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>("home");
+  const [route, setRoute] = useState<Route>(localPreview ? "create" : "home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
 
   const [nickname, setNickname] = useState<string>(() => loadNickname());
@@ -182,8 +188,8 @@ export function App() {
   const [ideaFocused, setIdeaFocused] = useState(false);
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
-  const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
-  const [openHints, setOpenHints] = useState(true);
+  const [ideaInput, setIdeaInput] = useState(() => (localPreview ? {idea:"", themeId:null} : { idea: draft.idea, themeId: draft.themeId }));
+  const [openHints, setOpenHints] = useState(!localPreview);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
   const [waitFireflies, setWaitFireflies] = useState(0);
@@ -207,7 +213,7 @@ export function App() {
   const [catalogError, setCatalogError] = useState("");
   const [confettiKey, setConfettiKey] = useState(0);
 
-  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi ? loadDemoCatalog() : loadCatalog());
+  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi || import.meta.env.MODE === "lab" ? loadDemoCatalog() : loadCatalog());
   const [searchQuery, setSearchQuery] = useState("");
   const [catalogMode, setCatalogMode] = useState<"games" | "heroes">("games");
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
@@ -216,6 +222,17 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|null>(null);
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get("studio");
+    if(import.meta.env.MODE!=="lab"||!id||!/^[a-f0-9]{64}$/.test(id))return;
+    const controller=new AbortController();
+    fetch("/api/studio/"+id+".json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(g=>{
+      if(g?.id===id&&!controller.signal.aborted)setCampaign(g);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
+  const [arcade, setArcade] = useState<import("../../shared/arcade").Arcade | null>(null);
   const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
     if (showYodaForm) return null;
     switch (new URLSearchParams(location.search).get('demo')) {
@@ -297,7 +314,7 @@ export function App() {
   }, [draft]);
 
   useEffect(() => {
-    if (!hasPublicationApi) saveCatalog(catalog);
+    if (!hasPublicationApi && import.meta.env.MODE !== "lab") saveCatalog(catalog);
   }, [catalog]);
 
   useEffect(() => {
@@ -431,7 +448,7 @@ export function App() {
       return;
     }
     setGenerating(true);
-    setGenerationPhase("");
+    setGenerationPhase(localPreview ? "Проверяем идею" : import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
     resetWaitGame();
     setProblem(null);
     setGenError(null);
@@ -442,7 +459,10 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const { game, templateId, codex } = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      const generated = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if ("campaign" in generated){ history.replaceState(null,"","?studio="+generated.campaign.id); setCampaign(generated.campaign);return;}
+      if ("arcade" in generated) { setArcade(generated.arcade); return; }
+      const { game, templateId, codex } = generated;
       if (!("kind" in game) && game.rules && !codex) {
         setPlaySession({game, title:game.rules.title, started:true});
         return;
@@ -562,6 +582,10 @@ export function App() {
         ? publishNotice
         : "Игра готова! Сначала проверь её, по желанию смени героя и публикуй.";
 
+  if (campaign && "kind" in campaign && campaign.kind==="director") return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (campaign && "kind" in campaign) return <Trip game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (campaign) return <StudioPlayer game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (arcade) return <ArcadePlayer plan={arcade} back={() => setArcade(null)} />;
   if (playSession) {
     const game = playSession.game;
     if (!("kind" in game) && game.rules) return <RulesPlayer rules={game.rules} background={import.meta.env.MODE==="lab"?undefined:game.stages[0].background} back={()=>setPlaySession(null)} />;
@@ -720,6 +744,7 @@ export function App() {
               </button>
             </div>
 
+            {import.meta.env.MODE === "lab" && <p>Тест механик · В каталоге только демоигры</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="storybook-games">
               {[...catalog.filter(item => !item.id.startsWith('demo-')).slice(0, 3),
@@ -815,17 +840,17 @@ export function App() {
                     <label htmlFor="idea">Опиши игру</label>
                     <textarea
                       id="idea"
-                      aria-invalid={problem?.paths.includes("idea") || undefined}
+                      style={problem?.stage==="idea"?{outline:"2px solid #b72b1e"}:undefined} aria-invalid={problem?.paths.includes("idea") || undefined}
                       aria-describedby={genError ? "generation-error" : undefined}
                       rows={4}
                       value={ideaInput.idea}
-                      placeholder="Например, кот ищет пропуск в волшебный сад…"
+                      placeholder={localPreview ? "Кто играет и что нужно сделать?" : "Например, кот ищет пропуск в волшебный сад…"}
                       onFocus={() => setIdeaFocused(true)}
                       onBlur={() => setIdeaFocused(false)}
                       onChange={(e) => updateIdea(e.target.value, null)}
                     />
 
-                    <p>Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя.</p>
+                    <p>{localPreview ? "Здесь Лёт создаёт короткие пошаговые игры. Напиши свою идею и нажми «Создать игру»." : import.meta.env.MODE === "lab" ? "Хватит пары слов. Лёт придумает мир, правила и финал. На игру уйдёт примерно 15 минут." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
 
                     <button
                       type="button"
@@ -868,14 +893,12 @@ export function App() {
                         <button
                           type="button"
                           className="secondary-btn"
-                          onClick={handleGenerate}
-                        >
-                          Повторить
+                          onClick={problem?.stage==="idea" ? ()=>document.getElementById("idea")?.focus() : handleGenerate}> {problem?.stage==="idea" ? "Изменить идею" : "Повторить"}
                         </button>
                       </div>
                     )}
 
-                    {import.meta.env.MODE==="lab" && <p>Тест · Пошаговая игра без рисунков и публикации</p>}
+                    {import.meta.env.MODE==="lab" && <p>Игра откроется сразу, без публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"
@@ -885,13 +908,13 @@ export function App() {
                       >
                         ✦ Создать игру
                       </button>
-                      <button
+                      {(!localPreview || draft.idea) && <button
                         type="button"
                         className="ghost-link"
                         onClick={() => setCreateStep("workshop")}
                       >
                         Открыть текущий черновик («{draft.title}») →
-                      </button>
+                      </button>}
                     </div>
                   </section>
                 ) : "kind" in draft.game ? (
@@ -1104,6 +1127,7 @@ export function App() {
               ))}
             </div>
 
+            {import.meta.env.MODE === "lab" && <p>Тест механик · В каталоге только демоигры</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="catalog-grid">
               {filteredCatalog.length === 0 ? (

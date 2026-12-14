@@ -1,0 +1,13 @@
+.rules-play:has(.kitchen) { background:radial-gradient(ellipse at top,#814126,#311c2a); }
+.kitchen .counter { display:flex; align-items:end; justify-content:space-evenly; height:clamp(125px,25dvh,220px); font-size:64px; border-radius:20px; overflow:hidden; background:linear-gradient(transparent 72%,#b86a39 72%,#8d4829),repeating-linear-gradient(90deg,#ffdfa4 0 34px,#ffedc5 34px 68px); }
+.counter img { height:96%; max-width:42%; object-fit:contain; object-position:bottom; }
+.kitchen .mix { width:55%; height:86%; display:flex; flex-direction:column; justify-content:end; text-align:center; font-size:clamp(23px,7vw,34px); padding-bottom:16px; }
+.mix strong { font-size:18px; color:white; background:linear-gradient(#328e97,#135064); border-top:7px solid #65ced2; padding:14px; border-radius:8px 8px 54px 54px; }
+.mix b { display:inline-block; animation:food-in .32s ease-out; }
+.kitchen p { text-align:center; font-weight:750; }
+.pantry { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+.kitchen .do { touch-action:none; user-select:none; background:#ffdf94; color:#4b2b1d; font-size:clamp(13px,3.8vw,16px); margin:0; text-align:center; padding:10px 2px; }
+.kitchen .do span {font-size:30px;}
+.kitchen .do:last-child {grid-column:1/-1; background:#206350; color:white; font-size:19px; touch-action:auto;}
+.floating-food {position:fixed; transform:translate(-50%,-55%); font-size:52px; pointer-events:none;}
+@keyframes food-in {from {transform:translateY(-20px);opacity:0}}
