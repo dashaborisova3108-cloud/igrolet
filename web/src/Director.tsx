@@ -1,3 +1,5 @@
+import {GameHud} from '../../quest-player/src/GameHud';
+import {HintText} from '../../quest-player/src/HintText';
 import {useEffect,useRef,useState} from 'react';
 import {createGameVM,type Generated} from '../../shared/director';
 import './studio.css';
@@ -77,6 +79,20 @@ export default function Director({game:g,back}:{game:Generated;back:()=>void}){
    return ()=>{closed=true;cancelAnimationFrame(id);cleanup();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)};
  },[level,g,round]);
  const control=(code:string)=>({onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);start(code)},onLostPointerCapture:()=>hold.current.delete(code)});
+ if(plan.style&&level<plan.chapters.length)return <main className="direct-game">
+ <canvas ref={canvas}/>
+ <GameHud stage={level+1} stageCount={plan.chapters.length} title={plan.chapters[level]} onBack={back}
+ onRestart={()=>{toggle(false);reset(x=>x+1)}} fullscreen={!!document.fullscreenElement}
+ onFullscreen={document.fullscreenEnabled?()=>{void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>msg('Полный экран недоступен'))}:undefined}
+ hint={<HintText text={goal||plan.title}/>} status={<button className="dg-pill" onClick={()=>{toggle(!details);stopped.current=!details;pause(!details);clear()}}>{Math.floor(progress)}% · Проект</button>}/>
+ {details?<aside>{plan.title}<p>{instructions}</p><a download href={'/api/studio/'+g.id+'.zip'}>Скачать ZIP игры</a></aside>:paused?<button className="dg-resume" onClick={()=>{clear();pause(false);stopped.current=false}}>Продолжить</button>:null}
+ <div className="dg-stick" aria-label="Джойстик" onPointerDown={e=>{
+    if(pointer.current!==null||stopped.current)return;
+    pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);
+ }} onPointerMove={moveStick} onLostPointerCapture={e=>{if(e.pointerId===pointer.current)releaseStick()}}><div ref={stick}/></div>
+ {(message||!started)&&<div className="dg-help"><HintText text={message||instructions}/></div>}
+ <button className="dg-action" {...control('Space')}>{plan.action}</button>
+ </main>
  return <main className="studio director">
  <header><button onClick={back}>← Назад</button><div><small>{plan.title}</small><b>{plan.chapters[level]??'Победа!'}</b></div>
  <button onClick={()=>{toggle(!details);stopped.current=!details;pause(!details);clear()}}>Проект</button></header>

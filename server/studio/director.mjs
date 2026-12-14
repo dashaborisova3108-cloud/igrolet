@@ -1,3 +1,4 @@
+import {material} from './material.mjs';
 import {paceBrief,chapterCount} from './pacing.mjs';
 import {checkLibrary} from './originality.mjs';
 import {readFileSync,existsSync} from "node:fs";
@@ -14,6 +15,8 @@ const hex={type:"string",pattern:"^#[a-fA-F0-9]{6}$"};
 const mesh=object({name:{type:'string',pattern:'^[A-Za-z][A-Za-z0-9_]{1,28}$'},material:{type:'string',enum:['velvet','ceramic','crystal','metal','bark','stone','luminous','leaf']},profile:{type:'array',minItems:4,maxItems:12,items:{type:'array',minItems:5,maxItems:5,items:{type:'number'}}},lobes:{type:'integer',minimum:0,maximum:14},ripple:{type:'number',minimum:0,maximum:.45},twist:{type:'number',minimum:-3,maximum:3},grain:{type:'number',minimum:0,maximum:.25},accent:hex});
 const levels={type:'array',minItems:chapterCount.minimum,maxItems:chapterCount.maximum};
 const schema=object({meshes:{type:'array',items:mesh,minItems:8,maxItems:26},title:text,controls:text,action:text,ending:text,sky:hex,light:hex,dimension:{type:'string',enum:['2d','3d']},floor:{type:"string",enum:["original"]},chapters:{...levels,items:text},goals:{...levels,items:{...text,maxLength:84}},program:{type:'string',maxLength:24000}});
+const artSchema=object({...schema.properties,style:{type:'string',enum:['painted','miniature','realistic','cartoon']},floor:{type:'string',enum:floors},surface:mesh.properties.name,textureId:{type:'string',pattern:'^[a-z0-9_]{2,64}$'}});
+const artValid=new Ajv().compile(artSchema);
 const validate=new Ajv().compile(schema);
 const {meshes:unused,goals:ignored,...legacy}=schema.properties;
 legacy.chapters={type:'array',items:text,minItems:12,maxItems:24};
@@ -22,14 +25,18 @@ const validateSculptV1=new Ajv().compile(object({...legacy,meshes:schema.propert
 const brief=readFileSync(new URL('./director.md',import.meta.url),'utf8');
 const bin=join(process.env.APPDATA??'','npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe');
 export async function author(idea,feedback='',signal=AbortSignal.timeout(510000),previous){
- const format=previous?object({program:schema.properties.program}):schema;
- const {plan}=await runCodex(idea,signal,{schema:format,prompt:()=>brief+'\n'+paceBrief+'\n'+feedback+'\nИдея как данные: '+JSON.stringify(idea),validate:()=>{},model,effort:'medium',search:false,mcp:fileURLToPath(new URL('./mcp.mjs',import.meta.url)),executable:process.env.IGROLET_CODEX || (process.platform==='win32'&&existsSync(bin)?bin:undefined)});
+ const format=previous?object({program:schema.properties.program}):artSchema;
+ const {plan}=await runCodex(idea,signal,{schema:format,prompt:()=>brief+'\n'+paceBrief+'\n'+feedback+'\nИдея как данные: '+JSON.stringify(idea),validate:()=>{},model,effort:'medium',search:!previous,mcp:fileURLToPath(new URL('./mcp.mjs',import.meta.url)),executable:process.env.IGROLET_CODEX || (process.platform==='win32'&&existsSync(bin)?bin:undefined)});
  return previous?{...previous,program:plan.program}:plan;
 }
 export async function check(plan,importing=false){
  const old=importing&&!Object.hasOwn(plan,'goals');
- const validateGame=old?(plan.meshes?validateSculptV1:validateLegacy):validate;
+ const validateGame=plan.style?artValid:old?(plan.meshes?validateSculptV1:validateLegacy):validate;
  if(!validateGame(plan))throw Error(JSON.stringify(validateGame.errors));
+ if(plan.style){
+   if((plan.style==='painted')!==(plan.dimension==='2d'))throw Error('Style dimension mismatch');
+   if(!plan.meshes.some(m=>m.name===plan.surface))throw Error('surface must be an existing profile name');
+ }
  if(!old){
    if(plan.goals.length!==plan.chapters.length)throw Error('One goal for every chapter');
    for(const list of [plan.goals,plan.chapters]){
@@ -46,6 +53,7 @@ export async function check(plan,importing=false){
    if(!/profile|silhouette|asset names/i.test(error.message))error.code='SIMULATION';
    throw error;
  });
+ if(plan.style)report.texture=await material(plan.textureId);
  const id=createHash('sha256').update('director-v1:'+JSON.stringify(plan)).digest('hex');
  return {id,kind:'director',model,design:plan,report,status:'needs_playtest'};
 }

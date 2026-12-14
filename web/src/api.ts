@@ -197,7 +197,7 @@ export class GenerationProblem extends Error {
   }
 }
 
-export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ campaign: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated } | { arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ campaign: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated|import("../../shared/trail").TrailGame } | { arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
     const invite = import.meta.env.MODE === "lab" ? "" : workshopInvite();
     let res: Response;
@@ -233,7 +233,7 @@ export async function generateGame(req: GenerateGameRequest, onProgress:(text:st
       const {jobId} = await res.json();
       return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
-    const data = (await res.json()) as { templateId?: string; game: AnyGame; arcade?: Arcade; campaign?: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated };
+    const data = (await res.json()) as { templateId?: string; game: AnyGame; arcade?: Arcade; campaign?: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated|import("../../shared/trail").TrailGame };
     if (import.meta.env.MODE === "lab" && data.campaign) return {campaign:data.campaign};
     if (import.meta.env.MODE === "lab" && data.arcade) return {arcade:verifyArcade(data.arcade)};
     return { templateId: data.templateId, game: data.game };

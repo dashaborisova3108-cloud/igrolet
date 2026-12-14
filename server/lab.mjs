@@ -53,7 +53,7 @@ export function lab({ request, design, publicOrigin, moderate = moderatePublicat
           reply(202,{studioJob:id});
           try{
             const result=await design(idea,phase=>{job.data={phase}});
-            const data=result.rooms||result.kind==='director'?{campaign:result}:{arcade:result};
+            const data=result.rooms||['director','trail'].includes(result.kind)?{campaign:result}:{arcade:result};
             if(data.campaign)saveProject(result);
             job.data=data;job.status=200;
           }catch(e){
@@ -74,7 +74,7 @@ export function lab({ request, design, publicOrigin, moderate = moderatePublicat
         busy = true;
         try {
           const arcade = await design(idea);
-          const data=arcade.rooms||arcade.kind==="director" ? {campaign:arcade}:{arcade};
+          const data=arcade.rooms||['director','trail'].includes(arcade.kind) ? {campaign:arcade}:{arcade};
           if(data.campaign)saveProject(arcade);
           return reply(200,data);
         } catch (e) {
