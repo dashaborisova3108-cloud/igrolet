@@ -1,13 +1,14 @@
+import {textures,textureInfo} from '../../shared/director-presentation.mjs';
 import {targetMs,minSteps,maxSteps} from './pacing.mjs';
 import {zipSync,strToU8} from 'fflate';
 import {readFileSync,createReadStream,existsSync,mkdirSync,renameSync,writeFileSync} from "node:fs";
 import {homedir} from "node:os";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
 import {createHash} from "node:crypto";
 import {models,floors} from "./compiler.mjs";
-const root=join(homedir(),'.igrolet','studio-v1');
+const root=process.env.IGROLET_STUDIO_DIR?resolve(process.env.IGROLET_STUDIO_DIR):join(homedir(),'.igrolet','studio-v1');
 const asset=name=>new URL('./assets/'+name,import.meta.url);
-const all=new Set(['Robot.glb',...models.map(n=>n+'.glb'),...floors.flatMap(n=>[n+'.jpg',n+'_nor.jpg']),'rock_wall_02.jpg']);
+const all=new Set(['Robot.glb',...models.map(n=>n+'.glb'),...floors.flatMap(n=>[n+'.jpg',n+'_nor.jpg']),'rock_wall_02.jpg',...Object.keys(textures).map(id=>textureInfo(id).file)]);
 export function saveProject(c){
   mkdirSync(root,{recursive:true});
   const files={},licenses={},hashes={};
@@ -17,6 +18,9 @@ export function saveProject(c){
     names.clear();
     for(const m of c.design.meshes)json('assets/'+m.name+'.sculpt.json',m);
     licenses.original={type:'procedural',generator:'igrolet-sculpt-v1'};
+    for(const n of c.report.assets)names.add(n+'.glb');
+    const material=textureInfo(c.design.visual?.texture);
+    if(material)names.add(material.file);
   }else if(c.kind==='director'){
     names.add(c.design.floor+'.jpg');names.add(c.design.floor+'_nor.jpg');
     for(const n of c.report.assets)names.add(n+'.glb');
@@ -33,9 +37,10 @@ export function saveProject(c){
     files[key]=data;
     hashes[key]=createHash('sha256').update(data).digest('hex');
     const id=name.replace(/(_nor)?\.(jpg|glb)$/,'');
-    licenses[name]=name.endsWith('.glb')?
+    const surface=Object.keys(textures).map(textureInfo).find(x=>x.file===name);
+    licenses[name]=surface??(name.endsWith('.glb')?
       {source:id==='Robot'?'https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive':'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/'+id,credits:JSON.parse(readFileSync(asset(id+'.json'),'utf8'))}:
-      {source:'https://polyhaven.com/a/'+id,license:'CC0-1.0',author:'Poly Haven'};
+      {source:'https://polyhaven.com/a/'+id,license:'CC0-1.0',author:'Poly Haven'});
   }
   json('manifest.json',{format:'igrolet-studio-v1',kind:c.kind??'maze',engine:'Babylon.js 9.39.0',model:c.model,id:c.id,hashes});
   json('design.json',c.design);json('levels.json',c.rooms??c.design.chapters);json('licenses.json',licenses);
