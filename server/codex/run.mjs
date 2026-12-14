@@ -20,7 +20,7 @@ export function parseTurn(stdout, validate = checkRouteDescription) {
   return {thread,plan};
 }
 
-export async function runCodex(job, signal, {schema=routeSchema, prompt=routePrompt, validate=checkRouteDescription, executable, effort="medium", search=false}={}) {
+export async function runCodex(job, signal, {schema=routeSchema, prompt=routePrompt, validate=checkRouteDescription, executable, effort="medium", search=false, model, mcp}={}) {
   const cwd=await mkdtemp(join(tmpdir(),'igrolet-'));
   try {
     await writeFile(join(cwd,'format.json'),JSON.stringify(schema));
@@ -29,7 +29,8 @@ export async function runCodex(job, signal, {schema=routeSchema, prompt=routePro
       if(process.env[name]) env[name]=process.env[name];
     }
     const args=['exec','--ignore-user-config','--skip-git-repo-check','--sandbox','read-only',
-      '--model',process.env.IGROLET_MODEL || 'gpt-6.2-sol','-c',`model_reasoning_effort="${effort}"`,
+      ...(mcp?['-c','mcp_servers.igrolet.command='+JSON.stringify(process.execPath),'-c','mcp_servers.igrolet.args='+JSON.stringify([mcp])]:[]),
+      '--model',model || process.env.IGROLET_MODEL || 'gpt-6.2-sol','-c',`model_reasoning_effort="${effort}"`,
       '-c','approval_policy="never"','-c',`web_search="${search?"live":"disabled"}"`,
       ...['shell_tool','unified_exec','apps','plugins','computer_use','in_app_browser','multi_agent','image_generation','hooks'].flatMap(f=>['--disable',f]),
       '--json','--output-schema','format.json','-'];
@@ -51,8 +52,9 @@ export async function runCodex(job, signal, {schema=routeSchema, prompt=routePro
             const reason=/rate.limit|quota|usage limit/i.test(message)?'quota':
               /login|unauthorized|authentication/i.test(message)?'login':
               /schema/i.test(message)?'schema':'CLI';
-            throw Error('Codex '+reason+' (exit '+code+')');
+            throw Object.assign(Error('Codex '+reason+' (exit '+code+')'),{code:'CODEX_'+reason.toUpperCase(),stage:'model'});
           }
+          if(mcp)console.log("Studio MCP:",out.includes("mcp_tool_call")?"called":"no call observed");
           resolve(parseTurn(out,validate));
         }catch(e){reject(e)}
       });

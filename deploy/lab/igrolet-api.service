@@ -1,0 +1,19 @@
+[Unit]
+Description=Igrolet lab api
+After=network-online.target igrolet-moderation.service
+Wants=network-online.target igrolet-moderation.service
+
+[Service]
+User=igrolab
+WorkingDirectory=/srv/igrolet-lab
+Environment=HOME=/var/lib/igrolab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/igrolet-lab.conf
+ExecStart=/usr/bin/env node deploy/lab/api.mjs
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

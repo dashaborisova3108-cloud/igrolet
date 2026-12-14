@@ -197,7 +197,7 @@ export class GenerationProblem extends Error {
   }
 }
 
-export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
+export async function generateGame(req: GenerateGameRequest, onProgress:(text:string)=>void = () => {}): Promise<{ campaign: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated } | { arcade: Arcade } | { templateId?: string; game: AnyGame; codex?: GeneratedWorkshop['codex'] }> {
   if (GENERATE_ENDPOINT) {
     const invite = import.meta.env.MODE === "lab" ? "" : workshopInvite();
     let res: Response;
@@ -205,11 +205,23 @@ export async function generateGame(req: GenerateGameRequest, onProgress:(text:st
       res = await fetch(GENERATE_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(invite && {'X-Igrolet-Create':invite}) },
-        body: JSON.stringify(req),
-        signal: AbortSignal.timeout(import.meta.env.MODE === "lab" ? 220_000 : 75_000),
+        body: JSON.stringify(import.meta.env.MODE==="lab"?{...req,asyncStudio:true}:req),
+        signal: AbortSignal.timeout(import.meta.env.MODE === "lab" ? 600_000 : 75_000),
       });
     } catch {
       throw new Error('Сервер не отвечает. Проверь, запущен ли он, и попробуй ещё раз.');
+    }
+    if(import.meta.env.MODE==="lab"&&res.status===202){
+      const {studioJob}=await res.clone().json();
+      if(studioJob){
+        const deadline=Date.now()+610000;
+        while(res.status===202){
+          if(Date.now()>deadline)throw Error('Мастерская не успела проверить игру.');
+          await new Promise(resolve=>setTimeout(resolve,2000));
+          res=await fetch('/api/studio/jobs/'+encodeURIComponent(studioJob),{cache:"no-store",signal:AbortSignal.timeout(60000)});
+          if(res.status===202)onProgress((await res.json()).phase);
+        }
+      }
     }
     if (!res.ok) {
       const errBody = (await res.json().catch(() => mockError)) as GenerateGameError & {
@@ -221,7 +233,8 @@ export async function generateGame(req: GenerateGameRequest, onProgress:(text:st
       const {jobId} = await res.json();
       return {...await awaitWorkshop(API_BASE,jobId,invite,onProgress), templateId:'walk-v1'};
     }
-    const data = (await res.json()) as { templateId?: string; game: AnyGame; arcade?: Arcade };
+    const data = (await res.json()) as { templateId?: string; game: AnyGame; arcade?: Arcade; campaign?: import("../../shared/studio").Campaign | import("../../shared/expedition").Expedition | import("../../shared/director").Generated };
+    if (import.meta.env.MODE === "lab" && data.campaign) return {campaign:data.campaign};
     if (import.meta.env.MODE === "lab" && data.arcade) return {arcade:verifyArcade(data.arcade)};
     return { templateId: data.templateId, game: data.game };
   }

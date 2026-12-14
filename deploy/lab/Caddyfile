@@ -1,0 +1,35 @@
+lab.example.org {
+    encode gzip
+    basic_auth {
+        demo REPLACE_WITH_PASSWORD_HASH
+    }
+    header {
+        Referrer-Policy no-referrer
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+    }
+    handle /api/games/generate {
+        request_body {
+            max_size 32KB
+        }
+        reverse_proxy 127.0.0.1:3917 {
+            header_up -Authorization
+            transport http {
+                response_header_timeout 620s
+            }
+        }
+    }
+    handle /api/studio/* {
+        reverse_proxy 127.0.0.1:3917 {
+            header_up -Authorization
+        }
+    }
+    handle /api/* {
+        respond 404
+    }
+    handle {
+        root * /srv/igrolet-lab/web/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

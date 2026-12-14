@@ -8,6 +8,9 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@babylonjs/core": "9.39.0",
+    "@babylonjs/loaders": "9.39.0",
+    "quickjs-emscripten": "0.32.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

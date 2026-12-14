@@ -44,3 +44,16 @@ test("assembly slots are reachable and distinct; navigation must reach final goa
   assert.equal(required({...stage,kind:"navigate"}),2);
   assert.equal(required({...stage,kind:"deliver"}),1);
 });
+test("long campaigns are not truncated to five stages",()=>{
+  const stages=Array.from({length:36},(_,i)=>({...stage,instruction:"Участок "+(i+1)}));
+  assert.equal(verifyArcade({...plan,stages}).stages.length,36);
+  assert.throws(()=>verifyArcade({...plan,stages:[...stages,{...stage,count:0}]}));
+});
+test("design brief includes active play budget and treats the idea as data",async()=>{
+  const {prompt}=await import("./arcade.mjs");
+  const input='текст "идеи"\\n';
+  const content=prompt(input);
+  assert.ok(content.includes("900 секунд"));
+  assert.ok(content.endsWith(JSON.stringify(input)));
+  assert.doesNotMatch(content,/например|для готовки|для пирамидальных|для пыльцы|1–5 последовательных/i);
+});

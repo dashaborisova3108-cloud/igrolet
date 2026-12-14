@@ -1,3 +1,6 @@
+import Director from "./Director";
+import {Trip} from "./Trip";
+import StudioPlayer from "./StudioPlayer";
 import { ArcadePlayer } from "./ArcadePlayer";
 import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
@@ -217,6 +220,16 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|null>(null);
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get("studio");
+    if(import.meta.env.MODE!=="lab"||!id||!/^[a-f0-9]{64}$/.test(id))return;
+    const controller=new AbortController();
+    fetch("/api/studio/"+id+".json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(g=>{
+      if(g?.id===id&&!controller.signal.aborted)setCampaign(g);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
   const [arcade, setArcade] = useState<import("../../shared/arcade").Arcade | null>(null);
   const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
     if (showYodaForm) return null;
@@ -433,7 +446,7 @@ export function App() {
       return;
     }
     setGenerating(true);
-    setGenerationPhase(import.meta.env.MODE === "lab" ? "Подбираем действия и проверяем цель игры" : "");
+    setGenerationPhase(import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
     resetWaitGame();
     setProblem(null);
     setGenError(null);
@@ -445,6 +458,7 @@ export function App() {
     setShowHeroEdit(false);
     try {
       const generated = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if ("campaign" in generated){ history.replaceState(null,"","?studio="+generated.campaign.id); setCampaign(generated.campaign);return;}
       if ("arcade" in generated) { setArcade(generated.arcade); return; }
       const { game, templateId, codex } = generated;
       if (!("kind" in game) && game.rules && !codex) {
@@ -566,6 +580,9 @@ export function App() {
         ? publishNotice
         : "Игра готова! Сначала проверь её, по желанию смени героя и публикуй.";
 
+  if (campaign && "kind" in campaign && campaign.kind==="director") return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (campaign && "kind" in campaign) return <Trip game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (campaign) return <StudioPlayer game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
   if (arcade) return <ArcadePlayer plan={arcade} back={() => setArcade(null)} />;
   if (playSession) {
     const game = playSession.game;
@@ -821,7 +838,7 @@ export function App() {
                     <label htmlFor="idea">Опиши игру</label>
                     <textarea
                       id="idea"
-                      aria-invalid={problem?.paths.includes("idea") || undefined}
+                      style={problem?.stage==="idea"?{outline:"2px solid #b72b1e"}:undefined} aria-invalid={problem?.paths.includes("idea") || undefined}
                       aria-describedby={genError ? "generation-error" : undefined}
                       rows={4}
                       value={ideaInput.idea}
@@ -831,7 +848,7 @@ export function App() {
                       onChange={(e) => updateIdea(e.target.value, null)}
                     />
 
-                    <p>{import.meta.env.MODE === "lab" ? "Напиши, кто герой и что он хочет сделать. Лёт подберёт действия и цель игры." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
+                    <p>{import.meta.env.MODE === "lab" ? "Хватит пары слов. Лёт придумает мир, правила и финал. На игру уйдёт примерно 15 минут." : "Лёт сам подберёт рисовку и нарисует героя, две сцены и предметы. После можно изменить героя."}</p>
 
                     <button
                       type="button"
@@ -874,9 +891,7 @@ export function App() {
                         <button
                           type="button"
                           className="secondary-btn"
-                          onClick={handleGenerate}
-                        >
-                          Повторить
+                          onClick={problem?.stage==="idea" ? ()=>document.getElementById("idea")?.focus() : handleGenerate}> {problem?.stage==="idea" ? "Изменить идею" : "Повторить"}
                         </button>
                       </div>
                     )}

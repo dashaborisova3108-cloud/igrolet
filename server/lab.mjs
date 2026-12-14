@@ -1,19 +1,32 @@
 // Loopback only. No publishing or database.
+import {serveStudio,saveProject} from "./studio/package.mjs";
+import {randomUUID} from "node:crypto";
 import http from "node:http";
 import { demoWalk } from "../shared/walk/walk-game.ts";
 import { validateDraftInput } from "./drafts.mjs";
 import { moderatePublication } from "./moderation.mjs";
 import { planRules, checkedIdea } from "./rules.mjs";
 
-export function lab({ request, design, moderate = moderatePublication } = {}) {
+export function lab({ request, design, publicOrigin, moderate = moderatePublication } = {}) {
   let busy = false;
-  const recent = new Map();
+  const jobs=new Map();
+
   return http.createServer(async (req, res) => {
+    if(design && req.method==="GET" && req.url.startsWith('/api/studio/jobs/')){
+      const job=jobs.get(req.url.slice('/api/studio/jobs/'.length));
+      res.writeHead(job?.status??404,{'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end(JSON.stringify(job?.data??{error:{message:'Задание не найдено. Проверь, работает ли мастерская.'}}));
+      return;
+    }
+    if (design && serveStudio(req,res)) return;
     res.setHeader("Content-Type", "application/json");
     const reply = (code, data) => {
       res.writeHead(code);
       res.end(JSON.stringify(data));
     };
+    if (publicOrigin && req.method==="GET" && req.url==="/healthz") return reply(200,{ok:true,mode:"arcade"});
+    if (publicOrigin && req.headers.origin !== publicOrigin)
+      return reply(403,{error:{message:"Открой мастерскую на её основном адресе."}});
     if (
       req.method !== "POST" ||
       req.url !== "/api/games/generate" ||
@@ -30,16 +43,40 @@ export function lab({ request, design, moderate = moderatePublication } = {}) {
       const body = JSON.parse(input);
       const idea = await checkedIdea(body.idea, moderate);
       if (design) {
-        if (req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1):(5917|3917|5173)$/.test(req.headers.origin))
+        if (!publicOrigin && req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1):(5917|3917|5173)$/.test(req.headers.origin))
           return reply(403, {error:{message:"Открой локальную мастерскую."}});
-        if (recent.has(idea)) return reply(200,{arcade:recent.get(idea)});
         if (busy) return reply(429,{error:{message:"Другая игра ещё создаётся. Попробуй через минуту."}});
+        if(body.asyncStudio===true){
+          const id=randomUUID(),job={status:202,data:{phase:"Продумываем игру"}};
+          jobs.set(id,job);
+          busy=true;
+          reply(202,{studioJob:id});
+          try{
+            const result=await design(idea,phase=>{job.data={phase}});
+            const data=result.rooms||result.kind==='director'?{campaign:result}:{arcade:result};
+            if(data.campaign)saveProject(result);
+            job.data=data;job.status=200;
+          }catch(e){
+            console.warn("Studio job stopped",e.stage??'studio',e.code??e.name);
+            const hints={
+              CODEX_QUOTA:"У мастерской закончился лимит генерации. Идея сохранена в поле.",
+              CODEX_LOGIN:"Мастерской нужно восстановить вход в Codex.",
+              CODEX_SCHEMA:"Мастерская не смогла согласовать формат игры.",
+              ABORT_ERR:"Время создания истекло. Попробуй ещё раз."
+            };
+            job.status=e.status??503;
+            job.data={error:{message:e.status?e.message:(hints[e.code]??"Не удалось завершить генерацию. Твоя идея сохранена."),stage:e.stage}};
+          }finally{
+            busy=false;setTimeout(()=>jobs.delete(id),1200000).unref();
+          }
+          return;
+        }
         busy = true;
         try {
           const arcade = await design(idea);
-          if (recent.size >= 24) recent.delete(recent.keys().next().value);
-          recent.set(idea,arcade);
-          return reply(200,{arcade});
+          const data=arcade.rooms||arcade.kind==="director" ? {campaign:arcade}:{arcade};
+          if(data.campaign)saveProject(arcade);
+          return reply(200,data);
         } catch (e) {
           if (e.status) throw e;
           console.warn("Codex plan unavailable:",e.message);

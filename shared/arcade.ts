@@ -23,7 +23,7 @@ const line = (s:unknown) => typeof s === "string" && s.length >= 3 && s.length <
 export function verifyArcade(p:Arcade) {
   if (!p || !line(p.title) || !line(p.ending) || !worlds.includes(p.world) ||
     !icon(p.hero) || !icon(p.prize) || !Array.isArray(p.stages) ||
-    p.stages.length < 1 || p.stages.length > 5) throw Error("arcade plan");
+    p.stages.length < 1 || p.stages.length > 256) throw Error("arcade plan");
   for (const stage of p.stages) {
     if (!stage || !actions.includes(stage.kind) || !line(stage.instruction) ||
       !icon(stage.actor) || !icon(stage.target) || !Array.isArray(stage.items) ||
