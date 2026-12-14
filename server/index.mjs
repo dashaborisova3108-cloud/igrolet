@@ -13,6 +13,7 @@ import {
   requireDraftHeroImage,
   registerDraftHeroImage,
 } from "./hero-access.mjs";
+import {projectHttp} from "./studio/project-http.mjs";
 import { publicationHttp } from "./publication-http.mjs";
 import { createArtQueue } from "./art-queue.mjs";
 
@@ -23,7 +24,7 @@ import { moderatePublication } from "./moderation.mjs";
 
 const hybrid = process.env.GENERATION_MODE === "qwen-codex";
 const workshop = hybrid ? createCodexWorkshop(process.env.IGROLET_CREATE_KEY, {
-  planStory:qwenWorkshopPlan, publicCreation:false, manualArtReview:true, economicalArt:true,
+  planStory:qwenWorkshopPlan, rulesEnabled:process.env.IGROLET_RULES === "1", publicCreation:false, manualArtReview:true, economicalArt:true,
 }) : null;
 const creationPaths = new Set(["/api/games/generate","/api/heroes/generate","/api/backgrounds/generate","/api/items/generate"]);
 const drawHero = codexHero();
@@ -74,6 +75,7 @@ function error(res, status, code, message, retryable = false) {
   });
 }
 
+const directorCatalog = projectHttp();
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
 
@@ -101,6 +103,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const pathname = new URL(req.url, "http://localhost").pathname;
+  if (await directorCatalog(req,res)) return;
   if (await publicationHttp(req, res, pathname)) return;
 
   if (req.method === "GET" && pathname === "/api/health") {

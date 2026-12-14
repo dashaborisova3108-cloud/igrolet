@@ -48,3 +48,13 @@ test("unknown paths and edits outside moderator flags are refused", () => {
   assert.throws(() => applyPublicationCorrections(original, [error("authorNickname")], { authorNickname: "a" }));
   assert.equal(Object.prototype.polluted, undefined);
 });
+
+test("rule labels can be corrected but numeric effects cannot",()=>{
+  const original=create();
+  original.game.rules={actions:[{label:"До",delta:[1,0,0]}]};
+  const path="game.rules.actions.0.label";
+  const changed=applyPublicationCorrections(original,[error(path)],{[path]:"После"});
+  assert.equal(changed.game.rules.actions[0].label,"После");
+  assert.deepEqual(changed.game.rules.actions[0].delta,[1,0,0]);
+  assert.ok(publicationCorrections(original,[error("game.rules.actions.0.delta.0")]).unavailable);
+});

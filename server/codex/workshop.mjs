@@ -1,3 +1,4 @@
+import { planRules } from "../rules.mjs";
 
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '../hero-errors.mjs';
@@ -15,7 +16,7 @@ import { codexTurn } from './art-run.mjs';
 const hour = 60 * 60_000;
 const budget = 12 * 60_000;
 
-export function createCodexWorkshop(key, { turn = codexTurn, planStory, publicCreation = false,
+export function createCodexWorkshop(key, { turn = codexTurn, planStory, rulesEnabled = false, publicCreation = false,
   manualArtReview = process.env.IGROLET_DEMO_MANUAL_ART_REVIEW === '1', economicalArt = false } = {}) {
   if (manualArtReview && publicCreation) throw new Error('Ручная проверка рисунков доступна только в закрытом демо.');
   if (!publicCreation && !/^[a-f0-9]{48}$/.test(key ?? '')) {
@@ -72,10 +73,12 @@ export function createCodexWorkshop(key, { turn = codexTurn, planStory, publicCr
       const signal = AbortSignal.timeout(budget);
       await databaseRequest('drafts', { query:{ select:'id', limit:0 } });
       signal.throwIfAborted();
+      const rules = rulesEnabled ? await planRules(idea,{signal}) : null;
       const plan = planStory
-        ? await planStory({idea, themeId}, {signal})
+        ? await planStory({idea:rules ? JSON.stringify({idea,rules}) : idea, themeId}, {signal})
         : await turn(planPrompt({idea, themeId}), {schema:planSchema, signal});
       const game = buildGame(plan,idea);
+      if (rules) { game.rules = rules; plan.title = rules.title; }
       const graphics = await makeArtwork(plan,game,{
         turn, signal, manualArtReview, economicalArt,
         progress: value => { job.progress = value; },
