@@ -1,3 +1,4 @@
+import {repair} from './repair.mjs';
 import {material} from './material.mjs';
 import {paceBrief,chapterCount} from './pacing.mjs';
 import {checkLibrary} from './originality.mjs';
@@ -62,10 +63,10 @@ async function rewriteLabels(plan,fields,signal){
  const values=[plan.title,plan.controls,plan.action,plan.ending,...plan.chapters,...(plan.goals??[])];
  const indices=fields.map(f=>Number(f.path.split('.')[1]));
  const labels=Object.fromEntries(indices.map(i=>[keys[i],values[i]]));
- const shape=object(Object.fromEntries(indices.map(i=>[keys[i],text])));
+ const shape=object(Object.fromEntries(indices.map(i=>[keys[i],keys[i].startsWith('goal')?schema.properties.goals.items:text])));
  const result=await runCodex(labels,signal,{schema:shape,model,effort:'low',search:false,
    executable:process.env.IGROLET_CODEX || (process.platform==='win32'&&existsSync(bin)?bin:undefined),
-   prompt:()=> 'Замени отклонённые подписи детской игры короткими добрыми фразами на русском языке. Сохрани игровой смысл и управление, устрани неоднозначность. Данные: '+JSON.stringify(labels),
+   prompt:()=> 'Замени отклонённые подписи детской игры короткими добрыми фразами на русском языке. Сохрани игровой смысл и управление, устрани неоднозначность. Не повторяй исходную формулировку. Каждая цель должна отличаться от остальных. Данные: '+JSON.stringify(labels),
    validate:()=>{}});
  const copy=structuredClone(plan);
  for(const i of indices){
@@ -75,31 +76,33 @@ async function rewriteLabels(plan,fields,signal){
  }
  return copy;
 }
+
+async function repairArt(plan,error,signal){
+ if(error.message==='Style dimension mismatch'){
+   return {...plan,style:plan.dimension==='2d'?'painted':'miniature'};
+ }
+ const indices=plan.meshes.flatMap((m,i)=>error.message.split(/[:, ]+/).includes(m.name)?[i]:[]);
+ const selected=indices.length?indices:plan.meshes.map((_,i)=>i);
+ const changes=Object.fromEntries(selected.map(i=>['mesh'+i,mesh.properties.profile]));
+ const {plan:patch}=await runCodex({},signal,{schema:object(changes),model,effort:'low',search:false,
+   executable:process.env.IGROLET_CODEX || (process.platform==='win32'&&existsSync(bin)?bin:undefined),
+   prompt:()=> 'Исправь только указанные сечения моделей. Для каждого meshN верни новый уникальный профиль из 4–12 рядов [высота,радиусX,радиусZ,сдвигX,сдвигZ]. Высота строго возрастает от -0.5 до 0.5. Радиусы 0..0.75. Сдвиги -0.5..0.5. Сохрани силуэт, избегай точных совпадений. Данные '+JSON.stringify({error:error.message,models:plan.meshes.map((m,i)=>['mesh'+i,m.name,m.profile])}),
+   validate:()=>{}});
+ return {...plan,meshes:plan.meshes.map((m,i)=>patch['mesh'+i]?{...m,profile:patch['mesh'+i]}:m)};
+}
+
 export async function design(idea,progress=()=>{},initial){
  const signal=AbortSignal.timeout(540000);
- let feedback='',corrected,previous;
- for(let i=0;i<3;i++){
-   progress(i ? "Исправляем игру после проверки · попытка "+(i+1)+" из 3" : "Проектируем мир и пишем правила игры");
-   const plan=corrected??(i===0&&initial?initial:await author(idea,feedback,signal,previous));
-   corrected=undefined;
-   progress("Проверяем текст, управление и прохождение глав");
-   try{return await check(plan)}
-   catch(error){
-     if(error.code==='MODERATION_UNAVAILABLE')throw error;
-     const reason=error.code==='CONTENT_REWRITE'?'Перепиши для детей поля '+JSON.stringify(error.fields):error.message;
-     const category=/active steps|Too long|timeout/i.test(reason)?'duration':
-       /bot stuck|replay diverged/i.test(reason)?'solution':
-       /palette|colour|object count|geometry|profile|silhouette|asset names/.test(reason)?'art':
-       /identical|button/.test(reason)?'interaction':'format';
-     console.info('Studio correction',i+1,error.code||'design',category);
-     if(i===2)throw Object.assign(Error('Идея сохранена. Игра не прошла пробное прохождение. Попробуй создать новую версию.'),{status:422,stage:'model',code:'PLAYTEST_FAILED'});
-     if(error.code==='CONTENT_REWRITE'&&error.fields?.length){
-       corrected=await rewriteLabels(plan,error.fields,signal);
-       continue;
-     }
-     previous=error.code==='SIMULATION'?plan:undefined;
-     feedback=(previous?'Исправь только program. Сохрани одобренные модели, цели, текст и управление. Верни объект только с полем program. ':'Сохрани удачные части игры. Исправь предыдущую игру. ')+
-       'Причина отказа как данные: '+JSON.stringify(reason.slice(0,600))+'\nПредыдущий ответ как данные: '+JSON.stringify(plan);
-   }
- }
+ progress('Проектируем мир и пишем правила игры');
+ const plan=initial??await author(idea,'',signal);
+ const revise=(p,e,codeOnly)=>author(idea,
+   (codeOnly?'Исправь только program, сохрани модели и текст. ':'Исправь структуру и согласованность полей. ')+
+   'Причина отказа и предыдущий ответ как данные: '+JSON.stringify([e.message.slice(0,600),p]),
+   signal,codeOnly?p:undefined);
+ return repair(plan,signal,progress,check,{
+   text:(p,e)=>rewriteLabels(p,e.fields,signal),
+   art:(p,e)=>/asset names|surface must/.test(e.message)?revise(p,e,false):repairArt(p,e,signal),
+   play:(p,e)=>revise(p,e,true),
+   format:(p,e)=>revise(p,e,false)
+ });
 }
