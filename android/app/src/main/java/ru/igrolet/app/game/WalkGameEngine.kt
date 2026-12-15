@@ -56,6 +56,10 @@ object WalkGameEngine {
     fun hasLakeStage(game: WalkGame): Boolean =
         game.stages.getOrNull(2)?.kind == "lake"
 
+    fun isComplete(state: WalkState, game: WalkGame): Boolean =
+        state.won && state.level == WalkLevel.FOREST &&
+            (state.lake == LakePhase.FINISH || !hasLakeStage(game))
+
     fun startWalk(level: WalkLevel = WalkLevel.GREENHOUSE, game: WalkGame): WalkState =
         WalkState(
             level = level,
@@ -105,7 +109,7 @@ object WalkGameEngine {
     fun applyItem(state: WalkState, itemId: String, target: ItemTargetKind, game: WalkGame): WalkState {
         val stage = stageFor(state.level, game)
         val expectedItem = stage.item?.id ?: return state
-        if (state.won || target != targetIdFor(state.level) || itemId != expectedItem || !state.inventory.contains(itemId)) {
+        if (state.lake != null || state.won || target != targetIdFor(state.level) || itemId != expectedItem || !state.inventory.contains(itemId)) {
             return state
         }
         return state.copy(
@@ -189,7 +193,7 @@ object WalkGameEngine {
         }
 
         val inventory = state.inventory.toMutableList()
-        for (item in levelItems(state, game)) {
+        for (item in if (state.won) emptyList() else levelItems(state, game)) {
             if (inventory.size == 3) break
             if (!inventory.contains(item.id) &&
                 abs(x - item.x) < 33f &&

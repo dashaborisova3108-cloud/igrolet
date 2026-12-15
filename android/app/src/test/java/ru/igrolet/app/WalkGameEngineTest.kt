@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.igrolet.app.data.ContentSafety
 import ru.igrolet.app.game.ItemTargetKind
+import ru.igrolet.app.game.LakePhase
 import ru.igrolet.app.game.WalkGameEngine
 import ru.igrolet.app.game.WalkLevel
 import ru.igrolet.app.model.WalkGame
@@ -69,11 +70,41 @@ class WalkGameEngineTest {
         // Apply key to door and walk through
         state = WalkGameEngine.applyItem(state, "key", ItemTargetKind.DOOR, sampleGame)
         assertTrue(state.won)
+        assertFalse(WalkGameEngine.isComplete(state, sampleGame))
+        assertEquals(WalkLevel.GREENHOUSE, state.level)
+        assertTrue(state.inventory.isEmpty())
         repeat(90) {
             state = WalkGameEngine.step(state, 1f, jump = false, duck = false, dt = 1f / 60f, game = sampleGame)
         }
         assertEquals(WalkLevel.FOREST, state.level)
         assertFalse(state.won)
+    }
+
+    @Test
+    fun `lit campfire ends old games and leads to a playable lake in three-scene games`() {
+        val gameWithLake = sampleGame.copy(stages = sampleGame.stages + WalkStage(kind = "lake", title = "Озеро"))
+        val atFire = WalkGameEngine.startWalk(WalkLevel.FOREST, sampleGame).copy(inventory = listOf("spark"))
+        val litFire = WalkGameEngine.applyItem(atFire, "spark", ItemTargetKind.CAMPFIRE, sampleGame)
+        assertTrue(WalkGameEngine.isComplete(litFire, sampleGame))
+        assertFalse(WalkGameEngine.isComplete(litFire, gameWithLake))
+
+        for (fps in listOf(30, 60, 120)) {
+            var state = litFire
+            fun step(direction: Float = 0f, jump: Boolean = false, duck: Boolean = false) {
+                state = WalkGameEngine.step(state, direction, jump, duck, 1f / fps, gameWithLake)
+            }
+            repeat(fps * 2) { step() }
+            assertEquals(LakePhase.SEARCH, state.lake)
+            repeat(fps) { step(direction = 1f) }
+            step(duck = true)
+            assertEquals(LakePhase.CARRY, state.lake)
+            state = WalkGameEngine.plantLake(state)
+            assertEquals(LakePhase.CROSS, state.lake)
+            repeat(fps) { if (state.x < 260f) step(direction = 1f) }
+            repeat(fps * 3) { step(direction = 1f, jump = state.grounded) }
+            assertEquals("Lake at $fps fps", LakePhase.FINISH, state.lake)
+            assertTrue(WalkGameEngine.isComplete(state, gameWithLake))
+        }
     }
 
     @Test

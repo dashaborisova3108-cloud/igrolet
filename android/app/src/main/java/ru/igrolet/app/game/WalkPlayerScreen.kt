@@ -33,25 +33,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.igrolet.app.model.WalkGame
-import ru.igrolet.app.ui.theme.AssetBitmapCache
 import ru.igrolet.app.ui.theme.IgroletColors
 import ru.igrolet.app.ui.theme.TactileButton
 import ru.igrolet.app.ui.theme.rememberAssetImage
 import kotlin.math.floor
 import kotlin.math.roundToInt
+
+private data class ItemDrag(val itemId: String, val position: Offset)
+
+private const val TARGET_WIDTH = 120f
+private const val TARGET_HEIGHT = 170f
+private val walkingFrames = listOf(1, 0, 2, 0)
 
 @Composable
 fun WalkPlayerScreen(
@@ -71,6 +83,9 @@ fun WalkPlayerScreen(
 
     var state by remember(game) { mutableStateOf(WalkGameEngine.startWalk(WalkLevel.GREENHOUSE, game)) }
     var selectedItemId by remember(game) { mutableStateOf<String?>(null) }
+    var itemDrag by remember(game) { mutableStateOf<ItemDrag?>(null) }
+    var targetBounds by remember { mutableStateOf<Rect?>(null) }
+    var screenOrigin by remember { mutableStateOf(Offset.Zero) }
     var stickUi by remember { mutableStateOf(Offset.Zero) }
     val stickInputRef = remember { object { var dir = 0f; var jump = false; var duck = false; var wasUp = false } }
 
@@ -96,13 +111,21 @@ fun WalkPlayerScreen(
         }
     }
 
+    fun useItem(itemId: String) {
+        state = WalkGameEngine.applyItem(state, itemId, WalkGameEngine.targetIdFor(state.level), game)
+        selectedItemId = null
+    }
+
     val isLake = state.lake != null
+    val inFinale = WalkGameEngine.isComplete(state, game)
     val stage = WalkGameEngine.stageFor(state.level, game)
     val bgPath = if (isLake) "moon-lake.png" else stage.background
     val bgBitmap = rememberAssetImage(bgPath)
     val bearWalkBmp = rememberAssetImage(game.hero.walkSheet)
-    val bearHappyBmp = rememberAssetImage(game.hero.happyPose ?: game.hero.neutralFace)
-    val bearCrouchBmp = rememberAssetImage(game.hero.crouchPose ?: "white-bear-crouch.webp")
+    val bearHappyBmp = rememberAssetImage(game.hero.happyPose)
+    val bearNeutralBmp = rememberAssetImage(game.hero.neutralFace)
+    val builtInBear = game.hero.walkSheet == "/quest-art/white-bear-walk.png"
+    val bearCrouchBmp = rememberAssetImage(game.hero.crouchPose ?: if (builtInBear) "white-bear-crouch.webp" else null)
     val planterBmp = rememberAssetImage(stage.platform?.image)
     val closedTargetBmp = rememberAssetImage(stage.target?.closedImage)
     val openTargetBmp = rememberAssetImage(stage.target?.openImage)
@@ -111,6 +134,7 @@ fun WalkPlayerScreen(
     val currentItems = WalkGameEngine.levelItems(state, game)
     val itemBitmaps = currentItems.associate { it.id to rememberAssetImage(it.image) }
     val fireflyBmp = rememberAssetImage("forest-spark.png")
+    val dragBitmap = itemBitmaps[itemDrag?.itemId]
 
     val tipText = when (WalkGameEngine.tutorialStep(state, game)) {
         "move" -> stage.messages?.start ?: "Подойди к кадке"
@@ -123,13 +147,14 @@ fun WalkPlayerScreen(
         "lake-search" -> "Подойди к кусту слева и потяни джойстик вниз"
         "lake-carry" -> "Нажми «Посадить светлячка» у берега"
         "lake-cross" -> "Прыгай по кувшинкам на другой берег!"
-        else -> if (state.won) "Победа! Квест пройден!" else stage.messages?.completed ?: "Молодец!"
+        else -> stage.messages?.completed ?: "Молодец!"
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF141B2D)),
+            .background(Color(0xFF141B2D))
+            .onGloballyPositioned { screenOrigin = it.positionInRoot() },
     ) {
         // 1. 960x480 2D World Canvas
         BoxWithConstraints(
@@ -198,8 +223,8 @@ fun WalkPlayerScreen(
                             val tx = target.x * sx
                             val targetBmp = if (state.won) openTargetBmp else closedTargetBmp
                             if (targetBmp != null) {
-                                val tw = (120f * sx).roundToInt()
-                                val th = (170f * sy).roundToInt()
+                                val tw = (TARGET_WIDTH * sx).roundToInt()
+                                val th = (TARGET_HEIGHT * sy).roundToInt()
                                 drawImage(
                                     image = targetBmp,
                                     dstOffset = IntOffset((tx - tw / 2f).roundToInt(), (floorY - th).roundToInt()),
@@ -249,8 +274,8 @@ fun WalkPlayerScreen(
                     // Bear / Hero Sprite
                     val bearX = state.x * sx
                     val bearBottomY = floorY - state.y * sy
-                    val bw = (92f * sx).roundToInt()
-                    val bh = (92f * sy).roundToInt()
+                    val bw = (132f * sx).roundToInt()
+                    val bh = (132f * sy).roundToInt()
                     val showHappy = state.joyRemaining > 0f || (state.won && state.level == WalkLevel.FOREST) || state.lake == LakePhase.FINISH
 
                     withTransform({
@@ -274,18 +299,56 @@ fun WalkPlayerScreen(
                                 )
                             }
                             bearWalkBmp != null -> {
-                                val frameIdx = if (state.moving) (floor(state.stride / 24f).toInt() % 4) else 0
-                                val frameW = bearWalkBmp.width / 4
-                                drawImage(
-                                    image = bearWalkBmp,
-                                    srcOffset = IntOffset(frameIdx * frameW, 0),
-                                    srcSize = IntSize(frameW, bearWalkBmp.height),
-                                    dstOffset = IntOffset((bearX - bw / 2f).roundToInt(), (bearBottomY - bh).roundToInt()),
-                                    dstSize = IntSize(bw, bh),
-                                )
+                                val frame = when {
+                                    !state.grounded -> 3
+                                    state.moving -> walkingFrames[floor(state.stride / 32f).toInt() % walkingFrames.size]
+                                    else -> 0
+                                }
+                                val frameWidth = bearWalkBmp.width / 2
+                                val frameHeight = bearWalkBmp.height / 2
+                                val source = IntOffset(frame % 2 * frameWidth, frame / 2 * frameHeight)
+                                val sourceSize = IntSize(frameWidth, frameHeight)
+                                val destination = IntOffset((bearX - bw / 2f).roundToInt(), (bearBottomY - bh).roundToInt())
+                                val destinationSize = IntSize(bw, bh)
+                                drawImage(bearWalkBmp, source, sourceSize, destination, destinationSize)
+                                if (builtInBear && bearNeutralBmp != null &&
+                                    bearNeutralBmp.width == bearWalkBmp.width && bearNeutralBmp.height == bearWalkBmp.height
+                                ) {
+                                    // The neutral sheet contains a soft halo. Only paint the mouth over the base frame.
+                                    clipRect(
+                                        left = destination.x + bw * 0.60f,
+                                        top = destination.y + bh * 0.26f,
+                                        right = destination.x + bw * 0.73f,
+                                        bottom = destination.y + bh * 0.35f,
+                                    ) {
+                                        drawImage(bearNeutralBmp, source, sourceSize, destination, destinationSize)
+                                    }
+                                }
                             }
                         }
                     }
+                }
+
+                val target = stage.target
+                if (!isLake && target != null && !state.won) {
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    ((target.x - TARGET_WIDTH / 2f) * drawW / WalkGameEngine.WORLD_WIDTH).roundToInt(),
+                                    ((stage.floorY - TARGET_HEIGHT) * drawH / WalkGameEngine.WORLD_HEIGHT).roundToInt(),
+                                )
+                            }
+                            .size(widthDp * (TARGET_WIDTH / WalkGameEngine.WORLD_WIDTH), heightDp * (TARGET_HEIGHT / WalkGameEngine.WORLD_HEIGHT))
+                            .onGloballyPositioned { targetBounds = it.boundsInRoot() }
+                            .then(
+                                if (itemDrag != null || selectedItemId != null) {
+                                    Modifier.border(2.dp, Color(0xFFFFE7A8), RoundedCornerShape(14.dp))
+                                } else Modifier,
+                            )
+                            .semantics { contentDescription = target.closedLabel }
+                            .clickable(enabled = selectedItemId != null) { selectedItemId?.let(::useItem) },
+                    )
                 }
             }
         }
@@ -317,6 +380,7 @@ fun WalkPlayerScreen(
                         .clickable {
                             state = WalkGameEngine.startWalk(WalkLevel.GREENHOUSE, game)
                             selectedItemId = null
+                            itemDrag = null
                         }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -338,6 +402,7 @@ fun WalkPlayerScreen(
                 for (slot in 0..2) {
                     val itemId = state.inventory.getOrNull(slot)
                     val selected = itemId != null && selectedItemId == itemId
+                    var slotOrigin by remember { mutableStateOf(Offset.Zero) }
                     val itemObj = currentItems.find { it.id == itemId }
                     val slotBmp = rememberAssetImage(itemObj?.image ?: if (itemId == "firefly") "forest-spark.png" else null)
 
@@ -351,6 +416,25 @@ fun WalkPlayerScreen(
                                 color = if (selected) Color.White else Color.White.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(10.dp),
                             )
+                            .onGloballyPositioned { slotOrigin = it.positionInRoot() }
+                            .pointerInput(itemId, isLake) {
+                                if (itemId == null || isLake) return@pointerInput
+                                detectDragGestures(
+                                    onDragStart = { start ->
+                                        selectedItemId = null
+                                        itemDrag = ItemDrag(itemId, slotOrigin + start)
+                                    },
+                                    onDragEnd = {
+                                        val position = itemDrag?.position
+                                        if (position != null && targetBounds?.contains(position) == true) useItem(itemId)
+                                        itemDrag = null
+                                    },
+                                    onDragCancel = { itemDrag = null },
+                                ) { change, _ ->
+                                    change.consume()
+                                    itemDrag = ItemDrag(itemId, slotOrigin + change.position)
+                                }
+                            }
                             .clickable(enabled = itemId != null) {
                                 selectedItemId = if (selectedItemId == itemId) null else itemId
                             },
@@ -465,11 +549,7 @@ fun WalkPlayerScreen(
                     }
                 } else if (!isLake && !state.won && selectedItemId != null) {
                     TactileButton(
-                        onClick = {
-                            val id = selectedItemId ?: return@TactileButton
-                            state = WalkGameEngine.applyItem(state, id, WalkGameEngine.targetIdFor(state.level), game)
-                            selectedItemId = null
-                        },
+                        onClick = { selectedItemId?.let(::useItem) },
                         modifier = Modifier.size(width = 172.dp, height = 46.dp),
                     ) {
                         Text(stage.target?.actionLabel ?: "Применить", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
@@ -481,7 +561,7 @@ fun WalkPlayerScreen(
                     ) {
                         Text("Посадить светлячка", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                     }
-                } else if (state.won && (!isLake || state.lake == LakePhase.FINISH)) {
+                } else if (inFinale) {
                     TactileButton(
                         onClick = onBack,
                         modifier = Modifier.size(width = 154.dp, height = 46.dp),
@@ -500,6 +580,22 @@ fun WalkPlayerScreen(
                     }
                 }
             }
+        }
+        val drag = itemDrag
+        if (drag != null && dragBitmap != null) {
+            val dragSize = 46.dp
+            val half = with(LocalDensity.current) { dragSize.toPx() / 2f }
+            Image(
+                bitmap = dragBitmap,
+                contentDescription = null,
+                modifier = Modifier
+                    .offset {
+                        val position = drag.position - screenOrigin
+                        IntOffset((position.x - half).roundToInt(), (position.y - half).roundToInt())
+                    }
+                    .size(dragSize),
+                contentScale = ContentScale.Fit,
+            )
         }
     }
 }
