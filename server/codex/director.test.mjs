@@ -7,7 +7,7 @@ import {flatFallback} from './flat-fallback.mjs';
 import {runCodex} from './run.mjs';
 
 const fixture = {
-  format:'director-v1',title:'Сад колокольчиков',goal:'Вырастить редкий цветок',
+  format:'director-v1',title:'Сад колокольчиков',goal:'Найди семена у старого дуба, посади их на клумбе и полей, чтобы вырастить редкий цветок.',
   hero:{name:'Кот',shape:'cat',fur:'#D58948',accent:'#FFF1C9'},world:'garden',
   chapters:[0,1,2].map((n)=>({title:'Полянка '+n,tasks:[
     {kind:'search',name:'Клумба',hint:'Осмотри клумбу'},
@@ -22,6 +22,7 @@ test('all worlds produce a valid saved game with the original director route',()
     assert.ok(validDirector(plan));
     const game=assembleDirector(plan);
     assert.deepEqual(game.director,plan);
+    assert.equal(game.goal,plan.goal);
     assert.ok(validateWalkGame(game).ok);
   }
 });

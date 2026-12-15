@@ -92,6 +92,7 @@ export function assembleDirector(plan) {
   if(plan.heroAsset==='raccoon') legacy.hero.shape='raccoon';
   const game=assemble(legacy);
   game.hero=storybookHero(legacy.hero,svg,plan.heroAsset);
+  game.goal=plan.goal;
   game.director=plan;
   return game;
 }
