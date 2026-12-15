@@ -240,3 +240,5 @@ body:has(.game-intro-shell) { padding-bottom: 0; }
     font-size: clamp(1.25rem, min(3vw, 5dvh), 2.75rem);
   }
 }
+
+.game-intro-custom-cover[src*="/api/covers/"]{object-position:center center}

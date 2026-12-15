@@ -41,7 +41,7 @@ function connection(filename) {
     url: new URL(`/storage/v1/object/hero-art/${filename}`, base),
     headers: {
       apikey: key,
-      Authorization: `Bearer ${key}`,
+      ...(key.startsWith("sb_secret_") ? {} : {Authorization: `Bearer ${key}`}),
     },
   };
 }

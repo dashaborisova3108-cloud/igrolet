@@ -58,7 +58,9 @@ export type WalkStage = {
 };
 
 export type WalkGame = {
-  rules?: import("../rules").Rules;
+  projectGame?: import('../project-game.ts').ProjectGame;
+  tableGame?: import('../table-game.ts').TablePlan;
+  director?: import('../director.ts').DirectorPlan;
   version: 1;
   artStyleId?: ArtStyleId;
   artBrief?: ArtBrief;

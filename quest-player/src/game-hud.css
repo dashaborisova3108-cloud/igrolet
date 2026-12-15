@@ -137,3 +137,10 @@
 .drag-guide-soft .guide-copy { opacity: .67; filter: drop-shadow(0 0 4px #a4eff288); }
 
 .game-backpack .bear-slot img { max-width: 76%; max-height: 76%; object-fit: contain; }
+.game-hud-hint-short { display:none; }
+@media(pointer:coarse),(hover:none){
+  .game-hud-hint-full { display:none; }
+  .game-hud-hint-short { display:block; font-size:.8rem; pointer-events:auto; }
+  .game-hud-hint-short summary { cursor:pointer; color:#ffe599; }
+  .game-hud-hint-short p { margin:.3rem 0 0; max-height:24dvh; overflow:auto; }
+}

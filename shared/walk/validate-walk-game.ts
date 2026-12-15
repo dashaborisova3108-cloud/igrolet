@@ -1,4 +1,3 @@
-import { solution } from "../rules.ts";
 import { isArtBrief } from "../art-brief.ts";
 import { verifyLake } from './lake.ts';
 import { usesLevelWalkway } from './storybook-art.ts';
@@ -6,6 +5,8 @@ import type { WalkGame } from '../contracts/game.ts';
 import { applyItem, canOpenChallenge, challengeFor, finishChallenge, inspectPlanter, stageFor, startWalk, stepWalk, targetFor, world, type WalkState } from './walk-game.ts';
 import { isChallenge, verifiedChallenge } from './challenges.ts';
 import { isArtStyleId } from '../art-style.ts';
+import { validTablePlan } from '../table-game.ts';
+import { validProject } from '../project-game.ts';
 
 type WalkValidation =
   | { ok: true; game: WalkGame }
@@ -29,6 +30,9 @@ function inRange(value: unknown, min: number, max: number) {
 }
 
 function structureError(value: unknown): string | undefined {
+  if (object(value).projectGame !== undefined && !validProject(object(value).projectGame)) return 'projectGame';
+  if (object(value).tableGame !== undefined && !validTablePlan(object(value).tableGame)) return 'tableGame';
+  if (object(value).director !== undefined && !validDirector(object(value).director)) return 'director';
   const gameField = invalidText(value, [], ['title','goal']);
   if (gameField) return gameField;
   const { version, hero, stages } = object(value);
@@ -169,7 +173,9 @@ function checkRoute(game: WalkGame): WalkValidation {
 export function validateWalkGame(value: unknown): WalkValidation {
   const path = structureError(value);
   if (path) return { ok: false, code: 'INVALID_WALK_GAME', path, message: `Проверь поле ${path}.` };
-  const rules = (value as WalkGame).rules;
-  if (rules !== undefined && !solution(rules)) return {ok:false, code:"NO_VERIFIED_ROUTE",path:"rules",message:"Нет короткого пути к победе."};
+  // Table mini-games have their own rules and win conditions. Their three-stage
+  // envelope exists for catalog compatibility; it is not a walk route to solve.
+  if (object(value).tableGame !== undefined || object(value).projectGame !== undefined) return { ok: true, game: value as WalkGame };
   return checkRoute(value as WalkGame);
 }
+import { validDirector } from '../director.ts';

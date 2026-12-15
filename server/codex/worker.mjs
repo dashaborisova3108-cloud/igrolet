@@ -2,7 +2,9 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {runCodex} from './run.mjs';
-import {assembleRoute, collectRoute, digest} from './space-route.mjs';
+import {digest} from './assemble.mjs';
+import {assembleAny} from './director.mjs';
+import {assembleRoute, collectRoute, routeFromIdea, yodaRouteTheme} from './space-route.mjs';
 
 export function client(base,key) {
   const url=new URL(base);
@@ -34,19 +36,43 @@ export async function workOnce(post, generate=runCodex, storage=new URL('../.loc
   },15000);
   try {
     console.log('Генерация',job.id,'попытка',job.attempt);
-    const result=await generate(job,signal);
+    const isRoute = job.themeId === yodaRouteTheme;
+    const routeSignal = isRoute ? AbortSignal.any([signal, AbortSignal.timeout(40_000)]) : signal;
+    const result = await generate(job,routeSignal).catch(error=>{
+      if (!isRoute) throw error;
+      signal.throwIfAborted();
+      return {plan:routeFromIdea(job.idea),thread:null};
+    });
     signal.throwIfAborted();
-    const plan = await collectRoute(result.plan, signal);
-    const game = assembleRoute(plan);
+    const plan = isRoute && !result.plan.illustrated ? await collectRoute(result.plan, signal) : result.plan;
+    const game = isRoute ? assembleRoute(plan) : assembleAny(plan);
     const sha256=digest(game);
     const dir=new URL(job.id+'/'+job.lease+'/',storage);
     await mkdir(dir,{recursive:true});
-    for(const [name,value] of Object.entries({'design.json':plan,'game.json':game,'session.json':{thread:result.thread,sha256}}))
+    if(plan.format==='project-v1') {
+      const source=new URL('project/',dir);
+      await mkdir(source,{recursive:true});
+      for(const [name,content] of Object.entries(plan.files))
+        await writeFile(new URL(name,source),content,{flag:'wx'});
+    }
+    const assets={
+      model:plan.heroAsset??null,
+      texture:plan.textureId??null,
+      assetSearchQueries:result.design?.assetQueries??[],
+      world:plan.world??result.design?.world??null
+    };
+    for(const [name,value] of Object.entries({
+      'blueprint.json':result.design??null,
+      'implementation.json':plan,
+      'asset-manifest.json':assets,
+      'game.json':game,
+      'session.json':{threads:result.threads??[result.thread].filter(Boolean),sha256}
+    }))
       await writeFile(new URL(name,dir),JSON.stringify(value),{flag:'wx'});
     for(let i=0;;i++) {
       signal.throwIfAborted();
       try {
-        const receipt=await notify('complete',{plan,game,sha256});
+        const receipt=await notify('complete',{plan,sha256});
         if(receipt.ok!==true) throw Error('Missing receipt');
         console.log('Сервер подтвердил игру',job.id);
         return true;

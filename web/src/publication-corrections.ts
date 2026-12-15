@@ -1,4 +1,5 @@
 import type { PublishedGame } from "./types";
+import { workshopText } from "../../shared/workshop-text.ts";
 
 export type CorrectablePublication = Pick<PublishedGame, "title" | "idea" | "authorNickname" | "game">;
 type FieldError = { path: string; message: string };
@@ -29,9 +30,6 @@ const stageLabels: Record<string, string> = {
 };
 
 function specFor(path: string): Spec | undefined {
-  if (/^game\.rules\.(title|goal|limit|ending|(places|meters)\.[0-2]|actions\.(?:[0-9]|1[0-3])\.(label|result))$/.test(path)) {
-    return {label:"Текст пошаговой игры",keys:path.split("."),limit:100};
-  }
   if (Object.hasOwn(rootSpecs, path)) {
     const field = rootSpecs[path as keyof typeof rootSpecs];
     return { ...field, keys: "keys" in field ? field.keys : [path] };
@@ -62,6 +60,7 @@ function location(value: unknown, keys: readonly string[]) {
 export function publicationCorrections(original: CorrectablePublication, errors: readonly FieldError[]) {
   const fields: Correction[] = [];
   const seen = new Set<string>();
+  const workshop = "kind" in original.game ? [] : workshopText(original.game);
   let unavailable = false;
   for (const error of errors) {
     if (!error || typeof error.path !== "string") {
@@ -71,7 +70,10 @@ export function publicationCorrections(original: CorrectablePublication, errors:
     const { path } = error;
     if (seen.has(path)) continue;
     seen.add(path);
-    const spec = specFor(path);
+    const editable = workshop.find(field => field.path === path);
+    const spec = editable
+      ? { label: editable.label, limit: editable.limit, keys: path.replace(/\[(\d+)\]/g, ".$1").split(".") }
+      : specFor(path);
     const slot = spec && location(original, spec.keys);
     const value = slot?.owner[slot.key];
     if (!spec || typeof value !== "string") {

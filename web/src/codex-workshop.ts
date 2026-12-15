@@ -50,7 +50,7 @@ export async function awaitWorkshop(base:string, id:unknown, access:string | nul
         return { game:job.game, codex:{ title:job.title, access:job.access, artwork:job.artwork } };
       }
       if (!['queued','running'].includes(job?.status)) throw new Error('Сервер вернул неизвестный статус заявки.');
-      onProgress(job.status === 'queued' ? 'Ждём очередь' : job.progress || 'Готовим игру');
+      onProgress(job.status === 'queued' ? 'Игра в очереди…' : 'Лёт готовит игру…');
     }
     await new Promise(resolve => window.setTimeout(resolve,2200));
   }

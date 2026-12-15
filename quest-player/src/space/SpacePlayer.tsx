@@ -118,7 +118,7 @@ export function SpacePlayer({onBack, fullscreenRoot, yo = false, trip, game}: {
     : flight ? (flightStage?.title || route.title)
     : trip?.destination ?? landingStage?.title ?? moon.title;
   const terrain = routeTerrain(trip);
-  const landingPhoto = yo && trip?.landing.image !== demoYodaTrip?.landing.image ? trip?.landing.image : undefined;
+  const landingPhoto = yo && trip?.landing?.image !== demoYodaTrip?.landing?.image ? trip?.landing?.image : undefined;
   const landscape = landingPhoto ?? (yo ? terrainArt[terrain] : miraMoon);
   const landed = !ground && !launch && !flight;
   const orbitPhoto = flight ? trip?.orbit?.image : undefined;

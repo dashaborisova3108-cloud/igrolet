@@ -10,17 +10,20 @@ export type SpacePhoto = {
   license: string;
 };
 
-export type SpaceRoute = {
+type SpaceRouteBase = {
   kind: 'yoda-route';
   title: string;
   goal: string;
   destination: string;
-  orbit: SpacePhoto;
-  landing: SpacePhoto;
   terrain?: Terrain;
 };
 
-export function routeTerrain(route?: SpaceRoute): Terrain {
+export type SpaceRoute = SpaceRouteBase & (
+  { artMode?: undefined; orbit: SpacePhoto; landing: SpacePhoto } |
+  { artMode: 'illustrated'; orbit?: undefined; landing?: undefined }
+);
+
+export function routeTerrain(route?: Pick<SpaceRoute, 'destination' | 'terrain'>): Terrain {
   if (route?.terrain) return route.terrain;
   const destination = route?.destination ?? '';
   if (/л[её]д|ледн|энцелад|европ[аыеу]|ледян/i.test(destination)) return 'ice';
@@ -46,7 +49,7 @@ export function routeGaps(terrain: Terrain, destination = 'Лунная доли
 export function isSpacePhoto(value: unknown): value is SpacePhoto {
   if (!value || typeof value !== 'object') return false;
   const photo = value as Record<keyof SpacePhoto, unknown>;
-  return typeof photo.image === 'string' && photo.image.length <= 44_000 &&
+  return typeof photo.image === 'string' && photo.image.length <= 112_024 &&
     /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo.image) &&
     typeof photo.source === 'string' && /^https:\/\/commons\.wikimedia\.org\/\?curid=\d+$/.test(photo.source) &&
     typeof photo.license === 'string' &&
@@ -62,6 +65,7 @@ export function isSpaceRoute(value: unknown): value is SpaceRoute {
     typeof route.goal === 'string' && route.goal.length <= 140 && typeof route.destination === 'string' &&
     route.destination.length > 0 && route.destination.length <= 52 &&
     (route.terrain === undefined || terrains.includes(route.terrain as Terrain)) &&
-    isSpacePhoto(route.orbit) && isSpacePhoto(route.landing) &&
-    route.orbit.source !== route.landing.source && route.orbit.image !== route.landing.image;
+    (route.artMode === 'illustrated' ? route.orbit === undefined && route.landing === undefined :
+      route.artMode === undefined && isSpacePhoto(route.orbit) && isSpacePhoto(route.landing) &&
+      route.orbit.source !== route.landing.source && route.orbit.image !== route.landing.image);
 }

@@ -1,18 +1,21 @@
 import { StarIcon } from "./components/StarIcon";
-import Director from "./Director";
-import {fetchDirectorCatalog,fetchDirectorPublication,type DirectorCard} from "./director-project-api";
-import {Trip} from "./Trip";
-import StudioPlayer from "./StudioPlayer";
-import { ArcadePlayer } from "./ArcadePlayer";
-import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
 import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
-import { SpacePlayer } from '../../quest-player/src/space/SpacePlayer';
+import { PlayerBoundary } from './components/PlayerBoundary';
 import { spaceGame } from '../../shared/space/space-game';
 import type { SpaceRoute } from '../../shared/space/route';
 import { YodaRoutePanel, yodaLink } from './components/YodaRoutePanel';
-import { useCallback } from "react";
+import { useCallback, lazy, Suspense } from "react";
+import { submitIdea } from './generation';
+import { awaitGame, gameId, createKey, apiBase as coverBase } from './jobs';
+import { randomIdea as randomWorldIdea } from '../../shared/idea-suggestions';
+const DirectorPlayer = lazy(() => import('../../quest-player/src/DirectorPlayer').then(m => ({ default: m.DirectorPlayer })));
+const SpacePlayer = lazy(() => import('../../quest-player/src/space/SpacePlayer').then(m => ({ default: m.SpacePlayer })));
+const BearWalk = lazy(() => import('../../quest-player/src/BearWalk').then(m => ({ default: m.BearWalk })));
+const TablePlayer = lazy(() => import('../../quest-player/src/TablePlayer').then(m => ({ default: m.TablePlayer })));
+const TableIntro = lazy(() => import('../../quest-player/src/TablePlayer').then(m => ({ default: m.TableIntro })));
+const ProjectPlayer = lazy(() => import('../../quest-player/src/ProjectPlayer').then(m => ({ default: m.ProjectPlayer })));
 import {
   useEffect,
   useMemo,
@@ -20,7 +23,6 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { BearWalk } from "../../quest-player/src/BearWalk";
 import { demoWalk } from "../../shared/walk/walk-game";
 import type { WalkGame } from "../../shared/contracts/game";
 import type { AnyGame, DraftGame, PublishedGame } from "./types";
@@ -28,7 +30,6 @@ import {
   THEMES,
   checkContentSafety,
   generateGame,
-  GenerationProblem,
   loadCatalog,
   loadDemoCatalog,
   loadDraft,
@@ -131,12 +132,10 @@ const CONFETTI_STARS = [
   },
 ];
 
-const localPreview = import.meta.env.MODE === "lab" && document.documentElement.hasAttribute("data-local-preview");
-
 type Route = "home" | "create" | "catalog";
 type CreateStep = "idea" | "workshop";
 type PublishPayload = Pick<PublishedGame, "title" | "idea" | "themeId" | "authorNickname" | "game">;
-type PendingPublication = { payload: PublishPayload; access: DraftAccess; attempt: number };
+type PendingPublication = { payload: PublishPayload; access: DraftAccess | { jobId: string }; attempt: number };
 
 type PlaySession = {
   game: AnyGame;
@@ -175,7 +174,7 @@ function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>(localPreview ? "create" : "home");
+  const [route, setRoute] = useState<Route>("home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
 
   const [nickname, setNickname] = useState<string>(() => loadNickname());
@@ -188,7 +187,8 @@ export function App() {
   const [ideaFocused, setIdeaFocused] = useState(false);
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
-  const [ideaInput, setIdeaInput] = useState(() => (localPreview ? {idea:"", themeId:null} : { idea: draft.idea, themeId: draft.themeId }));
+  const autoIdea = useRef(draft.idea);
+  const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
   const [openHints, setOpenHints] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
@@ -196,7 +196,6 @@ export function App() {
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
   const [genFlight, setGenFlight] = useState(false);
-  const [problem, setProblem] = useState<GenerationProblem | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [isNodding, setIsNodding] = useState(false);
   const wasIdeaEmptyRef = useRef<boolean>(ideaInput.idea.trim().length === 0);
@@ -213,7 +212,7 @@ export function App() {
   const [catalogError, setCatalogError] = useState("");
   const [confettiKey, setConfettiKey] = useState(0);
 
-  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi || import.meta.env.MODE === "lab" ? loadDemoCatalog() : loadCatalog());
+  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi ? loadDemoCatalog() : loadCatalog());
   const [searchQuery, setSearchQuery] = useState("");
   const [catalogMode, setCatalogMode] = useState<"games" | "heroes">("games");
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
@@ -222,45 +221,6 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
-  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|null>(null);
-  const [directorCards,setDirectorCards]=useState<DirectorCard[]>([]);
-  const [directorPublished,setDirectorPublished]=useState(false);
-  const [directorLinkError,setDirectorLinkError]=useState("");
-  useEffect(()=>{
-    if(route!=="home"&&route!=="catalog")return;
-    if(!hasPublicationApi&&import.meta.env.MODE!=="lab")return;
-    const controller=new AbortController();
-    fetchDirectorCatalog(controller.signal).then(cards=>{if(!controller.signal.aborted)setDirectorCards(cards)}).catch(()=>{});
-    return ()=>controller.abort();
-  },[route,campaign]);
-  async function openDirectorPublication(id:string,signal?:AbortSignal){
-    setDirectorLinkError("");
-    try{
-      const data=await fetchDirectorPublication(id,signal);
-      if(signal?.aborted)return;
-      if(data?.project?.kind!=="director")throw Error("Invalid Director game");
-      history.replaceState(null,"","?publishedDirector="+encodeURIComponent(id));
-      setDirectorPublished(true);
-      setCampaign(data.project);
-    }catch{if(!signal?.aborted)setDirectorLinkError("Не удалось открыть опубликованную игру.");}
-  }
-  useEffect(()=>{
-    const id=new URLSearchParams(location.search).get("publishedDirector");
-    if(!id)return;
-    const controller=new AbortController();
-    void openDirectorPublication(id,controller.signal);
-    return ()=>controller.abort();
-  },[]);
-  useEffect(()=>{
-    const id=new URLSearchParams(location.search).get("studio");
-    if(import.meta.env.MODE!=="lab"||!id||!/^[a-f0-9]{64}$/.test(id))return;
-    const controller=new AbortController();
-    fetch("/api/studio/"+id+".json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(g=>{
-      if(g?.id===id&&!controller.signal.aborted)setCampaign(g);
-    }).catch(()=>{});
-    return ()=>controller.abort();
-  },[]);
-  const [arcade, setArcade] = useState<import("../../shared/arcade").Arcade | null>(null);
   const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
     if (showYodaForm) return null;
     switch (new URLSearchParams(location.search).get('demo')) {
@@ -270,6 +230,27 @@ export function App() {
       default: return null;
     }
   });
+
+  const posterJob=(value:unknown)=>(value as {posterJob?:string}|undefined)?.posterJob;
+  const draftPoster=posterJob(draft.game),playPoster=posterJob(playSession?.game);
+  useEffect(()=>{
+    const abort=new AbortController();
+    const timers:number[]=[];
+    for(const id of new Set([draftPoster,playPoster])){
+      if(!id || !/^[a-f0-9-]{36}$/.test(id))continue;
+      const image=coverBase+'/api/covers/'+id+'.png';
+      async function load(){
+        const r=await fetch(image,{method:'HEAD',signal:abort.signal,cache:'no-store'}).catch(()=>null);
+        if(abort.signal.aborted)return;
+        if(!r || r.status===202){timers.push(window.setTimeout(load,5000));return;}
+        if(r.status!==200 || !r.headers.get('content-type')?.startsWith('image/png'))return;
+        setDraft(d=>posterJob(d.game)===id?{...d,game:{...d.game,posterJob:undefined,cover:{image}}}:d);
+        setPlaySession(s=>s && posterJob(s.game)===id?{...s,game:{...s.game,posterJob:undefined,cover:{image}}}:s);
+      }
+      void load();
+    }
+    return ()=>{abort.abort();timers.forEach(t=>clearTimeout(t));};
+  },[draftPoster,playPoster]);
 
   const acceptYodaRoute = useCallback((trip: SpaceRoute, id: string) => {
     const url = new URL(location.pathname, location.origin);
@@ -307,8 +288,23 @@ export function App() {
   const sceneAccess = useRef<{ id: string; promise: Promise<DraftAccess> } | null>(null);
   const playerRoot = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!gameId) return;
+    let active = true;
+    void awaitGame(gameId, () => {}).then(game => {
+      if (active && !('kind' in game)) setPlaySession({
+        game, title: game.title || 'Моя игра', identity: gameId ?? undefined, description: game.goal,
+      });
+    }).catch(() => { /* обычный экран остаётся доступен */ });
+    return () => { active = false; };
+  }, []);
+
   function startPlaying(session: PlaySession) {
     setPlaySession({ ...session, started: true });
+    window.scrollTo(0, 0);
+    // Mobile browsers and in-app webviews can lose the rendered surface when
+    // fullscreen is requested during the player mount. Keep the viewport usable.
+    if (matchMedia("(pointer: coarse)").matches) return;
     const root = playerRoot.current;
     if (!root?.requestFullscreen) return;
     const touchScreen = matchMedia("(pointer: coarse)").matches;
@@ -333,8 +329,18 @@ export function App() {
 
   function returnToIntro(session: PlaySession) {
     setPlaySession({ ...session, started: false });
-    if (document.fullscreenElement === playerRoot.current)
+    exitPlayerFullscreen();
+  }
+
+  function exitPlayerFullscreen() {
+    if (document.fullscreenElement && document.fullscreenElement === playerRoot.current)
       void document.exitFullscreen().catch(() => {});
+  }
+
+  function returnToIgrolet() {
+    exitPlayerFullscreen();
+    closeYodaEntry();
+    setRoute('home');
   }
 
   useEffect(() => {
@@ -342,7 +348,7 @@ export function App() {
   }, [draft]);
 
   useEffect(() => {
-    if (!hasPublicationApi && import.meta.env.MODE !== "lab") saveCatalog(catalog);
+    if (!hasPublicationApi) saveCatalog(catalog);
   }, [catalog]);
 
   useEffect(() => {
@@ -353,8 +359,8 @@ export function App() {
       .then((games) => {
         if (active) setCatalog([...games, ...loadDemoCatalog()]);
       })
-      .catch(() => {
-        if (active) setCatalogError("");
+      .catch((error) => {
+        if (active) setCatalogError(error instanceof Error ? error.message : "Не удалось обновить каталог.");
       });
     return () => { active = false; };
   }, [route]);
@@ -393,8 +399,6 @@ export function App() {
     }
   },[showHeroEdit,route]);
 
-    const visibleDirectorCards=catalogMode==="games"&&selectedTheme===null
-      ? directorCards.filter(card=>!searchQuery.trim()||(card.title+" "+card.nickname).toLowerCase().includes(searchQuery.trim().toLowerCase())) : [];
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [spaceCard, yoCard, ...catalog].filter((item) => {
@@ -459,7 +463,7 @@ export function App() {
   }
 
   function updateIdea(idea: string, themeId: string | null) {
-    setProblem(null);
+    autoIdea.current = '';
     setGenError(null);
     setIdeaInput({ idea, themeId });
   }
@@ -494,21 +498,17 @@ export function App() {
     }
   }
 
-  async function handleGenerate() {
+  async function handleGenerate(selection?: { idea: string; themeId: string | null }) {
     if (generating || activeWorkshop?.pending) return;
-    const idea = ideaInput.idea.trim();
+    const input = selection ?? ideaInput;
+    const idea = input.idea.trim();
     if (!idea) {
       setGenError("Сначала напиши идею или выбери подсказку.");
       return;
     }
-    if (!hasImageApi()) {
-      setGenError("Мастерская сейчас отдыхает. Попробуй чуть позже или сыграй в готовые игры на главной!");
-      return;
-    }
     setGenerating(true);
-    setGenerationPhase(localPreview ? "Проверяем идею" : import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
+    setGenerationPhase("");
     resetWaitGame();
-    setProblem(null);
     setGenError(null);
     setPublishNotice(null);
     setPublishError(null);
@@ -517,27 +517,20 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const generated = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
-      if ("campaign" in generated){ history.replaceState(null,"","?studio="+generated.campaign.id); setDirectorPublished(false);setCampaign(generated.campaign);return;}
-      if ("arcade" in generated) { setArcade(generated.arcade); return; }
-      const { game, templateId, codex } = generated;
-      if (!("kind" in game) && game.rules && !codex) {
-        setPlaySession({game, title:game.rules.title, started:true});
-        return;
-      }
-      if ("kind" in game || (!codex && !game.artBrief)) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
+      const submitted = await submitIdea({ idea, themeId: input.themeId ?? undefined }, '', createKey);
+      const game = 'jobId' in submitted && submitted.jobId ? await awaitGame(submitted.jobId, setGenerationPhase) : 'game' in submitted ? submitted.game : null;
+      if (!game) throw new Error("Сервер не подтвердил создание игры.");
+      if ('kind' in game) throw new Error("Мастерская вернула неподходящий формат игры.");
       const next = {
-        ...draft, templateId, id: "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-        idea, themeId: ideaInput.themeId, title: codex?.title || game.stages[0]?.title || "Моя игра",
+        ...draft, templateId: "walk-v1", id: "jobId" in submitted && submitted.jobId
+          ? submitted.jobId : "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+        idea, themeId: input.themeId, title: game.title || game.stages[0]?.title || "Моя игра",
         game, updatedAt: new Date().toISOString(),
       };
-      codexArtwork.current = codex ? {id:next.id, paths:codex.artwork} : null;
-      if (codex) sceneAccess.current = {id:next.id, promise:Promise.resolve(codex.access)};
+      codexArtwork.current = null;
       setDraft(next);
       setCreateStep("workshop");
-      void drawWorkshop(next);
     } catch (err) {
-      setProblem(err instanceof GenerationProblem ? err : null);
       setGenError(err instanceof Error ? err.message : "Не получилось создать игру. Попробуй ещё раз.");
     } finally {
       setGenerating(false);
@@ -565,7 +558,7 @@ export function App() {
     return game;
   }
 
-  async function submitPublication(payload: PublishPayload, access: DraftAccess) {
+  async function submitPublication(payload: PublishPayload, access: PendingPublication["access"]) {
     if (publishing) return;
     setPublishing(true);
     setPublishNotice(null);
@@ -588,8 +581,12 @@ export function App() {
     }
   }
 
+  const queueId = /^[a-f0-9-]{36}$/.test(draft.id) ? draft.id :
+    draftPoster || draft.game.cover?.image?.match(/\/api\/covers\/([a-f0-9-]{36})\.png$/)?.[1];
+  const queuedGame = !("kind" in draft.game) && (draft.game.director || draft.game.tableGame || draft.game.projectGame) && queueId;
+
   async function handlePublish(nickOverride?: string) {
-    if (publishing || !artworkReady) return;
+    if (publishing || (!artworkReady && !queuedGame)) return;
     const activeNick = (typeof nickOverride === "string" ? nickOverride : nickname).trim();
     if (!activeNick) {
       pendingPublishAfterNick.current = true;
@@ -602,7 +599,8 @@ export function App() {
     }
     try {
       await submitPublication({ title: workshopTitle, idea: draft.idea.trim(), themeId: draft.themeId,
-        authorNickname: activeNick, game: workshopGame(true) }, await accessFor(draft));
+        authorNickname: activeNick, game: queuedGame ? draft.game : workshopGame(true) },
+        queuedGame ? {jobId: queuedGame} : await accessFor(draft));
     } catch {
       setPublishError("Не удалось открыть серверный черновик. Игра не опубликована.");
     }
@@ -621,6 +619,42 @@ export function App() {
       setCatalogError("Не удалось открыть опубликованную игру. Попробуй ещё раз.");
     }
   }
+
+  const publicationPanel = (
+    <section className="publish-card">
+      {publishError && (
+        <p className="error-text" role="alert">
+          {publishError}
+        </p>
+      )}
+      {publishFields.length > 0 && pendingPublication && (
+        <PublicationCorrections key={pendingPublication.attempt} fields={publishFields}
+          original={pendingPublication.payload} busy={publishing}
+          onSubmit={(corrected) => void submitPublication(corrected, pendingPublication.access)} />
+      )}
+      {publishRetry && pendingPublication && !publishFields.length && (
+        <button type="button" className="secondary-btn" disabled={publishing}
+          onClick={() => void submitPublication(pendingPublication.payload, pendingPublication.access)}>Повторить отправку</button>
+      )}
+      {publishNotice && (
+        <div className="success-box" role="status">
+          <p>{publishNotice}</p>
+          <button
+            type="button"
+            className="catalog-pill-btn"
+            onClick={() => setRoute("catalog")}
+          >
+            Открыть в каталоге →
+          </button>
+        </div>
+      )}
+      {!publishFields.length && !publishRetry && !publishNotice && <button
+        type="button" className="publish-btn" disabled={publishing} onClick={() => void handlePublish()}
+      >
+        {publishing ? "Проверяем игру…" : "Опубликовать игру в каталог"}
+      </button>}
+    </section>
+  );
 
   const mascotMood: FoxMood = generating
     ? (genFlight ? 'flight' : 'ponder')
@@ -642,16 +676,8 @@ export function App() {
         ? publishNotice
         : "Игра готова! Проверь её и поделись с друзьями.";
 
-  if (campaign && "kind" in campaign && campaign.kind==="director")
-    return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null);setDirectorPublished(false)}} update={import.meta.env.MODE==="lab"&&!directorPublished?game=>{
-      history.replaceState(null,"","?studio="+game.id);setCampaign(game);
-    }:undefined}/>;
-  if (campaign && "kind" in campaign) return <Trip game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
-  if (campaign) return <StudioPlayer game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
-  if (arcade) return <ArcadePlayer plan={arcade} back={() => setArcade(null)} />;
   if (playSession) {
     const game = playSession.game;
-    if (!("kind" in game) && game.rules) return <RulesPlayer rules={game.rules} background={import.meta.env.MODE==="lab"?undefined:game.stages[0].background} back={()=>setPlaySession(null)} />;
     const onBack = () => returnToIntro(playSession);
     const yodaTrip: SpaceRoute | undefined = playSession.trip
       ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined)
@@ -672,6 +698,8 @@ export function App() {
       : '';
 
     return (
+      <PlayerBoundary key={playSession.started ? 'playing' : 'intro'} onBack={onBack}>
+      <Suspense fallback={<main role="status" style={{ minHeight: '100dvh', display: 'grid', placeContent: 'center', background: '#102b21', color: '#fff' }}>Загружаем игру…</main>}>
       <div ref={playerRoot} className="game-player-shell">
         {playSession.started && (
           <GameOrnaments
@@ -680,12 +708,29 @@ export function App() {
             story={`${playSession.idea ?? ""} ${playSession.title} ${storyStageTitle}`}
           />
         )}
-        {isSpace ? (
+        {'projectGame' in game && game.projectGame ? (
+          playSession.started ? <ProjectPlayer plan={game.projectGame} onBack={onBack} /> :
+            <section className="draft-hero-card">
+              {game.cover?.image && <img className="draft-cover" src={game.cover.image} alt="" />}
+              <h1>{game.projectGame.title}</h1><p>{game.projectGame.goal}</p>
+              <button type="button" className="try-button" onClick={intro.onPlay}>▶ Играть</button>
+              <button type="button" className="ghost-link" onClick={intro.onBack}>← Назад</button>
+            </section>
+        ) : 'tableGame' in game && game.tableGame ? (
+          <Suspense fallback={<p>Загружаем игру…</p>}>
+            {playSession.started ? <TablePlayer plan={game.tableGame} onBack={onBack} onHome={returnToIgrolet} /> :
+              <TableIntro image={game.cover?.image} plan={game.tableGame} onBack={intro.onBack} onHome={returnToIgrolet} onPlay={intro.onPlay} />}
+          </Suspense>
+        ) : isSpace ? (
           playSession.started ? (
             <SpacePlayer yo={yo} trip={yodaTrip} game={spaceDraft} fullscreenRoot={playerRoot} onBack={onBack} />
           ) : (
             <SpaceIntro {...intro} yo={yo} trip={yodaTrip} onPlan={onPlan} game={spaceDraft} title={playSession.title} description={playSession.description} />
           )
+        ) : playSession.started && 'director' in game && game.director ? (
+          <Suspense fallback={<p>Загружаем игру…</p>}>
+            <DirectorPlayer game={game as WalkGame} onBack={onBack} onHome={returnToIgrolet} />
+          </Suspense>
         ) : playSession.started ? (
           <BearWalk
             game={game as WalkGame}
@@ -704,6 +749,8 @@ export function App() {
           />
         )}
       </div>
+      </Suspense>
+      </PlayerBoundary>
     );
   }
 
@@ -734,15 +781,16 @@ export function App() {
       const theme = THEMES.find(t=>t.id === key);
       const selected = route === "create" && ideaInput.themeId === key;
       return <button type="button" key={key} className={"world-tile w-" + (theme && !Object.hasOwn(illustrations,key) ? "forest" : key)}
-        aria-pressed={selected} onClick={()=>{
-          if (!theme) {
-            const next = randomIdea();
-            updateIdea(next.idea,next.themeId);
-          } else if (route === "home" || !ideaInput.idea.trim() || THEMES.some(t=>t.idea === ideaInput.idea)) {
-            updateIdea(theme.idea,theme.id);
-          } else updateIdea(ideaInput.idea,selected ? null : theme.id);
+        disabled={generating} aria-pressed={selected} onClick={()=>{
+          const typedIdea = route === 'create' && ideaInput.idea !== autoIdea.current ? ideaInput.idea.trim() : '';
+          const next = theme
+            ? { idea: typedIdea || randomWorldIdea(theme.id, ideaInput.idea), themeId: theme.id }
+            : { idea: typedIdea || randomWorldIdea('surprise', ideaInput.idea), themeId: null };
+          updateIdea(next.idea, next.themeId);
+          if (!typedIdea) autoIdea.current=next.idea;
           setCreateStep("idea");
           setRoute("create");
+          void handleGenerate(next);
         }}>
         <span><img src={"/ui/"+(theme && !Object.hasOwn(illustrations,key) ? "forest" : key)+".svg"} alt=""/>{selected && <StarIcon name="tick"/>}</span>
         {theme?.badge || "Сюрприз"}
@@ -786,13 +834,7 @@ export function App() {
               <h2 className="shelf-title">Мои игры</h2>
               <button type="button" onClick={()=>{setCatalogMode("games");setSelectedTheme(null);setSearchQuery("");setRoute("catalog")}}>Все игры <StarIcon name="right"/></button>
             </div>
-
-            {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
-            {directorCards.length>0&&<div className="shelf-row">
-              <h2 className="shelf-title">Игры из мастерской</h2>
-              <button type="button" onClick={()=>{setCatalogMode("games");setSelectedTheme(null);setSearchQuery("");setRoute("catalog")}}>Открыть каталог <StarIcon name="right"/></button>
-            </div>}
             <div className="game-shelf">
               {homeCards.slice(0,3).map(card => (
                 <button type="button" className="shelf-game" key={card.id} onClick={() => void openCatalogGame(card)}>
@@ -857,9 +899,7 @@ export function App() {
                         <img src={"/quest-art/storybook/" + scene + ".webp"} alt=""/>
                         <img src={"/quest-art/storybook/hero/" + character + ".webp"} alt=""/>
                       </div>
-                      <textarea id="idea" rows={3} maxLength={500} aria-label="Опиши игру"
-                        aria-invalid={problem?.paths.includes("idea") || undefined}
-                        aria-describedby={genError ? "generation-error" : undefined} value={ideaInput.idea}
+                      <textarea id="idea" rows={3} maxLength={500} aria-label="Опиши игру" value={ideaInput.idea}
                         placeholder="Например, лисёнок ищет ключ в волшебном лесу…"
                         onFocus={()=>setIdeaFocused(true)} onBlur={()=>setIdeaFocused(false)}
                         onChange={e=>updateIdea(e.target.value,ideaInput.themeId)} />
@@ -878,32 +918,27 @@ export function App() {
                     {worlds}
                     {genError && (
                       <div className="error-box" role="alert">
-                        <p id="generation-error">{genError}</p>
-                        {problem?.stage === "model" && problem.paths.length > 0 && (
-                          <details>
-                            <summary>Какие поля ответа модели не прошли проверку</summary>
-                            {problem.paths.map(path => <div key={path}>{path}</div>)}
-                          </details>
-                        )}
+                        <p>{genError}</p>
                         <button
                           type="button"
                           className="secondary-btn"
-                          onClick={problem?.stage==="idea" ? ()=>document.getElementById("idea")?.focus() : handleGenerate}> {problem?.stage==="idea" ? "Изменить идею" : "Повторить"}
+                          onClick={() => void handleGenerate()}
+                        >
+                          Повторить
                         </button>
                       </div>
                     )}
 
-                    {import.meta.env.MODE==="lab" && <p>Игра откроется сразу, без публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"
                         className="gold-cta"
                         disabled={generating || activeWorkshop?.pending}
-                        onClick={handleGenerate}
+                        onClick={() => void handleGenerate()}
                       >
                         <StarIcon name="wand"/>Создать игру
                       </button>
-                      {(artworkReady || activeWorkshop?.pending || "kind" in draft.game) && (
+                      {(artworkReady || activeWorkshop?.pending || "kind" in draft.game || ('tableGame' in draft.game && draft.game.tableGame) || ('director' in draft.game && draft.game.director) || ('projectGame' in draft.game && draft.game.projectGame)) && (
                         <button
                           type="button"
                           className="ghost-link"
@@ -913,6 +948,41 @@ export function App() {
                         </button>
                       )}
                     </div>
+                  </section>
+                ) : 'projectGame' in draft.game && draft.game.projectGame ? (
+                  <section className="draft-hero-card">
+                    {draft.game.cover?.image && <img className="draft-cover" src={draft.game.cover.image} alt="" />}
+                    <h1>{draft.game.projectGame.title}</h1><p>{draft.game.projectGame.goal}</p>
+                    <button type="button" className="try-button" onClick={() => setPlaySession({
+                      ...draft, identity:draft.id, description:'goal' in draft.game ? draft.game.goal : undefined,
+                    })}>▶ Попробовать игру</button>
+                    {queuedGame && publicationPanel}
+                    <button type="button" className="ghost-link" onClick={() => setCreateStep("idea")}>Назад</button>
+                  </section>
+                ) : 'tableGame' in draft.game && draft.game.tableGame ? (
+                  <section className="draft-hero-card">
+                    {draft.game.cover?.image && <img className="draft-cover" src={draft.game.cover.image} alt="" />}
+                    <h1>{draft.game.tableGame.title}</h1><p>{draft.game.tableGame.goal}</p>
+                    <button type="button" className="try-button" onClick={() => setPlaySession({
+                      ...draft, identity:draft.id, description:'goal' in draft.game ? draft.game.goal : undefined,
+                    })}>▶ Попробовать игру</button>
+                    {queuedGame && publicationPanel}
+                    <button type="button" className="ghost-link" onClick={() => setCreateStep("idea")}>Назад</button>
+                  </section>
+                ) : 'director' in draft.game && draft.game.director ? (
+                  <section className="draft-hero-card">
+                    <img className="draft-cover" src={draft.game.cover?.image || draft.game.stages[0].background} alt="" />
+                    <div className="draft-meta">
+                      <span className="category"><i /> Черновик готов</span>
+                      <h1>{draft.title}</h1>
+                      <p>{draft.game.goal}</p>
+                      <p>Герой: <strong>{draft.game.hero.name}</strong></p>
+                    </div>
+                    <button type="button" className="try-button" onClick={() => setPlaySession({
+                      ...draft, identity: draft.id, description: 'goal' in draft.game ? draft.game.goal : undefined,
+                    })}>▶ Попробовать игру</button>
+                    {queuedGame && publicationPanel}
+                    <button type="button" className="ghost-link" onClick={() => setCreateStep("idea")}>Назад</button>
                   </section>
                 ) : "kind" in draft.game ? (
                   <section className="draft-hero-card">
@@ -1023,39 +1093,7 @@ export function App() {
                       }}
                     />}
 
-                    <section className="publish-card">
-                      {publishError && (
-                        <p className="error-text" role="alert">
-                          {publishError}
-                        </p>
-                      )}
-                      {publishFields.length > 0 && pendingPublication && (
-                        <PublicationCorrections key={pendingPublication.attempt} fields={publishFields}
-                          original={pendingPublication.payload} busy={publishing}
-                          onSubmit={(corrected) => void submitPublication(corrected, pendingPublication.access)} />
-                      )}
-                      {publishRetry && pendingPublication && !publishFields.length && (
-                        <button type="button" className="secondary-btn" disabled={publishing}
-                          onClick={() => void submitPublication(pendingPublication.payload, pendingPublication.access)}>Повторить отправку</button>
-                      )}
-                      {publishNotice && (
-                        <div className="success-box" role="status">
-                          <p>{publishNotice}</p>
-                          <button
-                            type="button"
-                            className="catalog-pill-btn"
-                            onClick={() => setRoute("catalog")}
-                          >
-                            Открыть в каталоге →
-                          </button>
-                        </div>
-                      )}
-                      {!publishFields.length && !publishRetry && !publishNotice && <button
-                        type="button" className="publish-btn" disabled={publishing} onClick={() => void handlePublish()}
-                      >
-                        {publishing ? "Проверяем игру…" : "Опубликовать игру в каталог"}
-                      </button>}
-                    </section>
+                    {publicationPanel}
                     </>}
                   </section>
                 )}
@@ -1121,16 +1159,9 @@ export function App() {
               ))}
             </div>
 
-            {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="catalog-grid">
-              {visibleDirectorCards.map(card=><article className="catalog-card director-catalog-card" key={card.id}>
-                <div className="catalog-card-body"><small>Мастерская · {card.dimension.toUpperCase()}</small><h2>{card.title}</h2><p>@{card.nickname}</p>
-                  <button type="button" className="round-play" aria-label={`Запустить «${card.title}»`} onClick={()=>void openDirectorPublication(card.id)}>▶</button>
-                </div>
-              </article>)}
-              {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
-              {filteredCatalog.length === 0 && visibleDirectorCards.length === 0 ? (
+              {filteredCatalog.length === 0 ? (
                 <div className="empty-catalog-card">
                   <div className="mascot-badge">
                     <FoxMascot mood="retry" size="mini" mirror />

@@ -1,0 +1,25 @@
+.genre-overlay {position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:12px;background:#172038b8;overflow:auto}
+.genre-panel {width:min(440px,100%);max-height:100%;overflow:auto;background:#fff8e6;color:#302747;border:2px solid #e8c77d;border-radius:22px;padding:clamp(12px,3vw,24px);box-shadow:0 6px 0 #74592f66}
+.genre-panel h2 {margin:8px 0;font-size:clamp(20px,4vw,30px)}
+.genre-panel p {margin:8px 0 14px;font-weight:650;line-height:1.35}
+.genre-panel button {font:inherit;font-weight:750;color:#302747;background:#fff1c8;border:1px solid #d5b875;border-radius:13px;padding:9px 13px;cursor:pointer}
+.genre-panel button:disabled {opacity:.55;cursor:default}
+.genre-panel .genre-primary {background:#ffc84e;margin:8px 4px 0 0}
+.genre-grid,.genre-cards,.genre-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.genre-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+.genre-cards button {font-size:clamp(19px,4vw,30px);min-height:44px}
+.genre-stats div {display:grid;gap:3px;font-size:13px}
+.genre-stats meter {width:100%;accent-color:#58a86a}
+.genre-word {display:block;text-align:center;letter-spacing:.15em;font-size:24px}
+.genre-voxel {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:220px;margin:6px auto}
+.genre-voxel span,.genre-voxel button {display:grid;place-items:center;min-height:32px;border-radius:8px;background:#f0dfb8;font-size:19px;padding:3px}
+.genre-panel button[aria-pressed=true] {border:2px solid #6c5498;background:#e6d9fc}
+.genre-mine-field{position:relative;min-height:148px;margin:10px 0 8px;overflow:hidden;border:1px solid #6b8a69;border-radius:16px;background:linear-gradient(#9bd4ec 0 58%,#83a95e 58% 64%,#6e5038 64%);}
+.mine-ground{position:absolute;inset:auto 0 0;height:37%;background:repeating-linear-gradient(135deg,#795739 0 12px,#694a31 12px 19px);border-top:5px solid #82ad59;}
+.mine-ground span{position:absolute;color:#f6dfa4;opacity:.8}.mine-ground span:nth-child(1){left:24%;top:24%}.mine-ground span:nth-child(2){left:62%;top:48%}.mine-ground span:nth-child(3){left:82%;top:12%}
+.mine-character{position:absolute;left:8%;bottom:22%;width:48px;height:76px;z-index:2;}
+.mine-character i{position:absolute;display:block}.mine-head{left:15px;top:2px;width:23px;height:23px;border-radius:50%;background:#f2c99a;border:2px solid #62463d}.mine-body{left:10px;top:25px;width:31px;height:34px;border-radius:9px 9px 5px 5px;background:#436d67;border:2px solid #294d4a}.mine-arm{left:33px;top:31px;width:21px;height:9px;border-radius:8px;background:#efc198;transform:rotate(-25deg);transform-origin:left center}.mine-character b{position:absolute;left:35px;top:6px;color:#513d2e;font-size:26px;transform:rotate(-35deg);transform-origin:5px 22px;transition:transform .16s ease}.mine-character.is-swinging b{transform:rotate(62deg) translateY(3px)}
+.mine-nodes{position:absolute;right:5%;top:12%;display:flex;gap:6px}.mine-node{display:grid;justify-items:center;gap:2px;min-width:76px;padding:5px 7px!important;background:#fff7e2e8!important;border:1px solid #876b4d!important;border-radius:12px!important;font-size:11px!important;backdrop-filter:blur(4px)}.mine-node span{font-size:21px}.mine-node small{font-size:9px;font-weight:650}.mine-node[aria-pressed=true]{outline:3px solid #ffd36d;transform:translateY(-3px)}
+.mine-action-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:12px;background:#eee3c5;font-size:12px;font-weight:750}.mine-hit{white-space:nowrap;background:#ffc84e!important}.mine-hit.is-swinging{animation:mine-hit .38s ease}.mine-section-label{margin-bottom:4px!important;font-size:13px}.genre-craft .genre-grid button{font-size:12px;padding:7px 8px}
+.genre-panel-craft{max-width:460px}.genre-panel-craft .genre-grid button{font-size:11px;padding:7px 6px;line-height:1.15}.genre-block-icon{display:block;width:25px;height:24px;margin:auto}.genre-voxel span:has(.genre-block-icon),.genre-voxel button:has(.genre-block-icon){padding:3px}.voxel-empty{width:7px;height:7px;border-radius:50%;background:#c9b78c}.genre-voxel button{font-size:12px;line-height:1.05;min-height:36px;padding:3px}
+@keyframes mine-hit{0%,100%{transform:scale(1)}35%{transform:scale(1.08) rotate(-2deg)}65%{transform:scale(.97) rotate(2deg)}}

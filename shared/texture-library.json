@@ -1,0 +1,95 @@
+{
+  "forest_ground_04": {
+    "color": "forest_ground_04-color.jpg",
+    "normal": "forest_ground_04-normal.jpg",
+    "source": "https://polyhaven.com/a/forest_ground_04",
+    "license": "CC0"
+  },
+  "grass_path_2": {
+    "color": "grass_path_2-color.jpg",
+    "normal": "grass_path_2-normal.jpg",
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "license": "CC0"
+  },
+  "leafy_grass": {
+    "color": "leafy_grass-color.jpg",
+    "normal": "leafy_grass-normal.jpg",
+    "source": "https://polyhaven.com/a/leafy_grass",
+    "license": "CC0"
+  },
+  "blue_floor_tiles_01": {
+    "color": "blue_floor_tiles_01-color.jpg",
+    "normal": "blue_floor_tiles_01-normal.jpg",
+    "source": "https://polyhaven.com/a/blue_floor_tiles_01",
+    "license": "CC0"
+  },
+  "coral_ground_02": {
+    "color": "coral_ground_02-color.jpg",
+    "normal": "coral_ground_02-normal.jpg",
+    "source": "https://polyhaven.com/a/coral_ground_02",
+    "license": "CC0"
+  },
+  "snow_01": {
+    "color": "snow_01-color.jpg",
+    "normal": "snow_01-normal.jpg",
+    "source": "https://polyhaven.com/a/snow_01",
+    "license": "CC0"
+  },
+  "dry_ground_01": {
+    "color": "dry_ground_01-color.jpg",
+    "normal": "dry_ground_01-normal.jpg",
+    "source": "https://polyhaven.com/a/dry_ground_01",
+    "license": "CC0"
+  },
+  "dark_rock": {
+    "color": "dark_rock-color.jpg",
+    "normal": "dark_rock-normal.jpg",
+    "source": "https://polyhaven.com/a/dark_rock",
+    "license": "CC0"
+  },
+  "aerial_asphalt_01": {
+    "color": "aerial_asphalt_01-color.jpg",
+    "normal": "aerial_asphalt_01-normal.jpg",
+    "source": "https://polyhaven.com/a/aerial_asphalt_01",
+    "license": "CC0"
+  },
+  "brick_floor_02": {
+    "color": "brick_floor_02-color.jpg",
+    "normal": "brick_floor_02-normal.jpg",
+    "source": "https://polyhaven.com/a/brick_floor_02",
+    "license": "CC0"
+  },
+  "coast_sand_01": {
+    "color": "coast_sand_01-color.jpg",
+    "normal": "coast_sand_01-normal.jpg",
+    "source": "https://polyhaven.com/a/coast_sand_01",
+    "license": "CC0"
+  },
+  "metal_plate_02": {
+    "color": "metal_plate_02-color.jpg",
+    "normal": "metal_plate_02-normal.jpg",
+    "source": "https://polyhaven.com/a/metal_plate_02",
+    "license": "CC0"
+  },
+  "ambient_grass_004": {
+    "color": "ambientcg/Grass004-color.jpg",
+    "normal": "ambientcg/Grass004-normalgl.jpg",
+    "roughness": "ambientcg/Grass004-roughness.jpg",
+    "source": "https://ambientcg.com/view?id=Grass004",
+    "license": "CC0"
+  },
+  "ambient_snow_015": {
+    "color": "ambientcg/Snow015-color.jpg",
+    "normal": "ambientcg/Snow015-normalgl.jpg",
+    "roughness": "ambientcg/Snow015-roughness.jpg",
+    "source": "https://ambientcg.com/view?id=Snow015",
+    "license": "CC0"
+  },
+  "ambient_ground_054": {
+    "color": "ambientcg/Ground054-color.jpg",
+    "normal": "ambientcg/Ground054-normalgl.jpg",
+    "roughness": "ambientcg/Ground054-roughness.jpg",
+    "source": "https://ambientcg.com/view?id=Ground054",
+    "license": "CC0"
+  }
+}

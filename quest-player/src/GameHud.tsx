@@ -17,9 +17,9 @@ function Control({ icon, label, onClick }: { icon: keyof typeof icons; label: st
   </button>;
 }
 
-export function GameHud({ title, titleId, hint, stage, stageCount, status, onBack, onRestart, onFullscreen, fullscreen }: {
+export function GameHud({ title, titleId, hint, mobileHint, stage, stageCount, status, onBack, onRestart, onFullscreen, fullscreen, compactHint }: {
   title: string; titleId?: string; hint?: ReactNode; stage: number; stageCount: number; status?: ReactNode;
-  onBack?: () => void; onRestart: () => void; onFullscreen?: () => void; fullscreen: boolean;
+  onBack?: () => void; onRestart: () => void; onFullscreen?: () => void; fullscreen: boolean; compactHint?: boolean; mobileHint?: ReactNode;
 }) {
   return <header className="game-hud">
     <div className="game-hud-controls" role="group" aria-label="Управление игрой">
@@ -31,7 +31,10 @@ export function GameHud({ title, titleId, hint, stage, stageCount, status, onBac
     <div className="game-hud-copy">
       <p className="game-hud-stage">Сцена {stage} из {stageCount}</p>
       <h1 id={titleId}>{title}</h1>
-      {hint && <p className="game-hud-hint" aria-live="polite">{hint}</p>}
+      {hint && (compactHint ? <>
+        <p className="game-hud-hint game-hud-hint-full" aria-live="polite">{hint}</p>
+        <details className="game-hud-hint-short"><summary>Подсказка</summary><p>{mobileHint ?? hint}</p></details>
+      </> : <p className="game-hud-hint" aria-live="polite">{hint}</p>)}
     </div>
     {status && <div className="game-hud-status">{status}</div>}
   </header>;

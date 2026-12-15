@@ -60,9 +60,12 @@ export async function databaseRequest(
 
   const headers = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     Accept: "application/json",
   };
+  // Only legacy service_role keys are JWTs.
+  if (!key.startsWith("sb_secret_")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
 
   if (method !== "GET") {
     headers["Content-Type"] = "application/json";

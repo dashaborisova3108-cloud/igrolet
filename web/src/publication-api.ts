@@ -1,6 +1,7 @@
 import type { DraftAccess } from "./hero-api";
 import type { PublishedGame } from "./types";
 import { apiBase as base, apiConnected } from "./api-connection";
+import { workshopText } from "../../shared/workshop-text";
 
 export type PublicationFieldError = { path: string; message: string };
 
@@ -10,7 +11,7 @@ export class PublicationError extends Error {
   }
 }
 
-export const hasPublicationApi = apiConnected && import.meta.env.MODE !== "lab";
+export const hasPublicationApi = apiConnected;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!hasPublicationApi) {
@@ -46,15 +47,19 @@ function resolveArtwork(game: PublishedGame): PublishedGame {
 
 export async function publishToCatalog(
   body: Pick<PublishedGame, "title" | "idea" | "themeId" | "authorNickname" | "game">,
-  access?: DraftAccess,
+  access?: DraftAccess | { jobId: string },
 ) {
+  const {game, ...metadata} = body;
+  const queued = access && "jobId" in access && !("kind" in game)
+    ? { ...metadata, jobId: access.jobId, edits: Object.fromEntries(workshopText(game).map(field => [field.path, field.text])) }
+    : undefined;
   const { publishedGame } = await call<{ publishedGame: PublishedGame }>("/api/games/publish", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(access ? { "X-Draft-Id": access.draftId, "X-Edit-Token": access.editToken } : {}),
+      ...(access && "draftId" in access ? { "X-Draft-Id": access.draftId, "X-Edit-Token": access.editToken } : {}),
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(queued ?? body),
   });
   if (!publishedGame?.id) throw new PublicationError("Сервер не подтвердил публикацию.", true);
   return resolveArtwork(publishedGame);

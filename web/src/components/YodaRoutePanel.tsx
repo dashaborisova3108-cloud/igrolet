@@ -62,7 +62,7 @@ export function YodaRoutePanel({ initialId, onBack, onReady }: {
         if (data.status === 'failed') throw Error(data.message ?? 'Не получилось собрать маршрут.');
         if (Date.now() >= timeout) throw Error('Маршрут готовится слишком долго.');
         if (controller.signal.aborted) return;
-        setProgress(data.status === 'queued' ? 'Маршрут в очереди…' : 'Codex подбирает фоны и готовит маршрут…');
+        setProgress(data.status === 'queued' ? 'Маршрут в очереди…' : 'Лёт готовит маршрут…');
         timer = setTimeout(poll, 1800);
       } catch (reason) {
         if (controller.signal.aborted) return;

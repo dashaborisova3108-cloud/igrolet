@@ -8,7 +8,8 @@ export default defineConfig(({mode}) => ({
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {
     fs: {
-      allow: ['..']
+      allow: ['..'],
+      deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/server/.local/**']
     },
     proxy: {
       ...(process.env.VITE_LOCAL_DICTATION === 'true' ? {

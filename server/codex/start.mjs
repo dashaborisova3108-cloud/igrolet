@@ -20,9 +20,7 @@ if(!process.env.IGROLET_CODEX && process.platform==='win32' && spawnSync('codex'
 }
 if(spawnSync(process.env.IGROLET_CODEX || 'codex',['login','status'],{stdio:'inherit'}).status!==0)
   throw Error('Sign in to Codex first');
-const webPort = Number(process.env.IGROLET_WEB_PORT || 4174);
-const apiPort = Number(process.env.PORT || 3001);
-const base = 'http://' + address + ':' + webPort + '/';
+const base='http://'+address+':4174/';
 process.env.IGROLET_WEB=base;
 const check=async url=>fetch(url,{signal:AbortSignal.timeout(2000)}).catch(()=>null);
 const existing=await check(base);
@@ -30,7 +28,7 @@ let web;
 if(!existing) {
   const proxy = {
     '/api': {
-      target:'http://127.0.0.1:'+apiPort,
+      target:'http://127.0.0.1:3001',
       changeOrigin:true,
       headers:{Origin:'http://localhost:5173'},
       configure(proxyServer) {
@@ -39,23 +37,24 @@ if(!existing) {
           const ip=req.socket.remoteAddress?.replace(/^::ffff:/,'');
           if(ip!==address || req.headers.host!==new URL(base).host ||
              req.headers.origin!==new URL(base).origin || req.method!=='POST' ||
-             req.url!=='/api/yoda-routes') return;
+             req.url!=='/api/games/generate') return;
           const file=new URL('../.local/create.key',import.meta.url);
           if(existsSync(file)) out.setHeader('X-Igrolet-Create',readFileSync(file,'utf8').trim());
         });
       }
     }
   };
-  web=await preview({root,preview:{host:address,port:webPort,strictPort:true,proxy}});
+  web=await preview({root,preview:{host:address,port:4174,strictPort:true,proxy}});
 } else if(!(await existing.text()).includes('Игролёт — мастерская игр')) {
-  throw Error('Web port is already occupied: '+webPort);
+  throw Error('Port 4174 is already occupied');
 }
-const api=await check('http://127.0.0.1:'+apiPort+'/api/health');
+const api=await check('http://127.0.0.1:3001/api/health');
 if(api) {
-  const yodaRoutes=(await api.json()).yodaRoutes;
-  if(yodaRoutes!==true) {await web?.close();throw Error('API port is already occupied: '+apiPort);}
+  const mode=(await api.json()).mode;
+  if(mode!=='codex') {await web?.close();throw Error('Port 3001 is already occupied');}
   console.log('Сервер уже работает. Используй личную ссылку из Загрузок.');
 } else {
+  process.env.IGROLET_COVERS??='1';
   try {await import('./local.mjs');}
   catch (error) {await web?.close();throw error}
 }

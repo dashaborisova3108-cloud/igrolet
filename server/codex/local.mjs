@@ -16,15 +16,16 @@ async function secret(name) {
 const workerKey=await secret('worker.key');
 const createKey=await secret('create.key');
 const port=process.env.PORT || '3001';
+if (port!=='3001') throw Error('Local Vite proxy expects port 3001');
 const url=new URL(process.env.IGROLET_WEB || 'http://127.0.0.1:4174/');
-url.searchParams.set('create','yoda');
+url.searchParams.set('v','project-director-20261216');
 url.hash='invite='+createKey;
-const filename='Игролёт — маршруты Йоды.txt';
+const filename='Игролёт — ссылка для телефона.txt';
 const output=join(process.env.IGROLET_LINK_DIR || join(homedir(),'Downloads'),filename);
 const run=(file,settings)=>spawn(process.execPath,[fileURLToPath(new URL(file,import.meta.url))],{
   stdio:'inherit',env:{...process.env,...settings,IGROLET_WORKER_KEY:workerKey}
 });
-const backend=run('../index.mjs',{IGROLET_YODA_ROUTES:'1',IGROLET_CREATE_KEY:createKey});
+const backend=run('../index.mjs',{GENERATION_MODE:'codex',IGROLET_CREATE_KEY:createKey});
 let worker;
 function stop(){if(worker?.exitCode===null) worker.kill();if(backend.exitCode===null) backend.kill()}
 process.once('SIGINT',stop);
@@ -36,7 +37,7 @@ try {
   for(let i=0;i<30 && !online;i++) {
     await new Promise(resolve=>setTimeout(resolve,200));
     if(backend.exitCode!==null) throw Error('Backend stopped');
-    online=await fetch(api+'/api/health').then(r=>r.json()).then(r=>r.yodaRoutes===true).catch(()=>false);
+    online=await fetch(api+'/api/health').then(r=>r.json()).then(r=>r.mode==='queue').catch(()=>false);
   }
   if(!online) throw Error('No Codex backend');
   worker=run('worker.mjs',{IGROLET_API:api});
