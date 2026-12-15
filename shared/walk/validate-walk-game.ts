@@ -173,9 +173,13 @@ function checkRoute(game: WalkGame): WalkValidation {
 export function validateWalkGame(value: unknown): WalkValidation {
   const path = structureError(value);
   if (path) return { ok: false, code: 'INVALID_WALK_GAME', path, message: `Проверь поле ${path}.` };
+  const rules = object(value).rules;
+  if (rules !== undefined && !solution(rules as Parameters<typeof solution>[0]))
+    return { ok: false, code: 'NO_VERIFIED_ROUTE', path: 'rules', message: 'Нет короткого пути к победе.' };
   // Table mini-games have their own rules and win conditions. Their three-stage
   // envelope exists for catalog compatibility; it is not a walk route to solve.
   if (object(value).tableGame !== undefined || object(value).projectGame !== undefined) return { ok: true, game: value as WalkGame };
   return checkRoute(value as WalkGame);
 }
 import { validDirector } from '../director.ts';
+import { solution } from '../rules.ts';

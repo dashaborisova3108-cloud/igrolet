@@ -8,7 +8,7 @@ export function shapeKey(m){
  return JSON.stringify([rounded,...(lobed?[m.lobes,m.ripple,m.twist]:[])]);
 }
 
-export function checkLibrary(plan,dir=join(homedir(),'.igrolet','studio-v1')){
+export function checkLibrary(plan,dir=process.env.IGROLET_STUDIO_LIBRARY || join(homedir(),'.igrolet','studio-v1')){
  const requested=new Map(plan.meshes.map(m=>[shapeKey(m),m.name]));
  let files;
  try{files=readdirSync(dir)}catch(e){if(e.code==='ENOENT')return;throw e}

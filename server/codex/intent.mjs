@@ -1,6 +1,7 @@
 import {tableKind} from '../../shared/table-game.ts';
 import {worlds, terrains, landmarks} from '../../shared/director.ts';
 import {characters} from '../../shared/asset-library.ts';
+import {selectAssets} from './asset-resolver.mjs';
 
 // Each action has a victory condition implemented by its player.
 const activities={
@@ -94,7 +95,24 @@ function makeScenesDistinct(plan,job) {
 export async function resolveIntent(job,signal,ask) {
   // Ask about the entire request, not just the first matching noun.
   const explicit=tableKind(job.idea);
-  const {plan,thread}=await ask(job,AbortSignal.any([signal,AbortSignal.timeout(45000)]),intentSchema,intentPrompt);
+  let answer;
+  try {
+    answer=await ask(job,AbortSignal.any([signal,AbortSignal.timeout(45000)]),intentSchema,intentPrompt);
+  } catch (error) {
+    signal.throwIfAborted();
+    const selection=selectAssets(job);
+    const action=explicit ? explicitActions[explicit] : 'explore_locations';
+    const terrain=['dense_forest','river_valley','mountain_ridge'];
+    const landmark=['giant_tree','bridge','tower'];
+    answer={plan:{action,mode:'2d',world:selection.world,heroAsset:selection.heroAsset,
+      actorIcon:'🐾',targetIcon:'⭐',premise:job.idea,protagonist:'Герой',coreLoop:'Выполняй задания по порядку',
+      mobileControls:'Касайся кнопок',desktopControls:'Используй клавиши',
+      stages:terrain.map((t,i)=>({title:'Этап '+(i+1),action:'Выполни задание',obstacle:'Найди путь',
+        consequence:'Открой следующий этап',terrain:t,landmark:landmark[i]})),
+      victoryCondition:'Заверши все этапы',visualDirection:'Сказочная иллюстрация',
+      assetQueries:['герой','окружение','цель'],originality:'Три последовательных этапа'}};
+  }
+  const {plan,thread}=answer;
   makeScenesDistinct(plan,job);
   if(/(?<!\p{L})(?:2d|2д|двумерн\w*)(?!\p{L})/iu.test(job.idea))plan.mode='2d';
   if(/(?<!\p{L})(?:3d|3д|тр[её]хмерн\w*)(?!\p{L})/iu.test(job.idea))plan.mode='3d';

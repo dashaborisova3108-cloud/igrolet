@@ -63,8 +63,8 @@ function validateDetails(plan,old,importing){
      if(new Set(normalized).size!==list.length||normalized.includes(''))throw Error('Give chapters different titles and goals');
    }
  }
- if(!importing)checkLibrary(plan);
  validateVisual(plan.visual,plan.meshes);
+  if(!importing)checkLibrary(plan);
 }
 async function inspectPlaytest(plan,old,compact,allowShort=false){
  const {verify}=await import('./probe.mjs');

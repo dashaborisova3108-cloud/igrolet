@@ -1,5 +1,5 @@
 import {apiBase} from './api-connection';
-import type {Generated} from '../../shared/director';
+import type {Generated} from '../../shared/studio-director';
 
 export type DirectorCard={id:string;title:string;nickname:string;dimension:'2d'|'3d';published_at:string};
 export type DirectorPublication=DirectorCard&{project:Generated};

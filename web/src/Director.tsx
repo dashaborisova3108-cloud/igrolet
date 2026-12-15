@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {createGameVM,type Generated} from '../../shared/director';
+import {createGameVM,type Generated} from '../../shared/studio-director';
 import {DirectorClock,DirectorControls,keyboardControl,stickInput,type Control} from './director-controls';
 import './studio.css';
 import DirectorProjectPanel from './DirectorProjectPanel';

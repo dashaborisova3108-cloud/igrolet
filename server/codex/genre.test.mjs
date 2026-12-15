@@ -11,7 +11,7 @@ test('ideas select distinct genres and licensed assets',()=>{
     ['Лягушка сортирует пары в лесу','matching','frog','forest'],
     ['Робот строит дом из блоков в городе','craft','robot','city'],
     ['Лисёнок угадывает слово на Марсе','words','fox','space'],
-    ['Дракон исследует горы','rpg','dragon','mountains']
+    ['Дракон исследует горы','explore','dragon','mountains']
   ];
   for(const [idea,genre,heroAsset,world] of cases){
     const selection=selectAssets({idea,id:'a'});

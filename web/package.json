@@ -5,9 +5,13 @@
   "scripts": {
     "dev": "vite --host",
     "build": "node ../server/codex/build-project-engine.mjs && tsc --noEmit && vite build",
+    "build:private": "tsc --noEmit && vite build --mode lab --outDir dist-preview",
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@babylonjs/core": "9.39.0",
+    "@babylonjs/loaders": "9.39.0",
+    "quickjs-emscripten": "0.32.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

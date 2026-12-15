@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {DirectorProjectError,editDirectorHero,publishDirector} from './director-project-api';
-import type {Generated} from '../../shared/director';
+import type {Generated} from '../../shared/studio-director';
 
 export default function DirectorProjectPanel({game,update}:{game:Generated;update:(game:Generated)=>void}){
  const [active,setActive]=useState<'hero'|'publish'|null>(null);

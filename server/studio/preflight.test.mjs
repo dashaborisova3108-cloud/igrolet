@@ -2,6 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+process.env.IGROLET_STUDIO_LIBRARY=join(tmpdir(), 'igrolet-test-'+randomUUID());
 const call=(name,args)=>({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
 test('Director preflight is surfaced to the generator and reports incomplete art immediately',()=>{
  const proc=spawnSync(process.execPath,['server/studio/mcp.mjs'],{input:[

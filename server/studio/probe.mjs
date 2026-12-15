@@ -1,7 +1,7 @@
 import {minSteps,maxSteps,compactMinActiveSteps,compactMaxSteps,compactChapterSteps} from './pacing.mjs';
 import {shapeKey} from './originality.mjs';
 import {getQuickJS} from 'quickjs-emscripten';
-import {createGameVM,assets} from '../../shared/director.ts';
+import {createGameVM,assets} from '../../shared/studio-director.ts';
 export async function verify(plan,{legacy=false,compact=false,allowShort=false}={}){
  if(plan.meshes){
    const names=new Set(),profiles=new Set();

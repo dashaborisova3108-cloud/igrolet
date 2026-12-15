@@ -4,7 +4,7 @@ import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {FresnelParameters} from '@babylonjs/core/Materials/fresnelParameters';
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import type {Scene} from '@babylonjs/core/scene';
-import type {Sculpture} from '../../shared/director';
+import type {Sculpture} from '../../shared/studio-director';
 
 export function sculpt(s:Sculpture,scene:Scene,seed:number,compact=false){
  const data=new VertexData(),pos:number[]=[],idx:number[]=[],normals:number[]=[],colors:number[]=[],uv:number[]=[];

@@ -24,7 +24,7 @@ import {TransformNode} from "@babylonjs/core/Meshes/transformNode";
 import "@babylonjs/loaders/glTF/2.0";
 import "@babylonjs/loaders/glTF/glTFFileLoader";
 import {apiBase} from './api-connection';
-import {assets,type Frame,type Generated} from "../../shared/director";
+import {assets,type Frame,type Generated} from "../../shared/studio-director";
 export function directorView(canvas:HTMLCanvasElement,g:Generated){
  const engine=new Engine(canvas,true),scene=new Scene(engine),design=g.design;
  const compact=window.matchMedia('(pointer:coarse)').matches||canvas.clientWidth<540;
