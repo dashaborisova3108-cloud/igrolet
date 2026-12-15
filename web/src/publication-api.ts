@@ -10,7 +10,7 @@ export class PublicationError extends Error {
   }
 }
 
-export const hasPublicationApi = apiConnected;
+export const hasPublicationApi = apiConnected && import.meta.env.MODE !== "lab";
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!hasPublicationApi) {

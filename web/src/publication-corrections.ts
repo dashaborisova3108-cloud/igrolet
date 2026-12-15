@@ -29,6 +29,9 @@ const stageLabels: Record<string, string> = {
 };
 
 function specFor(path: string): Spec | undefined {
+  if (/^game\.rules\.(title|goal|limit|ending|(places|meters)\.[0-2]|actions\.(?:[0-9]|1[0-3])\.(label|result))$/.test(path)) {
+    return {label:"Текст пошаговой игры",keys:path.split("."),limit:100};
+  }
   if (Object.hasOwn(rootSpecs, path)) {
     const field = rootSpecs[path as keyof typeof rootSpecs];
     return { ...field, keys: "keys" in field ? field.keys : [path] };

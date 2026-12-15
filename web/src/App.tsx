@@ -1,4 +1,10 @@
 import { StarIcon } from "./components/StarIcon";
+import Director from "./Director";
+import {fetchDirectorCatalog,fetchDirectorPublication,type DirectorCard} from "./director-project-api";
+import {Trip} from "./Trip";
+import StudioPlayer from "./StudioPlayer";
+import { ArcadePlayer } from "./ArcadePlayer";
+import { RulesPlayer } from "./RulesPlayer";
 import routeExample from '../../shared/space/yoda-route-example.json';
 import { isSpaceRoute as validDemoRoute } from '../../shared/space/route';
 import { SpaceIntro, SpaceThumb, spaceCard, yoCard, type SpaceDraftGame } from '../../quest-player/src/space/SpaceArt';
@@ -22,6 +28,7 @@ import {
   THEMES,
   checkContentSafety,
   generateGame,
+  GenerationProblem,
   loadCatalog,
   loadDemoCatalog,
   loadDraft,
@@ -124,6 +131,8 @@ const CONFETTI_STARS = [
   },
 ];
 
+const localPreview = import.meta.env.MODE === "lab" && document.documentElement.hasAttribute("data-local-preview");
+
 type Route = "home" | "create" | "catalog";
 type CreateStep = "idea" | "workshop";
 type PublishPayload = Pick<PublishedGame, "title" | "idea" | "themeId" | "authorNickname" | "game">;
@@ -166,7 +175,7 @@ function CardArt({ game, id }: Pick<PlaySession, 'game'> & { id: string }) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>("home");
+  const [route, setRoute] = useState<Route>(localPreview ? "create" : "home");
   const [createStep, setCreateStep] = useState<CreateStep>("idea");
 
   const [nickname, setNickname] = useState<string>(() => loadNickname());
@@ -179,7 +188,7 @@ export function App() {
   const [ideaFocused, setIdeaFocused] = useState(false);
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
-  const [ideaInput, setIdeaInput] = useState(() => ({ idea: draft.idea, themeId: draft.themeId }));
+  const [ideaInput, setIdeaInput] = useState(() => (localPreview ? {idea:"", themeId:null} : { idea: draft.idea, themeId: draft.themeId }));
   const [openHints, setOpenHints] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
@@ -187,6 +196,7 @@ export function App() {
   const catchWaitFirefly = (index: number) => setWaitFireflies((caught) => caught | (1 << index));
   const resetWaitGame = () => setWaitFireflies(0);
   const [genFlight, setGenFlight] = useState(false);
+  const [problem, setProblem] = useState<GenerationProblem | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [isNodding, setIsNodding] = useState(false);
   const wasIdeaEmptyRef = useRef<boolean>(ideaInput.idea.trim().length === 0);
@@ -203,7 +213,7 @@ export function App() {
   const [catalogError, setCatalogError] = useState("");
   const [confettiKey, setConfettiKey] = useState(0);
 
-  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi ? loadDemoCatalog() : loadCatalog());
+  const [catalog, setCatalog] = useState<PublishedGame[]>(() => hasPublicationApi || import.meta.env.MODE === "lab" ? loadDemoCatalog() : loadCatalog());
   const [searchQuery, setSearchQuery] = useState("");
   const [catalogMode, setCatalogMode] = useState<"games" | "heroes">("games");
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
@@ -212,6 +222,45 @@ export function App() {
   const [yodaId] = useState(yodaLink);
   const [showYodaForm, setShowYodaForm] = useState(() =>
     !!yodaId || new URLSearchParams(location.search).get('create') === 'yoda');
+  const [campaign,setCampaign]=useState<import("../../shared/studio").Campaign|import("../../shared/expedition").Expedition|import("../../shared/director").Generated|null>(null);
+  const [directorCards,setDirectorCards]=useState<DirectorCard[]>([]);
+  const [directorPublished,setDirectorPublished]=useState(false);
+  const [directorLinkError,setDirectorLinkError]=useState("");
+  useEffect(()=>{
+    if(route!=="home"&&route!=="catalog")return;
+    if(!hasPublicationApi&&import.meta.env.MODE!=="lab")return;
+    const controller=new AbortController();
+    fetchDirectorCatalog(controller.signal).then(cards=>{if(!controller.signal.aborted)setDirectorCards(cards)}).catch(()=>{});
+    return ()=>controller.abort();
+  },[route,campaign]);
+  async function openDirectorPublication(id:string,signal?:AbortSignal){
+    setDirectorLinkError("");
+    try{
+      const data=await fetchDirectorPublication(id,signal);
+      if(signal?.aborted)return;
+      if(data?.project?.kind!=="director")throw Error("Invalid Director game");
+      history.replaceState(null,"","?publishedDirector="+encodeURIComponent(id));
+      setDirectorPublished(true);
+      setCampaign(data.project);
+    }catch{if(!signal?.aborted)setDirectorLinkError("Не удалось открыть опубликованную игру.");}
+  }
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get("publishedDirector");
+    if(!id)return;
+    const controller=new AbortController();
+    void openDirectorPublication(id,controller.signal);
+    return ()=>controller.abort();
+  },[]);
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get("studio");
+    if(import.meta.env.MODE!=="lab"||!id||!/^[a-f0-9]{64}$/.test(id))return;
+    const controller=new AbortController();
+    fetch("/api/studio/"+id+".json",{signal:controller.signal}).then(r=>r.ok?r.json():null).then(g=>{
+      if(g?.id===id&&!controller.signal.aborted)setCampaign(g);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
+  const [arcade, setArcade] = useState<import("../../shared/arcade").Arcade | null>(null);
   const [playSession, setPlaySession] = useState<PlaySession | null>(() => {
     if (showYodaForm) return null;
     switch (new URLSearchParams(location.search).get('demo')) {
@@ -293,7 +342,7 @@ export function App() {
   }, [draft]);
 
   useEffect(() => {
-    if (!hasPublicationApi) saveCatalog(catalog);
+    if (!hasPublicationApi && import.meta.env.MODE !== "lab") saveCatalog(catalog);
   }, [catalog]);
 
   useEffect(() => {
@@ -344,6 +393,8 @@ export function App() {
     }
   },[showHeroEdit,route]);
 
+    const visibleDirectorCards=catalogMode==="games"&&selectedTheme===null
+      ? directorCards.filter(card=>!searchQuery.trim()||(card.title+" "+card.nickname).toLowerCase().includes(searchQuery.trim().toLowerCase())) : [];
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [spaceCard, yoCard, ...catalog].filter((item) => {
@@ -408,6 +459,7 @@ export function App() {
   }
 
   function updateIdea(idea: string, themeId: string | null) {
+    setProblem(null);
     setGenError(null);
     setIdeaInput({ idea, themeId });
   }
@@ -454,8 +506,9 @@ export function App() {
       return;
     }
     setGenerating(true);
-    setGenerationPhase("");
+    setGenerationPhase(localPreview ? "Проверяем идею" : import.meta.env.MODE === "lab" ? "Создаём игру и проверяем управление · до 10 минут" : "");
     resetWaitGame();
+    setProblem(null);
     setGenError(null);
     setPublishNotice(null);
     setPublishError(null);
@@ -464,7 +517,14 @@ export function App() {
     setPendingPublication(null);
     setShowHeroEdit(false);
     try {
-      const { game, templateId, codex } = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      const generated = await generateGame({ idea, themeId: ideaInput.themeId ?? undefined, templateId: "walk-v1" }, setGenerationPhase);
+      if ("campaign" in generated){ history.replaceState(null,"","?studio="+generated.campaign.id); setDirectorPublished(false);setCampaign(generated.campaign);return;}
+      if ("arcade" in generated) { setArcade(generated.arcade); return; }
+      const { game, templateId, codex } = generated;
+      if (!("kind" in game) && game.rules && !codex) {
+        setPlaySession({game, title:game.rules.title, started:true});
+        return;
+      }
       if ("kind" in game || (!codex && !game.artBrief)) throw new Error("Сервер не вернул план иллюстраций. Перезапусти Node и попробуй снова.");
       const next = {
         ...draft, templateId, id: "draft-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
@@ -477,6 +537,7 @@ export function App() {
       setCreateStep("workshop");
       void drawWorkshop(next);
     } catch (err) {
+      setProblem(err instanceof GenerationProblem ? err : null);
       setGenError(err instanceof Error ? err.message : "Не получилось создать игру. Попробуй ещё раз.");
     } finally {
       setGenerating(false);
@@ -581,8 +642,16 @@ export function App() {
         ? publishNotice
         : "Игра готова! Проверь её и поделись с друзьями.";
 
+  if (campaign && "kind" in campaign && campaign.kind==="director")
+    return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null);setDirectorPublished(false)}} update={import.meta.env.MODE==="lab"&&!directorPublished?game=>{
+      history.replaceState(null,"","?studio="+game.id);setCampaign(game);
+    }:undefined}/>;
+  if (campaign && "kind" in campaign) return <Trip game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (campaign) return <StudioPlayer game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null)}}/>;
+  if (arcade) return <ArcadePlayer plan={arcade} back={() => setArcade(null)} />;
   if (playSession) {
     const game = playSession.game;
+    if (!("kind" in game) && game.rules) return <RulesPlayer rules={game.rules} background={import.meta.env.MODE==="lab"?undefined:game.stages[0].background} back={()=>setPlaySession(null)} />;
     const onBack = () => returnToIntro(playSession);
     const yodaTrip: SpaceRoute | undefined = playSession.trip
       ?? ('kind' in game && game.kind === 'yoda-route' ? game : undefined)
@@ -717,7 +786,13 @@ export function App() {
               <h2 className="shelf-title">Мои игры</h2>
               <button type="button" onClick={()=>{setCatalogMode("games");setSelectedTheme(null);setSearchQuery("");setRoute("catalog")}}>Все игры <StarIcon name="right"/></button>
             </div>
+
+            {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
+            {directorCards.length>0&&<div className="shelf-row">
+              <h2 className="shelf-title">Игры из мастерской</h2>
+              <button type="button" onClick={()=>{setCatalogMode("games");setSelectedTheme(null);setSearchQuery("");setRoute("catalog")}}>Открыть каталог <StarIcon name="right"/></button>
+            </div>}
             <div className="game-shelf">
               {homeCards.slice(0,3).map(card => (
                 <button type="button" className="shelf-game" key={card.id} onClick={() => void openCatalogGame(card)}>
@@ -782,7 +857,9 @@ export function App() {
                         <img src={"/quest-art/storybook/" + scene + ".webp"} alt=""/>
                         <img src={"/quest-art/storybook/hero/" + character + ".webp"} alt=""/>
                       </div>
-                      <textarea id="idea" rows={3} maxLength={500} aria-label="Опиши игру" value={ideaInput.idea}
+                      <textarea id="idea" rows={3} maxLength={500} aria-label="Опиши игру"
+                        aria-invalid={problem?.paths.includes("idea") || undefined}
+                        aria-describedby={genError ? "generation-error" : undefined} value={ideaInput.idea}
                         placeholder="Например, лисёнок ищет ключ в волшебном лесу…"
                         onFocus={()=>setIdeaFocused(true)} onBlur={()=>setIdeaFocused(false)}
                         onChange={e=>updateIdea(e.target.value,ideaInput.themeId)} />
@@ -801,17 +878,22 @@ export function App() {
                     {worlds}
                     {genError && (
                       <div className="error-box" role="alert">
-                        <p>{genError}</p>
+                        <p id="generation-error">{genError}</p>
+                        {problem?.stage === "model" && problem.paths.length > 0 && (
+                          <details>
+                            <summary>Какие поля ответа модели не прошли проверку</summary>
+                            {problem.paths.map(path => <div key={path}>{path}</div>)}
+                          </details>
+                        )}
                         <button
                           type="button"
                           className="secondary-btn"
-                          onClick={handleGenerate}
-                        >
-                          Повторить
+                          onClick={problem?.stage==="idea" ? ()=>document.getElementById("idea")?.focus() : handleGenerate}> {problem?.stage==="idea" ? "Изменить идею" : "Повторить"}
                         </button>
                       </div>
                     )}
 
+                    {import.meta.env.MODE==="lab" && <p>Игра откроется сразу, без публикации</p>}
                     <div className="editor-actions">
                       <button
                         type="button"
@@ -1039,9 +1121,16 @@ export function App() {
               ))}
             </div>
 
+            {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
             {catalogError && <p className="error-text" role="alert">{catalogError}</p>}
             <div className="catalog-grid">
-              {filteredCatalog.length === 0 ? (
+              {visibleDirectorCards.map(card=><article className="catalog-card director-catalog-card" key={card.id}>
+                <div className="catalog-card-body"><small>Мастерская · {card.dimension.toUpperCase()}</small><h2>{card.title}</h2><p>@{card.nickname}</p>
+                  <button type="button" className="round-play" aria-label={`Запустить «${card.title}»`} onClick={()=>void openDirectorPublication(card.id)}>▶</button>
+                </div>
+              </article>)}
+              {directorLinkError&&<p className="error-text" role="alert">{directorLinkError}</p>}
+              {filteredCatalog.length === 0 && visibleDirectorCards.length === 0 ? (
                 <div className="empty-catalog-card">
                   <div className="mascot-badge">
                     <FoxMascot mood="retry" size="mini" mirror />

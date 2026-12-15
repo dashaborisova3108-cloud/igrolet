@@ -1,0 +1,74 @@
+.rules-play {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+  background: radial-gradient(at top left, #518597, #202353 80%) center/cover;
+  color: #24365c;
+  padding: clamp(10px, 3vh, 28px);
+  font: 17px/1.35 system-ui;
+}
+.rules-play article {
+  max-width: 510px;
+  margin: auto;
+  padding: 18px;
+  background: #fff9e9;
+  border-radius: 26px;
+  box-shadow: 0 14px 40px #12183970;
+  overflow-wrap: anywhere;
+}
+.rules-play :is(h2, h3, p, details) {
+  margin: 12px 0;
+}
+.rules-play small {
+  display: inline-block;
+  margin-left: 8px;
+}
+.rules-play summary {
+  cursor: pointer;
+  color: #485699;
+}
+.rules-play button {
+  cursor: pointer;
+  border: none;
+  border-radius: 15px;
+  padding: 12px;
+  background: #e3e8fc;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  margin: 3px;
+}
+.rules-play .do {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  background: #34509a;
+  color: white;
+  text-align: left;
+}
+.rules-play button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.rules-play span {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.rules-play .meters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.rules-play section {
+  border-radius: 14px;
+  padding: 9px 4px;
+  background: #ffdf90;
+  font-size: 14px;
+}
+.rules-play strong {
+  display: block;
+  font-size: 20px;
+}

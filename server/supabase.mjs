@@ -1,7 +1,7 @@
 // Только для серверного использования.
 // Ключ и полные ответы с данными не выводим в журнал.
 
-const allowedTables = new Set(["drafts", "published_games", "hero_assets", "igrolet_publications"]);
+const allowedTables = new Set(["drafts", "published_games", "hero_assets", "igrolet_publications", "igrolet_director_publications"]);
 
 export class StorageError extends Error {
   constructor(message, status = 503) {
@@ -24,7 +24,7 @@ export async function databaseRequest(
   }
 
   // На уровне приложения опубликованные снимки не изменяем.
-  if ((table === "published_games" || table === "igrolet_publications") && method === "PATCH") {
+  if ((table === "published_games" || table === "igrolet_publications" || table === "igrolet_director_publications") && method === "PATCH") {
     throw new Error("Опубликованные снимки неизменяемы");
   }
 

@@ -23,6 +23,14 @@ export function visibleFields({ title, idea, authorNickname, game }) {
   add("idea", idea);
   add("authorNickname", authorNickname);
   add("game.hero.name", game.hero.name);
+  if (game.rules) {
+    const visit = (value,path) => {
+      if (typeof value === "string") add(path,value);
+      else if (value && typeof value === "object")
+        for (const [key,item] of Object.entries(value)) visit(item,path+"."+key);
+    };
+    visit(game.rules,"game.rules");
+  }
   game.stages.forEach((stage, index) => {
     const prefix = "game.stages[" + index + "].";
     add(prefix + "title", stage.title);
