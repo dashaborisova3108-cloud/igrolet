@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cubeTrials, type CubeSelection } from "../cubes/session.mjs";
 
 type BuilderChoice = { id: string; icon: string; label: string; phrase: string; themeId?: string };
 
@@ -37,7 +38,7 @@ export function randomIdea() {
 export function IdeaBuilder({
   onBuild,
 }: {
-  onBuild: (idea: string, themeId: string | null) => void;
+  onBuild: (idea: string, themeId: string | null, selection: CubeSelection) => void;
 }) {
   const [heroId, setHeroId] = useState<string | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export function IdeaBuilder({
     setHeroId(hero.id);
     setPlaceId(place.id);
     setGoalId(goal.id);
-    onBuild(composeIdea(hero, place, goal), place.themeId ?? null);
+    onBuild(composeIdea(hero, place, goal), place.themeId ?? null, {hero:hero.id, place:place.id, goal:goal.id});
   }
 
   function pickRandom() {
@@ -64,7 +65,13 @@ export function IdeaBuilder({
     setHeroId(hero.id);
     setPlaceId(place.id);
     setGoalId(goal.id);
-    onBuild(composeIdea(hero, place, goal), place.themeId ?? null);
+    onBuild(composeIdea(hero, place, goal), place.themeId ?? null, {hero:hero.id, place:place.id, goal:goal.id});
+  }
+
+  function pickTrial() {
+    const trials = cubeTrials.filter(trial=>trial.hero!==heroId || trial.place!==placeId || trial.goal!==goalId);
+    const trial = trials[Math.floor(Math.random()*trials.length)];
+    applySelection(trial.hero,trial.place,trial.goal);
   }
 
   return (
@@ -75,6 +82,10 @@ export function IdeaBuilder({
           🎲 Случайная идея!
         </button>
       </div>
+
+      <button type="button" className="random-idea-btn" onClick={pickTrial}>
+        Случайная пробная игра
+      </button>
 
       <div className="idea-builder-row">
         <span className="idea-builder-label">Кто?</span>
