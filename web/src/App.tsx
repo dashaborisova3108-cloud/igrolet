@@ -55,6 +55,9 @@ import type { CodexArtwork } from "./codex-workshop";
 import { PublicationCorrections } from "./components/PublicationCorrections";
 import { CreationWait } from "./components/CreationWait";
 import { IdeaBuilder, randomIdea } from "./components/IdeaBuilder";
+import { CubePlayer } from "./cubes/CubePlayer";
+import { cubeGameFor, newCubeSession, readCubeSession, saveCubeSession } from "./cubes/session.mjs";
+import type { CubeSelection, CubeSession } from "./cubes/session.mjs";
 import { fetchPublicCatalog, fetchPublishedGame, hasPublicationApi, PublicationError, publishToCatalog, type PublicationFieldError } from "./publication-api";
 
 const THEME_ICONS: Record<string, string> = {
@@ -189,6 +192,11 @@ export function App() {
 
   const [draft, setDraft] = useState<DraftGame>(() => loadDraft());
   const [ideaInput, setIdeaInput] = useState(() => (localPreview ? {idea:"", themeId:null} : { idea: draft.idea, themeId: draft.themeId }));
+  const [cubeIdea, setCubeIdea] = useState<(CubeSelection & {idea:string}) | null>(null);
+  const [cubePlay, setCubePlay] = useState<CubeSession | null>(null);
+  const [lastCube, setLastCube] = useState(readCubeSession);
+  const cubeMatch = cubeIdea && cubeIdea.idea === ideaInput.idea && cubeIdea.place === ideaInput.themeId
+    ? cubeGameFor(cubeIdea) : null;
   const [openHints, setOpenHints] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
@@ -458,7 +466,8 @@ export function App() {
     }
   }
 
-  function updateIdea(idea: string, themeId: string | null) {
+  function updateIdea(idea: string, themeId: string | null, cubes?: CubeSelection) {
+    setCubeIdea(cubes ? {...cubes,idea} : null);
     setProblem(null);
     setGenError(null);
     setIdeaInput({ idea, themeId });
@@ -499,6 +508,12 @@ export function App() {
     const idea = ideaInput.idea.trim();
     if (!idea) {
       setGenError("Сначала напиши идею или выбери подсказку.");
+      return;
+    }
+    if (cubeMatch) {
+      const session = newCubeSession(cubeMatch.id,lastCube);
+      if (saveCubeSession(session)) setLastCube(session);
+      setCubePlay(session);
       return;
     }
     if (!hasImageApi()) {
@@ -642,6 +657,7 @@ export function App() {
         ? publishNotice
         : "Игра готова! Проверь её и поделись с друзьями.";
 
+  if (cubePlay) return <CubePlayer session={cubePlay} back={()=>setCubePlay(null)} />;
   if (campaign && "kind" in campaign && campaign.kind==="director")
     return <Director game={campaign} back={()=>{history.replaceState(null,"",location.pathname);setCampaign(null);setDirectorPublished(false)}} update={import.meta.env.MODE==="lab"&&!directorPublished?game=>{
       history.replaceState(null,"","?studio="+game.id);setCampaign(game);
@@ -866,6 +882,7 @@ export function App() {
                       <div className="idea-tools">
                         <DictationButton field="idea" disabled={generating} onText={text=>{
                           setGenError(null);
+                          setCubeIdea(null);
                           setIdeaInput(prev=>({...prev, idea:appendDictation(prev.idea,text,500)}));
                         }}/>
                         <button type="button" className="cubes" aria-expanded={openHints} onClick={()=>setOpenHints(v=>!v)}>
@@ -873,6 +890,8 @@ export function App() {
                         </button>
                       </div>
                       {openHints && <IdeaBuilder onBuild={updateIdea}/>}
+                      {cubeMatch && <p className="cube-preview-note">Пробный режим: {cubeMatch.title}. Уровень соберётся из кубиков без ИИ.</p>}
+                      {openHints && cubeIdea && !cubeMatch && <p className="cube-preview-note">Для этой тройки используем обычную мастерскую.</p>}
                     </div>
                     <h2 className="shelf-title">Мир игры</h2>
                     {worlds}
@@ -903,6 +922,8 @@ export function App() {
                       >
                         <StarIcon name="wand"/>Создать игру
                       </button>
+                      {lastCube && <button type="button" className="ghost-link" disabled={generating}
+                        onClick={()=>setCubePlay(lastCube)}>Открыть последний уровень из кубиков</button>}
                       {(artworkReady || activeWorkshop?.pending || "kind" in draft.game) && (
                         <button
                           type="button"

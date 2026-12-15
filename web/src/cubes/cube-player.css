@@ -1,0 +1,15 @@
+.cube-playtest{width:min(100%,1040px);min-height:100dvh;margin:0 auto;padding:clamp(10px,2vw,20px);color:#fff7e2}
+.cube-playtest header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:0 0 12px}
+.cube-playtest header>div{text-align:center}.cube-playtest h1{font-size:clamp(19px,4vw,36px);line-height:1.04;margin:4px 0}
+.cube-playtest small{color:#e2d9ff}
+.cube-playtest button{font:inherit;min-height:44px;background:#30234d;border:1px solid #aa8cef;color:#fff7e2;border-radius:12px;padding:4px 12px;cursor:pointer}
+.cube-playtest :focus-visible{outline:2px solid #ffdc80;outline-offset:3px}
+.cube-playtest-field{position:relative;background:#173236;border:1px solid #aa8cef;border-radius:16px;overflow:hidden}
+.cube-playtest-field canvas{display:block;width:100%;height:auto;max-height:68dvh;aspect-ratio:5 / 3;object-fit:fill;touch-action:manipulation;cursor:pointer}
+.cube-playtest-won{position:absolute;inset:auto 10% 12%;text-align:center;background:#29214f;color:#fff7e2;border:2px solid #ffdc80;padding:12px;border-radius:14px;font-weight:800}
+.cube-playtest footer{text-align:left;padding:9px 5px}
+.cube-playtest footer p{margin:4px 0;min-height:2lh}
+.cube-playtest-pad{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 8px}
+.cube-playtest-pad button{min-width:44px;touch-action:none}
+.cube-preview-note{font-size:.875rem;margin:10px 0;color:inherit}
+@media(max-width:540px){.cube-playtest header{gap:5px}.cube-playtest button{padding-inline:7px}.cube-playtest header small{font-size:10px}}
