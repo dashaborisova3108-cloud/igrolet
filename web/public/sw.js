@@ -1,19 +1,27 @@
-const CACHE_NAME = 'igrolet-shell-v2';
+const CACHE = 'igrolet-install-v3';
+const OFFLINE = '/offline.html';
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache =>
+    cache.addAll([OFFLINE, '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png'])));
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/', '/manifest.webmanifest', '/icon.svg']))
-  );
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('igrolet-shell-') || (key.startsWith('igrolet-install-') && key !== CACHE))
+        await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || event.request.mode !== 'navigate') return;
+  if (new URL(event.request.url).origin !== self.location.origin) return;
+  event.respondWith(fetch(event.request).catch(async () =>
+    (await caches.match(OFFLINE)) || new Response('Нет подключения к интернету', {
+      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    })));
 });

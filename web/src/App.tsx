@@ -46,6 +46,7 @@ import {
 import { DictationButton } from "./components/DictationButton";
 import { appendDictation } from "./dictation";
 import { SoundSettings } from "./components/SoundSettings";
+import { InstallApp } from "./components/InstallApp";
 import { GameIntro } from "./components/GameIntro";
 import { GameOrnaments } from "./components/GameOrnaments";
 import { HeroImageEditor } from "./components/HeroImageEditor";
@@ -806,6 +807,7 @@ export function App() {
         </button>
         <nav className="large-tabs" aria-label="Основное меню">{navigation}</nav>
         <div className="flight-tools">
+          <InstallApp />
           <SoundSettings />
           <button type="button" aria-label={nickname ? "Мой ник " + nickname : "Выбрать ник"} className="avatar" onClick={openNickModal}>
             {nickname ? nickname.slice(0,2) : <img alt="" src="/quest-art/storybook/hero/cat.webp" />}
