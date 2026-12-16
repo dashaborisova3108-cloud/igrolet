@@ -26,11 +26,14 @@ export type LocalRecognitionClass = {
 
 export function localRecognizer(
   host: Pick<Window, "isSecureContext"> & {
+    ReactNativeWebView?: unknown;
     SpeechRecognition?: LocalRecognitionClass;
     webkitSpeechRecognition?: LocalRecognitionClass;
   },
 ): LocalRecognitionClass | null {
   if (!host.isSecureContext) return null;
+  // Android WebView advertises this API but can terminate its renderer on available().
+  if ("ReactNativeWebView" in host) return null;
   const candidate = host.SpeechRecognition ?? host.webkitSpeechRecognition;
   if (!candidate || typeof candidate.available !== "function") return null;
   return candidate;
