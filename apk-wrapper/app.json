@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Игролёт",
+    "slug": "igrolet-android-app",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 140,
+          "backgroundColor": "#fcfaff"
+        }
+      ]
+    ],
+    "android": {
+      "package": "ru.igrolet.mobile",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#4B52A8"
+      },
+      "predictiveBackGestureEnabled": true
+    }
+  }
+}
