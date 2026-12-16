@@ -12,10 +12,10 @@
 npm ci
 CI=1 npx expo prebuild --platform android --no-install
 cd android
-./gradlew assembleDebug
+./gradlew -PreactNativeArchitectures=arm64-v8a,armeabi-v7a app:assembleRelease
 ```
 
-APK для прямой установки: `android/app/build/outputs/apk/debug/app-debug.apk`.
+APK для прямой установки: `android/app/build/outputs/apk/release/app-release.apk`. APK подписан отладочным ключом Android; для публикации в Google Play потребуется отдельная подпись.
 
 ## Сервер
 

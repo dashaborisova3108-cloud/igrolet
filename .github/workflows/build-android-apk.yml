@@ -50,12 +50,12 @@ jobs:
 
       - name: Build APK
         working-directory: apk-wrapper/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a app:assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: igrolet-android-apk
-          path: apk-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-wrapper/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
