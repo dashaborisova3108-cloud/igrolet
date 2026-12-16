@@ -4,6 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
+    "postinstall": "node install-webview-header.cjs",
     "start": "expo start",
     "prebuild:android": "expo prebuild --platform android --no-install",
     "typecheck": "tsc --noEmit"
