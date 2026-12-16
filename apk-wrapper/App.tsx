@@ -13,7 +13,8 @@ import WebView, { type WebViewNavigation } from 'react-native-webview';
 
 const APP_URL = 'https://varsity-crewman-collage.ngrok-free.dev/';
 const LOADING_INDICATOR_MS = 8_000;
-const MOBILE_CHROME_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+// Identify WebView requests for API calls and media loaded outside the JS/CSS hook.
+const APP_USER_AGENT = 'Igrolet/1.0.4 (Android)';
 
 export default function App() {
   const browser = useRef<WebView<{}>>(null);
@@ -65,10 +66,10 @@ export default function App() {
           uri: APP_URL,
           headers: {
             'ngrok-skip-browser-warning': 'true',
-            'User-Agent': MOBILE_CHROME_UA,
+            'User-Agent': APP_USER_AGENT,
           },
         }}
-        userAgent={MOBILE_CHROME_UA}
+        userAgent={APP_USER_AGENT}
         style={styles.web}
         originWhitelist={['https://*']}
         javaScriptEnabled
