@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import WebView, { type WebViewNavigation } from 'react-native-webview';
 
 const APP_URL = 'https://varsity-crewman-collage.ngrok-free.dev/?v=5101636';
+const MOBILE_CHROME_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const READY_WATCHDOG_MS = 20_000;
 const ROOT_READY_SCRIPT = `
   (function () {
@@ -74,8 +75,12 @@ export default function App() {
         ref={browser}
         source={{
           uri: APP_URL,
-          headers: { 'ngrok-skip-browser-warning': 'true' },
+          headers: {
+            'ngrok-skip-browser-warning': 'true',
+            'User-Agent': MOBILE_CHROME_UA,
+          },
         }}
+        userAgent={MOBILE_CHROME_UA}
         style={styles.web}
         originWhitelist={['https://*']}
         javaScriptEnabled
@@ -83,6 +88,7 @@ export default function App() {
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
         cacheEnabled={false}
+        mixedContentMode="compatibility"
         setSupportMultipleWindows={false}
         injectedJavaScript={ROOT_READY_SCRIPT}
         onLoadStart={() => {
