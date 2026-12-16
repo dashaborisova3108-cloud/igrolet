@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -10,32 +11,14 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import WebView, { type WebViewNavigation } from 'react-native-webview';
 
-const APP_URL = 'https://varsity-crewman-collage.ngrok-free.dev/?v=5101636';
-const READY_WATCHDOG_MS = 20_000;
-const ROOT_READY_SCRIPT = `
-  (function () {
-    function checkRoot() {
-      var root = document.getElementById('root');
-      if (root && root.childElementCount > 0) {
-        window.ReactNativeWebView.postMessage('igrolet-ready');
-        return true;
-      }
-      return false;
-    }
-    if (!checkRoot()) {
-      var observer = new MutationObserver(function () {
-        if (checkRoot()) observer.disconnect();
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-    }
-  })();
-  true;
-`;
+const APP_URL = 'https://varsity-crewman-collage.ngrok-free.dev/';
+const LOADING_INDICATOR_MS = 8_000;
 
 export default function App() {
   const browser = useRef<WebView<{}>>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [reloadId, setReloadId] = useState(0);
 
@@ -50,9 +33,7 @@ export default function App() {
 
   useEffect(() => {
     if (!loading || loadError) return;
-    const timeout = setTimeout(() => {
-      setLoadError('Сайт не отобразился за 20 секунд. Проверь интернет и доступность сервера.');
-    }, READY_WATCHDOG_MS);
+    const timeout = setTimeout(() => setSlowLoad(true), LOADING_INDICATOR_MS);
     return () => clearTimeout(timeout);
   }, [loading, loadError, reloadId]);
 
@@ -63,7 +44,14 @@ export default function App() {
   function retry() {
     setLoadError('');
     setLoading(true);
+    setSlowLoad(false);
     setReloadId((current) => current + 1);
+  }
+
+  function openInBrowser() {
+    void Linking.openURL(APP_URL).catch(() => {
+      setLoadError('Не удалось открыть браузер. Попробуй загрузить сайт ещё раз.');
+    });
   }
 
   return (
@@ -84,26 +72,26 @@ export default function App() {
         thirdPartyCookiesEnabled
         cacheEnabled={false}
         setSupportMultipleWindows={false}
-        injectedJavaScript={ROOT_READY_SCRIPT}
         onLoadStart={() => {
           setLoading(true);
+          setSlowLoad(false);
           setLoadError('');
         }}
-        onMessage={(event) => {
-          if (event.nativeEvent.data === 'igrolet-ready') {
-            setLoading(false);
-            setLoadError('');
-          }
-        }}
+        onLoad={() => setLoading(false)}
         onError={(event) => setLoadError(event.nativeEvent.description || 'Не удалось загрузить сайт.')}
         onHttpError={(event) => setLoadError(`Сервер ответил ошибкой ${event.nativeEvent.statusCode}.`)}
         onNavigationStateChange={onNavigationChange}
       />
-      {loading && !loadError && (
+      {loading && !slowLoad && !loadError && (
         <View style={styles.loading}>
           <ActivityIndicator size="large" color="#702589" />
           <Text style={styles.loadingText}>Загружаем Игролёт…</Text>
         </View>
+      )}
+      {loading && slowLoad && !loadError && (
+        <Pressable accessibilityRole="button" onPress={openInBrowser} style={styles.browserLink}>
+          <Text style={styles.browserText}>Открыть в браузере</Text>
+        </Pressable>
       )}
       {!!loadError && (
         <View style={styles.errorScreen}>
@@ -112,6 +100,9 @@ export default function App() {
           <Text style={styles.hintText}>Убедись, что сервер Игролёта запущен и интернет работает.</Text>
           <Pressable accessibilityRole="button" style={styles.retryButton} onPress={retry}>
             <Text style={styles.retryText}>Повторить</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={openInBrowser}>
+            <Text style={styles.browserText}>Открыть в браузере</Text>
           </Pressable>
         </View>
       )}
@@ -122,6 +113,8 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#fcfaff' },
   web: { flex: 1, backgroundColor: '#fcfaff' },
+  browserLink: { alignItems: 'center', backgroundColor: '#fcfaff' },
+  browserText: { padding: 10, color: '#702589', fontSize: 14, fontWeight: '700' },
   loading: {
     ...StyleSheet.absoluteFill,
     zIndex: 1,
