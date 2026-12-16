@@ -13,24 +13,4 @@
   font-weight: 800;
 }
 .install-app-button > span:first-child { font-size: 23px; line-height: 1; }
-.install-app-dialog {
-  width: min(90vw, 390px);
-  padding: 24px;
-  border: 0;
-  border-radius: 22px;
-  color: #222b39;
-  background: #fff;
-  box-shadow: 0 16px 48px #14183c55;
-}
-.install-app-dialog::backdrop { background: #15182d88; }
-.install-app-dialog h2 { margin: 0 0 12px; }
-.install-app-dialog p { line-height: 1.45; }
-.install-app-dialog button {
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  background: #525ce5;
-  color: white;
-  font-weight: 800;
-}
 @media (max-width: 520px) { .install-app-label { display: none; } }

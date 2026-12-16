@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import './install-app.css';
 
 type InstallEvent = Event & {
@@ -11,7 +11,6 @@ export function InstallApp() {
   const [installed, setInstalled] = useState(() =>
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true);
-  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const capture = (event: Event) => {
@@ -28,28 +27,20 @@ export function InstallApp() {
   }, []);
 
   async function install() {
-    if (!available) { dialog.current?.showModal(); return; }
+    if (!available) return;
     try {
       await available.prompt();
-      await available.userChoice;
+      const choice = await available.userChoice;
+      if (choice.outcome === 'accepted') setInstalled(true);
     } catch {
-      dialog.current?.showModal();
+      // If the browser cannot show its native prompt, install from its menu.
     } finally {
       setAvailable(null);
     }
   }
 
-  if (installed) return null;
-  return <>
-    <button type="button" className="install-app-button" onClick={() => void install()} aria-label="Установить приложение">
-      <span aria-hidden="true">↓</span><span className="install-app-label">Установить</span>
-    </button>
-    <dialog ref={dialog} className="install-app-dialog">
-      <h2>Игролёт на телефоне</h2>
-      <p>Открой эту страницу в Chrome или Safari по защищённой ссылке.</p>
-      <p><strong>Android</strong> — меню браузера ⋮ → «Установить приложение» или «Добавить на главный экран».</p>
-      <p><strong>iPhone</strong> — в Safari нажми «Поделиться» → «На экран Домой».</p>
-      <button type="button" onClick={() => dialog.current?.close()}>Понятно</button>
-    </dialog>
-  </>;
+  if (installed || !available) return null;
+  return <button type="button" className="install-app-button" onClick={() => void install()} aria-label="Установить приложение">
+    <span aria-hidden="true">↓</span><span className="install-app-label">Установить</span>
+  </button>;
 }
