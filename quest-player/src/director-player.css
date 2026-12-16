@@ -34,7 +34,7 @@
 @media(pointer:fine) and (hover:hover){
   .director-controls{display:none}
 }
-@media(pointer:coarse),(hover:none){
+@media(any-pointer:coarse),(hover:none),(max-width:767px){
   .director-hud{padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));gap:5px}
   .director-hud strong{font-size:clamp(.85rem,3.8vw,1.1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .director-hud>div:nth-child(2){flex:1;overflow:hidden}
@@ -49,7 +49,7 @@
   .director-mobile-hint summary span{opacity:.8}
   .director-mobile-hint p{margin:0;padding:0 10px 9px;max-height:24dvh;overflow:auto}
   .director-compass{top:8px;right:8px;font-size:.72rem;padding:3px 6px}
-  .director-controls{bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  .director-controls{display:flex;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
   .director-actions{gap:5px}
   .director-actions button{padding:9px 10px;font-size:.8rem;border-radius:13px}
   .director-help-touch{display:block;font-size:.72rem;padding:3px 6px}

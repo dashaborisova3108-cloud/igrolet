@@ -29,14 +29,14 @@
 }
 .director-instructions{display:block;font-weight:500;max-width:60ch;margin:3px auto 0}
 .director small.director-key{display:block;color:#544326}
-.director-stick{display:none}
+.director .director-stick{display:none}
 .director footer button:active{filter:brightness(1.13);transform:scale(.97)}
 @media(pointer:coarse),(max-width:520px){
- .director small.director-key,.director-stick+.studio-pad{display:none}
+ .director small.director-key,.director .director-stick+.studio-pad{display:none}
  .director .director-stick{display:grid;place-items:center;pointer-events:auto;
     width:clamp(90px,24vmin,128px);aspect-ratio:1;flex-shrink:0;
     background:#050b19a6;border:1px solid #fff1b180;border-radius:22%;touch-action:none;user-select:none}
- .director-stick div{width:26%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 25%,#fff5cd,#ffdb75 52%,#cf842f);box-shadow:0 2px 6px #0006;pointer-events:none}
+ .director .director-stick div{width:26%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 25%,#fff5cd,#ffdb75 52%,#cf842f);box-shadow:0 2px 6px #0006;pointer-events:none}
  .director header div{font-size:13px;overflow-wrap:anywhere}
  .director footer{gap:4px}
  .director footer button{min-height:44px}
