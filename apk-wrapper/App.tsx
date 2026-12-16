@@ -15,6 +15,19 @@ const APP_URL = 'https://varsity-crewman-collage.ngrok-free.dev/';
 const LOADING_INDICATOR_MS = 8_000;
 // Identify WebView requests for API calls and media loaded outside the JS/CSS hook.
 const APP_USER_AGENT = 'Igrolet/1.0.4 (Android)';
+// Some Android WebViews expose on-device recognition but crash the renderer on
+// SpeechRecognition.available(). Hide that unsupported probe before site JS runs.
+const DISABLE_UNSUPPORTED_SPEECH = `
+  try {
+    for (const key of ['SpeechRecognition', 'webkitSpeechRecognition']) {
+      const recognition = window[key];
+      if (recognition && typeof recognition.available === 'function') {
+        recognition.available = undefined;
+      }
+    }
+  } catch (_) {}
+  true;
+`;
 
 export default function App() {
   const browser = useRef<WebView<{}>>(null);
@@ -73,6 +86,8 @@ export default function App() {
         style={styles.web}
         originWhitelist={['https://*']}
         javaScriptEnabled
+        injectedJavaScriptBeforeContentLoaded={DISABLE_UNSUPPORTED_SPEECH}
+        onMessage={() => {}}
         domStorageEnabled
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
